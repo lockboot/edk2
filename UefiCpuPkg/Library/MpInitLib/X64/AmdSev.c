@@ -10,6 +10,7 @@
 
 #include "MpLib.h"
 #include <Library/CcExitLib.h>
+#include <Library/AmdSvsmLib.h>
 #include <Register/Amd/Fam17Msr.h>
 #include <Register/Amd/Ghcb.h>
 #include <Library/PvUefiLib.h>
@@ -35,7 +36,7 @@ SevSnpCreateSaveArea (
   IA32_CR4                  ResetCr4;
   UINTN                     StartIp;
   UINT8                     SipiVector;
-  UINT32                    RmpAdjustStatus;
+  EFI_STATUS                VmsaStatus;
   UINT64                    VmgExitStatus;
   MSR_SEV_ES_GHCB_REGISTER  Msr;
   GHCB                      *Ghcb;
@@ -138,11 +139,8 @@ SevSnpCreateSaveArea (
   //   Target VMPL but numerically higher than current VMPL
   //   Target PermissionMask is not used
   //
-  RmpAdjustStatus = SevSnpRmpAdjust (
-                      (EFI_PHYSICAL_ADDRESS)(UINTN)SaveArea,
-                      TRUE
-                      );
-  ASSERT (RmpAdjustStatus == 0);
+  VmsaStatus = AmdSvsmSnpVmsaRmpAdjust (SaveArea, ApicId, TRUE);
+  ASSERT_EFI_ERROR (VmsaStatus);
 
   ExitInfo1  = (UINT64)ApicId << 32;
   ExitInfo1 |= SVM_VMGEXIT_SNP_AP_CREATE;
@@ -164,11 +162,8 @@ SevSnpCreateSaveArea (
 
   ASSERT (VmgExitStatus == 0);
   if (VmgExitStatus != 0) {
-    RmpAdjustStatus = SevSnpRmpAdjust (
-                        (EFI_PHYSICAL_ADDRESS)(UINTN)SaveArea,
-                        FALSE
-                        );
-    if (RmpAdjustStatus == 0) {
+    VmsaStatus = AmdSvsmSnpVmsaRmpAdjust (SaveArea, ApicId, FALSE);
+    if (!EFI_ERROR (VmsaStatus)) {
       FreePages (SaveArea, 1);
     } else {
       DEBUG ((DEBUG_INFO, "SEV-SNP: RMPADJUST failed, leaking VMSA page\n"));
@@ -178,11 +173,8 @@ SevSnpCreateSaveArea (
   }
 
   if (CpuData->SevEsSaveArea) {
-    RmpAdjustStatus = SevSnpRmpAdjust (
-                        (EFI_PHYSICAL_ADDRESS)(UINTN)CpuData->SevEsSaveArea,
-                        FALSE
-                        );
-    if (RmpAdjustStatus == 0) {
+    VmsaStatus = AmdSvsmSnpVmsaRmpAdjust (CpuData->SevEsSaveArea, ApicId, FALSE);
+    if (!EFI_ERROR (VmsaStatus)) {
       FreePages (CpuData->SevEsSaveArea, 1);
     } else {
       DEBUG ((DEBUG_INFO, "SEV-SNP: RMPADJUST failed, leaking VMSA page\n"));
@@ -263,39 +255,6 @@ SevSnpCreateAP (
     ApicId  = CpuInfoInHob[ProcessorNumber].ApicId,
     SevSnpCreateSaveArea (CpuMpData, CpuData, ApicId);
   }
-}
-
-/**
-  Issue RMPADJUST to adjust the VMSA attribute of an SEV-SNP page.
-
-  @param[in]  PageAddress
-  @param[in]  VmsaPage
-
-  @return  RMPADJUST return value
-**/
-UINT32
-SevSnpRmpAdjust (
-  IN  EFI_PHYSICAL_ADDRESS  PageAddress,
-  IN  BOOLEAN               VmsaPage
-  )
-{
-  UINT64  Rdx;
-
-  //
-  // The RMPADJUST instruction is used to set or clear the VMSA bit for a
-  // page. The VMSA change is only made when running at VMPL0 and is ignored
-  // otherwise. If too low a target VMPL is specified, the instruction can
-  // succeed without changing the VMSA bit when not running at VMPL0. Using a
-  // target VMPL level of 1, RMPADJUST will return a FAIL_PERMISSION error if
-  // not running at VMPL0, thus ensuring that the VMSA bit is set appropriately
-  // when no error is returned.
-  //
-  Rdx = 1;
-  if (VmsaPage) {
-    Rdx |= RMPADJUST_VMSA_PAGE_BIT;
-  }
-
-  return AsmRmpAdjust ((UINT64)PageAddress, 0, Rdx);
 }
 
 /**
