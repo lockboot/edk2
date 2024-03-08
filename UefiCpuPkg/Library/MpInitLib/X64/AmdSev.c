@@ -36,6 +36,7 @@ SevSnpCreateSaveArea (
   IA32_CR4                  ResetCr4;
   UINTN                     StartIp;
   UINT8                     SipiVector;
+  UINTN                     PageCount;
   EFI_STATUS                VmsaStatus;
   UINT64                    VmgExitStatus;
   MSR_SEV_ES_GHCB_REGISTER  Msr;
@@ -45,14 +46,16 @@ SevSnpCreateSaveArea (
   UINT64                    ExitInfo2;
 
   //
-  // Allocate a single page for the SEV-ES Save Area and initialize it.
+  // Allocate the SEV-ES Save Area and initialize it. When running under an SVSM
+  // a Calling Area page is also needed, always the page following the VMSA.
   //
-  SaveArea = AllocateReservedPages (1);
+  PageCount = AmdSvsmIsSvsmPresent () ? 2 : 1;
+  SaveArea  = AllocateReservedPages (PageCount);
   if (!SaveArea) {
     return;
   }
 
-  ZeroMem (SaveArea, EFI_PAGE_SIZE);
+  ZeroMem (SaveArea, EFI_PAGE_SIZE * PageCount);
 
   //
   // Propogate the CR0.NW and CR0.CD setting to the AP
@@ -128,10 +131,10 @@ SevSnpCreateSaveArea (
 
   //
   // Set the SEV-SNP specific fields for the save area:
-  //   VMPL - always VMPL0
+  //   VMPL - based on current mode (VMPL0, or the SVSM-assigned VMPL)
   //   SEV_FEATURES - equivalent to the SEV_STATUS MSR right shifted 2 bits
   //
-  SaveArea->Vmpl        = 0;
+  SaveArea->Vmpl        = AmdSvsmSnpGetVmpl ();
   SaveArea->SevFeatures = AsmReadMsr64 (MSR_SEV_STATUS) >> 2;
 
   //
@@ -143,6 +146,7 @@ SevSnpCreateSaveArea (
   ASSERT_EFI_ERROR (VmsaStatus);
 
   ExitInfo1  = (UINT64)ApicId << 32;
+  ExitInfo1 |= (UINT64)SaveArea->Vmpl << 16;
   ExitInfo1 |= SVM_VMGEXIT_SNP_AP_CREATE;
   ExitInfo2  = (UINT64)(UINTN)SaveArea;
 
