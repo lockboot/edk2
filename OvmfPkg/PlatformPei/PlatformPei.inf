@@ -49,6 +49,7 @@
   gFdtHobGuid
   gUefiOvmfPkgPlatformInfoGuid
   gTcg800155PlatformIdEventHobGuid              ## SOMETIMES_PRODUCES
+  gGhcbApicIdsGuid
 
 [LibraryClasses]
   BaseLib
