@@ -292,6 +292,7 @@
 !include OvmfPkg/Include/Dsc/OvmfTpmLibs.dsc.inc
 
 [LibraryClasses.common]
+  AmdSvsmLib|OvmfPkg/Library/AmdSvsmLib/AmdSvsmLib.inf
 !if $(GCE_CRYPTO) == TRUE
   BaseCryptLib|CryptoPkg/Library/BaseCryptLibBoringSsl/BaseCryptLib.inf
 !else
