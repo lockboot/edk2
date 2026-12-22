@@ -143,3 +143,42 @@ ASM_PFX(TdVmCall):
        tdcall_pop_regs
 
        ret
+
+;------------------------------------------------------------------------------
+; Reconstructed (GCE): second TDVMCALL entry point, identical to TdVmCall but
+; with a 32-bit register-expose mask (0xffffffcc). Original name unknown.
+;------------------------------------------------------------------------------
+%define TDVMCALL_EXPOSE_REGS_MASK_GCE   0xffffffcc
+
+global ASM_PFX(TdVmCallGce)
+ASM_PFX(TdVmCallGce):
+       tdcall_push_regs
+
+       mov r11, rcx
+       mov r12, rdx
+       mov r13, r8
+       mov r14, r9
+       mov r15, [rsp + first_variable_on_stack_offset ]
+
+       tdcall_regs_preamble TDVMCALL, TDVMCALL_EXPOSE_REGS_MASK_GCE
+
+       tdcall
+
+       test rax, rax
+       jnz .no_return_data
+
+       mov rax, r10
+
+       mov r9, [rsp + second_variable_on_stack_offset ]
+       test r9, r9
+       jz .no_return_data
+
+       test rax, rax
+       jnz .no_return_data
+       mov [r9], r11
+.no_return_data:
+       tdcall_regs_postamble
+
+       tdcall_pop_regs
+
+       ret
