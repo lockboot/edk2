@@ -1,0 +1,17 @@
+## @file
+#  Binary stand-in for a GCE module that has no source in this tree (PATCHES.md F4).
+#
+#  The referenced files are extracted at build time from the published GCE image by
+#  research/goog-edk2/tools/extract-blobs.py and are not committed. Replace this INF with
+#  the reconstructed source module once it exists.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = GSetup
+  FILE_GUID                      = 40A7A3BE-1E67-4B86-92C4-72E3D32A207A
+  MODULE_TYPE                    = UEFI_APPLICATION
+  VERSION_STRING                 = 0.1
+
+[Binaries.X64]
+  PE32|GSetup.efi|*

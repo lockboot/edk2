@@ -1,0 +1,19 @@
+## @file
+#  Binary stand-in for a GCE module that has no source in this tree (PATCHES.md F4).
+#
+#  The referenced files are extracted at build time from the published GCE image by
+#  research/goog-edk2/tools/extract-blobs.py and are not committed. Replace this INF with
+#  the reconstructed source module once it exists.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = TrEEAcpi
+  FILE_GUID                      = 162E53E0-6597-40D9-96D1-8D13F0F656E4
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+
+[Binaries.X64]
+  PE32|TrEEAcpi.efi|*
+  DXE_DEPEX|TrEEAcpi.depex|*
+  ASL|TrEEAcpi.aml|*

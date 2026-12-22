@@ -1,0 +1,18 @@
+## @file
+#  Binary stand-in for a GCE module that has no source in this tree (PATCHES.md F4).
+#
+#  The referenced files are extracted at build time from the published GCE image by
+#  research/goog-edk2/tools/extract-blobs.py and are not committed. Replace this INF with
+#  the reconstructed source module once it exists.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PvUefiRuntimeDxe
+  FILE_GUID                      = 4CF92BEA-7BC3-4537-AF26-16C5D6AC71BB
+  MODULE_TYPE                    = DXE_RUNTIME_DRIVER
+  VERSION_STRING                 = 0.1
+
+[Binaries.X64]
+  PE32|PvUefiRuntimeDxe.efi|*
+  DXE_DEPEX|PvUefiRuntimeDxe.depex|*

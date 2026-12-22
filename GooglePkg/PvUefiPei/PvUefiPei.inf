@@ -1,0 +1,18 @@
+## @file
+#  Binary stand-in for a GCE module that has no source in this tree (PATCHES.md F4).
+#
+#  The referenced files are extracted at build time from the published GCE image by
+#  research/goog-edk2/tools/extract-blobs.py and are not committed. Replace this INF with
+#  the reconstructed source module once it exists.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PvUefiPei
+  FILE_GUID                      = B1517C78-F518-42E5-B270-F4B1F402E53C
+  MODULE_TYPE                    = PEIM
+  VERSION_STRING                 = 0.1
+
+[Binaries.X64]
+  PE32|PvUefiPei.efi|*
+  PEI_DEPEX|PvUefiPei.depex|*

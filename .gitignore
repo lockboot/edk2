@@ -5,3 +5,10 @@ Build/
 __pycache__/
 tags/
 .vscode/
+# GCE binary stand-ins extracted from the published image (PATCHES.md F4); never committed.
+/GooglePkg/**/*.efi
+/GooglePkg/**/*.depex
+/SecurityPkg/Tcg/TrEEAcpi/TrEEAcpi.efi
+/SecurityPkg/Tcg/TrEEAcpi/TrEEAcpi.depex
+/SecurityPkg/Tcg/TrEEAcpi/TrEEAcpi.aml
+/OvmfPkg/Csm/Csm16/Csm16.bin
