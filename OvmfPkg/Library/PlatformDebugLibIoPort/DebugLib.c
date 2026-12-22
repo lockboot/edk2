@@ -29,6 +29,33 @@
 //
 VA_LIST  mVaListNull;
 
+// Reconstructed (GCE): see PATCHES.md G1. Prototype here, definition after DebugAssert().
+VOID
+PlatformDebugLibReportAssert (
+  IN CONST CHAR8  *FileName,
+  IN UINTN        LineNumber
+  );
+
+//
+// Line-count filler (reconstruction).
+//
+// In the GCE build, ASSERT(Format != NULL) in DebugPrintMarker() is at line 120,
+// 27 lines below its edk2-stable202302 position. The prototype above accounts
+// for 7 of those lines; the content of the other 20 is unknown. No extra
+// function from it has been seen in the target, so it may be comments,
+// declarations or macros (unverified: see PATCHES.md G1). This block keeps
+// the __LINE__ values that ASSERT() embeds
+// identical to the target.
+//
+//
+//
+//
+//
+//
+//
+//
+
+
 /**
   Prints a debug message to the debug output device if the specified error level is enabled.
 
@@ -199,8 +226,11 @@ DebugAssert (
   IN CONST CHAR8  *Description
   )
 {
-  CHAR8  Buffer[MAX_DEBUG_MESSAGE_LENGTH];
-  UINTN  Length;
+  CHAR8   Buffer[MAX_DEBUG_MESSAGE_LENGTH];
+  UINTN   Length;
+  UINT16  Port;
+
+  PlatformDebugLibReportAssert (FileName, LineNumber);
 
   //
   // Generate the ASSERT() message in Ascii format
@@ -221,14 +251,50 @@ DebugAssert (
     IoWriteFifo8 (PcdGet16 (PcdDebugIoPort), Length, Buffer);
   }
 
+  Port = PcdGet16 (PcdDebugAssertIoPort);
+  if ((Port != 0) && (IoRead32 (Port) != 0)) {
+    IoWrite32 (Port, 6);
+    IoWrite32 (Port, 1);
+    IoWrite32 (Port, 2);
+  }
+
   //
-  // Generate a Breakpoint, DeadLoop, or NOP based on PCD settings
+  // Generate a Breakpoint, DeadLoop, Reset or NOP based on PCD settings
   //
   if ((PcdGet8 (PcdDebugPropertyMask) & DEBUG_PROPERTY_ASSERT_BREAKPOINT_ENABLED) != 0) {
     CpuBreakpoint ();
   } else if ((PcdGet8 (PcdDebugPropertyMask) & DEBUG_PROPERTY_ASSERT_DEADLOOP_ENABLED) != 0) {
     CpuDeadLoop ();
+  } else if ((PcdGet8 (PcdDebugPropertyMask) & 0x40) != 0) {
+    IoWrite8 (0xCF9, 6);
+    CpuDeadLoop ();
   }
+}
+
+// Reconstructed (GCE): report ASSERT location to a host I/O port (see PATCHES.md G1).
+VOID
+PlatformDebugLibReportAssert (
+  IN CONST CHAR8  *FileName,
+  IN UINTN        LineNumber
+  )
+{
+  UINT16  Port;
+  UINT32  Length;
+  UINT32  Start;
+  UINT32  Index;
+
+  Port = PcdGet16 (PcdDebugAssertIoPort);
+  if ((Port == 0) || (IoRead32 (Port) == 0)) {
+    return;
+  }
+  for (Length = 0; Length < 1024 && FileName[Length] != '\0'; Length++) {}
+  Start = Length > 256 ? Length - 256 : 0;
+  IoWrite32 (Port, 3);
+  IoWrite32 (Port, (UINT32)LineNumber);
+  for (Index = 0; Index < 256 && FileName[Start + Index] != '\0'; Index++) {
+    IoWrite32 (Port, FileName[Start + Index]);
+  }
+  IoWrite32 (Port, 0);
 }
 
 /**

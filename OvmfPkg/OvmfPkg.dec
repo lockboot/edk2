@@ -205,6 +205,9 @@
   ## This flag is used to control the destination port for PlatformDebugLibIoPort
   gUefiOvmfPkgTokenSpaceGuid.PcdDebugIoPort|0x402|UINT16|4
 
+  ## Reconstructed (GCE): host I/O port that receives ASSERT reports.
+  gUefiOvmfPkgTokenSpaceGuid.PcdDebugAssertIoPort|0x504|UINT16|0x7f000001
+
   ## When VirtioScsiDxe is instantiated for a HBA, the numbers of targets and
   #  LUNs are retrieved from the host during virtio-scsi setup.
   #  MdeModulePkg/Bus/Scsi/ScsiBusDxe then scans all MaxTarget * MaxLun
