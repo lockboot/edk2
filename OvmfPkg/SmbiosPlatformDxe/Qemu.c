@@ -27,17 +27,18 @@ GetQemuSmbiosTables (
   UINTN                 TablesSize;
   UINT8                 *QemuTables;
 
-  if (!PcdGetBool (PcdQemuSmbiosValidated)) {
-    return NULL;
+  //
+  // GCE (PATCHES.md G15): prefer fw_cfg "etc/smbios/smbios-tables-uefi", fall back to
+  // "etc/smbios/smbios-tables"; no PcdQemuSmbiosValidated gate, no ASSERTs.
+  //
+  Status = QemuFwCfgFindFile ("etc/smbios/smbios-tables-uefi", &Tables, &TablesSize);
+  if (RETURN_ERROR (Status)) {
+    Status = QemuFwCfgFindFile ("etc/smbios/smbios-tables", &Tables, &TablesSize);
   }
 
-  Status = QemuFwCfgFindFile (
-             "etc/smbios/smbios-tables",
-             &Tables,
-             &TablesSize
-             );
-  ASSERT_EFI_ERROR (Status);
-  ASSERT (TablesSize > 0);
+  if (RETURN_ERROR (Status) || (TablesSize == 0)) {
+    return NULL;
+  }
 
   QemuTables = AllocatePool (TablesSize);
   if (QemuTables == NULL) {

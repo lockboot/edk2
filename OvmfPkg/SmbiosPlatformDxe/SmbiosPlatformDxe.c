@@ -112,19 +112,18 @@ InstallAllStructures (
 
   NeedSmbiosType0 = TRUE;
 
+  //
+  // GCE (PATCHES.md G15): last-structure and done flags for SmbiosDxe (names ours).
+  PcdSetBoolS (PcdSmbiosGoogFlag1, FALSE);
+  PcdSetBoolS (PcdSmbiosGoogFlag2, FALSE);
+
   while (SmbiosTable.Hdr->Type != 127) {
+    SMBIOS_STRUCTURE_POINTER  NextTable;
+
     //
     // Log the SMBIOS data for this structure
     //
     SmbiosHandle = SmbiosTable.Hdr->Handle;
-    Status       = Smbios->Add (
-                             Smbios,
-                             NULL,
-                             &SmbiosHandle,
-                             (EFI_SMBIOS_TABLE_HEADER *)SmbiosTable.Raw
-                             );
-    ASSERT_EFI_ERROR (Status);
-
     if (SmbiosTable.Hdr->Type == 0) {
       NeedSmbiosType0 = FALSE;
     }
@@ -132,8 +131,27 @@ InstallAllStructures (
     //
     // Get the next structure address
     //
-    SmbiosTable.Raw = (UINT8 *)(SmbiosTable.Raw + SmbiosTableLength (SmbiosTable));
+    NextTable.Raw = (UINT8 *)(SmbiosTable.Raw + SmbiosTableLength (SmbiosTable));
+    if ((NextTable.Hdr->Type == 127) && !NeedSmbiosType0) {
+      PcdSetBoolS (PcdSmbiosGoogFlag1, TRUE);
+    }
+
+    Status = Smbios->Add (
+                       Smbios,
+                       NULL,
+                       &SmbiosHandle,
+                       (EFI_SMBIOS_TABLE_HEADER *)SmbiosTable.Raw
+                       );
+    ASSERT_EFI_ERROR (Status);
+
+    SmbiosTable = NextTable;
   }
+
+  // PcdSmbiosGoogFlag1 marks the structure being added as the last one (SmbiosDxe
+  // branches on it, presumably to publish the tables once); the default Type 0
+  // below, if added, is then the last one. PcdSmbiosGoogFlag2: installation done.
+  //
+  PcdSetBoolS (PcdSmbiosGoogFlag1, TRUE);
 
   if (NeedSmbiosType0) {
     //
@@ -190,5 +208,6 @@ InstallAllStructures (
     FreePool (Type0);
   }
 
+  PcdSetBoolS (PcdSmbiosGoogFlag2, TRUE);
   return EFI_SUCCESS;
 }
