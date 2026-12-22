@@ -7,6 +7,8 @@
 INF  SecurityPkg/Tcg/TcgDxe/TcgDxe.inf
 !endif
 INF  SecurityPkg/Tcg/Tcg2Dxe/Tcg2Dxe.inf
+!if $(GCE_BLOBS) == TRUE
+INF  SecurityPkg/Tcg/TrEEAcpi/TrEEAcpi.inf
+!endif
 INF  SecurityPkg/Tcg/Tcg2PlatformDxe/Tcg2PlatformDxe.inf
-INF  SecurityPkg/Tcg/Tcg2Config/Tcg2ConfigDxe.inf
 !endif
