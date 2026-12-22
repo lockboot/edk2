@@ -38,11 +38,11 @@
   # GCE reproduction switches (PATCHES.md F2). Not Google's: scaffolding for the parts
   # without source in this tree.
   #   GCE_BLOBS  - include the no-source GCE modules (GooglePkg, TrEEAcpi) as binary INFs
-  #   GCE_CRYPTO - real BaseCryptLib; FALSE maps it to BaseCryptLibNull until the
-  #                BoringSSL-backed BaseCryptLib (PATCHES.md B6) exists
+  #   GCE_CRYPTO - BaseCryptLib over BoringSSL (PATCHES.md B10), as GCE ships it; FALSE maps
+  #                BaseCryptLib to BaseCryptLibNull (no BoringSSL submodule needed)
   #
   DEFINE GCE_BLOBS               = FALSE
-  DEFINE GCE_CRYPTO              = FALSE
+  DEFINE GCE_CRYPTO              = TRUE
 
 !include OvmfPkg/Include/Dsc/OvmfTpmDefines.dsc.inc
 
@@ -243,6 +243,8 @@
   DebugPrintErrorLevelLib|MdePkg/Library/BaseDebugPrintErrorLevelLib/BaseDebugPrintErrorLevelLib.inf
 
   IntrinsicLib|CryptoPkg/Library/IntrinsicLib/IntrinsicLib.inf
+  # GCE (PATCHES.md B10): BoringSSL for BaseCryptLibBoringSsl (GCE_CRYPTO).
+  BoringSslLib|CryptoPkg/Library/BoringSslLib/BoringSslLib.inf
 !if $(NETWORK_TLS_ENABLE) == TRUE
   OpensslLib|CryptoPkg/Library/OpensslLib/OpensslLib.inf
 !else
@@ -287,7 +289,7 @@
 
 [LibraryClasses.common]
 !if $(GCE_CRYPTO) == TRUE
-  BaseCryptLib|CryptoPkg/Library/BaseCryptLib/BaseCryptLib.inf
+  BaseCryptLib|CryptoPkg/Library/BaseCryptLibBoringSsl/BaseCryptLib.inf
 !else
   BaseCryptLib|CryptoPkg/Library/BaseCryptLibNull/BaseCryptLibNull.inf
 !endif
@@ -400,7 +402,7 @@
 !endif
   UefiRuntimeLib|MdePkg/Library/UefiRuntimeLib/UefiRuntimeLib.inf
 !if $(GCE_CRYPTO) == TRUE
-  BaseCryptLib|CryptoPkg/Library/BaseCryptLib/RuntimeCryptLib.inf
+  BaseCryptLib|CryptoPkg/Library/BaseCryptLibBoringSsl/BaseCryptLib.inf
 !else
   BaseCryptLib|CryptoPkg/Library/BaseCryptLibNull/BaseCryptLibNull.inf
 !endif
@@ -748,7 +750,7 @@
       NULL|MdeModulePkg/Library/LzmaCustomDecompressLib/LzmaCustomDecompressLib.inf
       NULL|OvmfPkg/IntelTdx/TdxHelperLib/SecTdxHelperLib.inf
 !if $(GCE_CRYPTO) == TRUE
-      BaseCryptLib|CryptoPkg/Library/BaseCryptLib/SecCryptLib.inf
+      BaseCryptLib|CryptoPkg/Library/BaseCryptLibBoringSsl/BaseCryptLib.inf
 !else
       BaseCryptLib|CryptoPkg/Library/BaseCryptLibNull/BaseCryptLibNull.inf
 !endif
