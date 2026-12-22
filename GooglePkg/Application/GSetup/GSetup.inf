@@ -1,9 +1,11 @@
 ## @file
-#  Binary stand-in for a GCE module that has no source in this tree (PATCHES.md F4).
+#  Reconstructed source for GCE's GSetup Secure Boot provisioning application.
 #
-#  The referenced files are extracted at build time from the published GCE image by
-#  research/goog-edk2/tools/extract-blobs.py and are not committed. Replace this INF with
-#  the reconstructed source module once it exists.
+#  Reverse-engineered from the published GCE TDX firmware (no vendor source). Enrolls Secure Boot
+#  keys (PK/KEK/db/dbx) and shim MOK lists (MokList/MokListX) from EFI\Google\GSetup on an ESP, sets
+#  up a boot option from a "Boot" descriptor file, deletes Boot0064, and reboots; exits if PK is
+#  already set. Names (functions, locals) are ours; behaviour and layout are evidence. See
+#  research/goog-edk2/work/gsetup/RECON.md and PATCHES.md (G20).
 ##
 
 [Defines]
@@ -12,6 +14,43 @@
   FILE_GUID                      = 40A7A3BE-1E67-4B86-92C4-72E3D32A207A
   MODULE_TYPE                    = UEFI_APPLICATION
   VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = UefiMain
 
-[Binaries.X64]
-  PE32|GSetup.efi|*
+[Sources]
+  GSetup.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  UefiApplicationEntryPoint
+  UefiLib
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  MemoryAllocationLib
+  PrintLib
+  DevicePathLib
+  FileHandleLib
+
+[Guids]
+  gEfiGlobalVariableGuid
+  gEfiImageSecurityDatabaseGuid
+  gEfiCertX509Guid
+  gEfiCertPkcs7Guid
+
+[Protocols]
+  gEfiSimpleFileSystemProtocolGuid
+  gEfiDevicePathProtocolGuid
+
+[Pcd]
+  gEfiMdePkgTokenSpaceGuid.PcdMaximumUnicodeStringLength
+  gEfiMdePkgTokenSpaceGuid.PcdMaximumAsciiStringLength
+
+[BuildOptions]
+  # The target keeps every GSetup helper out of line (clang -Oz would otherwise inline single-caller
+  # statics). Matches the module's .text layout.
+  *_*_*_CC_FLAGS = -fno-inline -fno-function-sections

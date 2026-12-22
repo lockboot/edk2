@@ -410,9 +410,7 @@ INF  OvmfPkg/QemuFlashFvbServicesRuntimeDxe/FvbServicesRuntimeDxe.inf
 INF  OvmfPkg/EmuVariableFvbRuntimeDxe/Fvb.inf
 INF  MdeModulePkg/Universal/FaultTolerantWriteDxe/FaultTolerantWriteDxe.inf
 !endif
-!if $(GCE_BLOBS) == TRUE
 INF  GooglePkg/Application/GSetup/GSetup.inf
-!endif
 
 #
 # EFI_CC_MEASUREMENT_PROTOCOL

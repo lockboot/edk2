@@ -1146,3 +1146,8 @@
   # TPM support
   #
 !include OvmfPkg/Include/Dsc/OvmfTpmComponentsDxe.dsc.inc
+
+  #
+  # Reconstructed GCE GSetup provisioning application (replaces the F4 binary stand-in).
+  #
+  GooglePkg/Application/GSetup/GSetup.inf
