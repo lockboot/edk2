@@ -18,44 +18,10 @@
 #include <Uefi/UefiBaseType.h>
 #include <ConfidentialComputingGuestAttr.h>
 
-UINT64   mCurrentAttr            = 0;
-BOOLEAN  mCurrentAttrRead        = FALSE;
+BOOLEAN          mCurrentAttrRead = FALSE;
+volatile UINT64  mCurrentAttr     = 0;
 STATIC UINT64   mSevEncryptionMask      = 0;
 STATIC BOOLEAN  mSevEncryptionMaskSaved = FALSE;
-
-/**
-  GCE (PATCHES.md G10): determine the AMD confidential-computing attribute from the hardware
-  (CPUID 0x8000001F and the SEV_STATUS MSR) instead of PcdConfidentialComputingGuestAttr.
-
-  @return  The CONFIDENTIAL_COMPUTING_GUEST_ATTR of the running guest.
-**/
-STATIC
-VOID
-InternalGetCcAttr (
-  VOID
-  )
-{
-  UINT32                            RegEax;
-  CPUID_MEMORY_ENCRYPTION_INFO_EAX  Eax;
-  MSR_SEV_STATUS_REGISTER           Msr;
-
-  mCurrentAttr = CCAttrNotEncrypted;
-
-  AsmCpuid (CPUID_EXTENDED_FUNCTION, &RegEax, NULL, NULL, NULL);
-  if (RegEax < CPUID_MEMORY_ENCRYPTION_INFO) {
-    return;
-  }
-
-  AsmCpuid (CPUID_MEMORY_ENCRYPTION_INFO, &Eax.Uint32, NULL, NULL, NULL);
-  if (!Eax.Bits.SevBit) {
-    return;
-  }
-
-  Msr.Uint32 = AsmReadMsr32 (MSR_SEV_STATUS);
-  if ((Msr.Uint32 & (BIT0 | BIT1 | BIT2)) != 0) {
-    mCurrentAttr = Msr.Bits.SevSnpBit ? CCAttrAmdSevSnp : (Msr.Bits.SevEsBit ? CCAttrAmdSevEs : CCAttrAmdSev);
-  }
-}
 
 /**
   The function check if the specified Attr is set.
@@ -116,7 +82,25 @@ ConfidentialComputingGuestHas (
   // PCDs during the virtual pointer conversion.
   //
   if (!mCurrentAttrRead) {
-    InternalGetCcAttr ();
+    UINT32                            RegEax;
+    CPUID_MEMORY_ENCRYPTION_INFO_EAX  Eax;
+    MSR_SEV_STATUS_REGISTER           Msr;
+
+    AsmCpuid (CPUID_EXTENDED_FUNCTION, &RegEax, NULL, NULL, NULL);
+    if (RegEax < CPUID_MEMORY_ENCRYPTION_INFO) {
+      mCurrentAttr = CCAttrNotEncrypted;
+    } else {
+      AsmCpuid (CPUID_MEMORY_ENCRYPTION_INFO, &Eax.Uint32, NULL, NULL, NULL);
+      if (!Eax.Bits.SevBit) {
+        mCurrentAttr = CCAttrNotEncrypted;
+      } else {
+        Msr.Uint32 = AsmReadMsr32 (MSR_SEV_STATUS);
+        if ((Msr.Uint32 & (BIT0 | BIT1 | BIT2)) != 0) {
+          mCurrentAttr = Msr.Bits.SevSnpBit ? CCAttrAmdSevSnp : (Msr.Bits.SevEsBit ? CCAttrAmdSevEs : CCAttrAmdSev);
+        }
+      }
+    }
+
     mCurrentAttrRead = TRUE;
   }
 

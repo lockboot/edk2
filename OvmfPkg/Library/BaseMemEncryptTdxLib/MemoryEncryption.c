@@ -37,8 +37,8 @@ typedef enum {
 } TDX_PAGETABLE_MODE;
 
 STATIC PAGE_TABLE_POOL  *mPageTablePool = NULL;
-STATIC BOOLEAN          mTdxEnabled;
-STATIC BOOLEAN          mTdxEnabledChecked;
+BOOLEAN                 mMemEncryptTdxEnabled;
+BOOLEAN                 mMemEncryptTdxChecked;
 
 /**
   Returns boolean to indicate whether to indicate which, if any, memory encryption is enabled
@@ -57,12 +57,12 @@ MemEncryptTdxIsEnabled (
   //
   // GCE (PATCHES.md G10): cached TdIsEnabled () instead of PcdConfidentialComputingGuestAttr.
   //
-  if (!mTdxEnabledChecked) {
-    mTdxEnabled        = TdIsEnabled ();
-    mTdxEnabledChecked = TRUE;
+  if (!mMemEncryptTdxChecked) {
+    mMemEncryptTdxEnabled        = TdIsEnabled ();
+    mMemEncryptTdxChecked = TRUE;
   }
 
-  return mTdxEnabled;
+  return mMemEncryptTdxEnabled;
 }
 
 /**
