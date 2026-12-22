@@ -282,6 +282,7 @@ PlatformDebugLibReportAssert (
   UINT32  Length;
   UINT32  Start;
   UINT32  Index;
+  CONST CHAR8  *Ptr;
 
   Port = PcdGet16 (PcdDebugAssertIoPort);
   if ((Port == 0) || (IoRead32 (Port) == 0)) {
@@ -291,10 +292,15 @@ PlatformDebugLibReportAssert (
   Start = Length > 256 ? Length - 256 : 0;
   IoWrite32 (Port, 3);
   IoWrite32 (Port, (UINT32)LineNumber);
-  for (Index = 0; Index < 256 && FileName[Start + Index] != '\0'; Index++) {
-    IoWrite32 (Port, FileName[Start + Index]);
+  Ptr = FileName + Start;
+  for (Index = 0; Index < 256; Index++, Ptr++) {
+    if (*Ptr == '\0') {
+      IoWrite32 (Port, 0);
+      break;
+    }
+
+    IoWrite32 (Port, *Ptr);
   }
-  IoWrite32 (Port, 0);
 }
 
 /**
