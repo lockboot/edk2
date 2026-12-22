@@ -733,8 +733,8 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdCsmBoot|FALSE
   gEfiMdeModulePkgTokenSpaceGuid.PcdCsmEnable|TRUE
   gEfiMdeModulePkgTokenSpaceGuid.PcdGoogEarlyPci|0
-  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiSharedBufferBase|0
-  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiSharedBufferSize|0
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiRequestBase|0
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiRequestSize|0
   gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosGoogFlag1|TRUE
   gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosGoogFlag2|TRUE
   gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64GoogFlag|FALSE

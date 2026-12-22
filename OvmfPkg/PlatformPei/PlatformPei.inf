@@ -67,6 +67,8 @@
   PlatformInitLib
 
 [Pcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiRequestBase           ## SOMETIMES_PRODUCES (GCE B7)
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiRequestSize           ## SOMETIMES_PRODUCES (GCE B7)
   gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64GoogFlag                ## SOMETIMES_PRODUCES (GCE B7)
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPeiMemFvBase
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPeiMemFvSize
