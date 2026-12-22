@@ -1,0 +1,36 @@
+## @file
+#  BoringSSL for UEFI: the SHA-1/SHA-2 digests (FIPS-module subset + public SHA API).
+#
+#  Reconstruction of GCE's in-guest crypto (PATCHES.md B6/B10): GCE's BaseCryptLib hashes with
+#  BoringSSL (revision in 33d1049b1f..e88e506969^, Feb-Apr 2025), compiled as C++ without
+#  optimisation. boringssl/ is a submodule pinned in that window.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = BoringSslLib
+  FILE_GUID                      = 0B44EC59-406C-4FD8-84EA-7BA4CBF57648
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = BoringSslLib
+
+[Sources]
+  BcmSha.cc
+  boringssl/crypto/mem.cc
+  boringssl/crypto/sha/sha1.cc
+  boringssl/crypto/sha/sha256.cc
+  boringssl/crypto/sha/sha512.cc
+
+[Packages]
+  MdePkg/MdePkg.dec
+  CryptoPkg/CryptoPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+
+[BuildOptions]
+  # C++ without optimisation (GCE's BoringSSL code is -O0); BoringSSL headers before CryptoPkg's
+  # OpenSSL-oriented ones (both have openssl/*.h); UEFI configuration of BoringSSL.
+  GCC:*_*_*_CC_FLAGS = -O0 -fno-exceptions -fno-rtti -include BoringSslUefi.h -I$(WORKSPACE)/CryptoPkg/Library/BoringSslLib/boringssl/include -I$(WORKSPACE)/CryptoPkg/Library/BoringSslLib/boringssl -I$(WORKSPACE)/CryptoPkg/Library/BoringSslLib/Include -I$(WORKSPACE)/CryptoPkg/Library/BoringSslLib -DOPENSSL_SYS_UEFI -DBORINGSSL_NO_CXX -DOPENSSL_NO_ASM -DOPENSSL_NO_FILESYSTEM -DOPENSSL_NO_POSIX_IO -DOPENSSL_NO_SOCK -DOPENSSL_NO_THREADS_CORRUPT_MEMORY_AND_LEAK_SECRETS_IF_THREADED -DOPENSSL_SMALL

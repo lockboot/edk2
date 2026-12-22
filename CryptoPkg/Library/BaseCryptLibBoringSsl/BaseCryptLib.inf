@@ -1,0 +1,59 @@
+## @file
+#  BaseCryptLib over BoringSSL: upstream SHA-1/SHA-256/SHA-384/SHA-512 on BoringSSL, everything
+#  else from BaseCryptLibNull (PKCS#7/X.509 checks are host calls in GCE's firmware, PvUefiLib).
+#
+#  Reconstruction (PATCHES.md B10); which non-hash functions GCE's library really contains is to be
+#  settled by comparison with the target.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = BaseCryptLibBoringSsl
+  MODULE_UNI_FILE                = ../BaseCryptLibNull/BaseCryptLibNull.uni
+  FILE_GUID                      = 2FADCA28-279A-4CB6-B2E0-20A26767924F
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = BaseCryptLib
+
+[Sources]
+  InternalCryptLib.h
+  ../BaseCryptLib/Hash/CryptSha1.c
+  ../BaseCryptLib/Hash/CryptSha256.c
+  ../BaseCryptLib/Hash/CryptSha512.c
+  ../BaseCryptLibNull/Hash/CryptMd5Null.c
+  ../BaseCryptLibNull/Hash/CryptSm3Null.c
+  ../BaseCryptLibNull/Hash/CryptParallelHashNull.c
+  ../BaseCryptLibNull/Hmac/CryptHmacNull.c
+  ../BaseCryptLibNull/Kdf/CryptHkdfNull.c
+  ../BaseCryptLibNull/Cipher/CryptAesNull.c
+  ../BaseCryptLibNull/Cipher/CryptAeadAesGcmNull.c
+  ../BaseCryptLibNull/Pk/CryptRsaBasicNull.c
+  ../BaseCryptLibNull/Pk/CryptRsaExtNull.c
+  ../BaseCryptLibNull/Pk/CryptPkcs1OaepNull.c
+  ../BaseCryptLibNull/Pk/CryptPkcs5Pbkdf2Null.c
+  ../BaseCryptLibNull/Pk/CryptPkcs7SignNull.c
+  ../BaseCryptLibNull/Pk/CryptPkcs7VerifyNull.c
+  ../BaseCryptLibNull/Pk/CryptPkcs7VerifyEkuNull.c
+  ../BaseCryptLibNull/Pk/CryptDhNull.c
+  ../BaseCryptLibNull/Pk/CryptX509Null.c
+  ../BaseCryptLibNull/Pk/CryptAuthenticodeNull.c
+  ../BaseCryptLibNull/Pk/CryptTsNull.c
+  ../BaseCryptLibNull/Pk/CryptEcNull.c
+  ../BaseCryptLibNull/Pem/CryptPemNull.c
+  ../BaseCryptLibNull/Rand/CryptRandNull.c
+  ../BaseCryptLibNull/Pk/CryptRsaPssNull.c
+  ../BaseCryptLibNull/Pk/CryptRsaPssSignNull.c
+  ../BaseCryptLibNull/Bn/CryptBnNull.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  CryptoPkg/CryptoPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  BoringSslLib
+
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -I$(WORKSPACE)/CryptoPkg/Library/BoringSslLib/boringssl/include -I$(WORKSPACE)/CryptoPkg/Library/BoringSslLib/Include -DOPENSSL_SYS_UEFI -DBORINGSSL_NO_CXX -DOPENSSL_NO_ASM -DOPENSSL_NO_FILESYSTEM -DOPENSSL_NO_POSIX_IO -DOPENSSL_NO_SOCK -DOPENSSL_NO_THREADS_CORRUPT_MEMORY_AND_LEAK_SECRETS_IF_THREADED -DOPENSSL_SMALL
