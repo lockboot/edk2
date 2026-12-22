@@ -12,6 +12,10 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #ifndef __CRT_LIB_SUPPORT_H__
 #define __CRT_LIB_SUPPORT_H__
 
+#ifdef __cplusplus
+extern "C" {  // GCE (PATCHES.md B10): C linkage for C++ (BoringSSL) callers
+#endif
+
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
@@ -115,7 +119,9 @@ typedef UINT8   sa_family_t;
 typedef UINT8   u_char;
 typedef UINT32  uid_t;
 typedef UINT32  gid_t;
+#ifndef __cplusplus
 typedef CHAR16  wchar_t;
+#endif
 
 //
 // File operations are not required for EFI building,
@@ -418,9 +424,14 @@ strcpy (
 #define strstr(s1, s2)                      AsciiStrStr(s1,s2)
 #define sprintf(buf, ...)                   AsciiSPrint(buf,MAX_STRING_SIZE,__VA_ARGS__)
 #define localtime(timer)                    NULL
-#define assert(expression)
+// GCE (PATCHES.md B10): assert() is edk2 ASSERT() (BoringSSL asserts appear in the image).
+#define assert(expression)  ASSERT(expression)
 #define offsetof(type, member)  OFFSET_OF(type,member)
 #define atoi(nptr)              AsciiStrDecimalToUintn(nptr)
 #define gettimeofday(tvp, tz)   do { (tvp)->tv_sec = time(NULL); (tvp)->tv_usec = 0; } while (0)
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
