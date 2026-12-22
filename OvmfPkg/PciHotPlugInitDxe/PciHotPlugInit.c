@@ -292,7 +292,12 @@ QueryReservationHint (
                     PCI_VENDOR_ID_OFFSET
                     )
                   );
-  if (PciVendorId != QEMU_PCI_BRIDGE_VENDOR_ID_REDHAT) {
+  //
+  // GCE (PATCHES.md G14): also take reservation hints from Google (0x1AE0) bridges.
+  //
+  if ((PciVendorId != QEMU_PCI_BRIDGE_VENDOR_ID_REDHAT) &&
+      (PciVendorId != 0x1AE0))
+  {
     return EFI_NOT_FOUND;
   }
 
