@@ -53,3 +53,7 @@
 [FixedPcd]
   gUefiCpuPkgTokenSpaceGuid.PcdSevEsWorkAreaBase
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfWorkAreaBase
+
+[FixedPcd]
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase   ## CONSUMES (GCE PATCHES.md G12)
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize   ## CONSUMES (GCE PATCHES.md G12)
