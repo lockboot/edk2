@@ -511,3 +511,11 @@
   gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64GoogFlag|FALSE|BOOLEAN|0x7f000010
   ## Networking switch (fw_cfg "etc/networking"), read and written by GCE's VirtioNetDxe (G5).
   gUefiOvmfPkgTokenSpaceGuid.PcdNetworkSupport|FALSE|BOOLEAN|0x7f000011
+
+[PcdsFixedAtBuild]
+  ## GCE (PATCHES.md B7): PvUefiLib fixed request region. The size name is from PvUefiLib's ASSERT
+  #  "sizeof (PVUEFI_REQUEST_V1) <= _gPcd_FixedAtBuild_PcdOvmfPvUefiSharedMemSize"; the base name is
+  #  ours (the constant sits next to the size in every PvUefiLib user, as AutoGen orders them).
+  #  Token values ours.
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase|0x1600000|UINT64|0x7f000012
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize|0x20000|UINT64|0x7f000013
