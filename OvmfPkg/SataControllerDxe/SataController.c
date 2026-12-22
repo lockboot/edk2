@@ -1108,5 +1108,43 @@ IdeInitSetTiming (
   IN EFI_ATA_COLLECTIVE_MODE           *Modes
   )
 {
+  EFI_SATA_CONTROLLER_PRIVATE_DATA  *Private;
+  EFI_STATUS                        Status;
+  PCI_TYPE00                        PciData;
+  UINT16                            Timing;
+  UINT32                            Offset;
+
+  // GCE (PATCHES.md G9): program the PIIX IDE timing registers (upstream: no-op).
+  Private = SATA_CONTROLLER_PRIVATE_DATA_FROM_THIS (This);
+  ASSERT (Private != NULL);
+
+  if ((Channel >= This->ChannelCount) || (Device >= Private->DeviceCount)) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  Status = Private->PciIo->Pci.Read (Private->PciIo, EfiPciIoWidthUint16, PCI_VENDOR_ID_OFFSET, 2, &PciData);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  //
+  // GCE: Intel PIIX3/PIIX4 IDE: enable IDE decode in the primary and secondary
+  // IDE timing registers (PCI config 0x40, 0x42, bit 15).
+  //
+  if ((PciData.Hdr.VendorId == 0x8086) && ((PciData.Hdr.DeviceId == 0x7111) || (PciData.Hdr.DeviceId == 0x7010))) {
+    for (Offset = 0x40; Offset <= 0x42; Offset += 2) {
+      Status = Private->PciIo->Pci.Read (Private->PciIo, EfiPciIoWidthUint16, Offset, 1, &Timing);
+      if (EFI_ERROR (Status)) {
+        return EFI_ERROR (Status);
+      }
+
+      Timing |= BIT15;
+      Status  = Private->PciIo->Pci.Write (Private->PciIo, EfiPciIoWidthUint16, Offset, 1, &Timing);
+      if (EFI_ERROR (Status)) {
+        return EFI_ERROR (Status);
+      }
+    }
+  }
+
   return EFI_SUCCESS;
 }
