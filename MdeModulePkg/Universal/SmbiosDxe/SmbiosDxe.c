@@ -384,7 +384,10 @@ SmbiosAdd (
   // Check whether SmbiosHandle is already in use
   //
   Head = &Private->AllocatedHandleListHead;
-  if ((*SmbiosHandle != SMBIOS_HANDLE_PI_RESERVED) && CheckSmbiosHandleExistance (Head, *SmbiosHandle)) {
+  // GCE (PATCHES.md G18): only once installation is done (PcdSmbiosGoogFlag2).
+  if ((*SmbiosHandle != SMBIOS_HANDLE_PI_RESERVED) && PcdGetBool (PcdSmbiosGoogFlag2) &&
+      CheckSmbiosHandleExistance (Head, *SmbiosHandle))
+  {
     return EFI_ALREADY_STARTED;
   }
 
@@ -522,7 +525,9 @@ SmbiosAdd (
   // configuration table, so other UEFI drivers can get SMBIOS table from
   // configuration table without depending on PI SMBIOS protocol.
   //
-  SmbiosTableConstruction (Smbios32BitTable, Smbios64BitTable);
+  if (PcdGetBool (PcdSmbiosGoogFlag1)) {
+    SmbiosTableConstruction (Smbios32BitTable, Smbios64BitTable);
+  }
 
   //
   // Leave critical section
