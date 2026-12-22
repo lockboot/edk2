@@ -15,11 +15,11 @@
   LIBRARY_CLASS                  = BoringSslLib
 
 [Sources]
-  BcmSha.cc
   boringssl/crypto/mem.cc
   boringssl/crypto/sha/sha1.cc
   boringssl/crypto/sha/sha256.cc
   boringssl/crypto/sha/sha512.cc
+  BcmSha.cc
 
 [Packages]
   MdePkg/MdePkg.dec
