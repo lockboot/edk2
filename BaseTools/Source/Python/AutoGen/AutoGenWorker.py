@@ -266,6 +266,10 @@ class AutoGenWorkerInProcess(mp.Process):
                 # SourceFileList calling sequence impact the makefile string sequence.
                 # Create cached SourceFileList here to unify its calling sequence for both
                 # CanSkipbyPreMakeCache and CreateCodeFile/CreateMakeFile.
+                # GCE (PATCHES.md B9): resolve library targets before the module's own, so the
+                # module .lib is linked after its libraries (the order -m builds produce).
+                if not IsLib:
+                    Ma.LibraryAutoGenList
                 RetVal = Ma.SourceFileList
                 if GlobalData.gUseHashCache and not GlobalData.gBinCacheDest and CommandTarget in [None, "", "all"]:
                     try:
