@@ -23,6 +23,11 @@
 #define TDVMCALL_ACCESS_READ   0
 #define TDVMCALL_ACCESS_WRITE  1
 
+// Reconstructed (GCE): probe TDX via CPUID (TdIsEnabled) and cache, as before 7012cb73c4.
+// Exact upstream-divergent text unknown; line count matches the target (ASSERT at 221).
+BOOLEAN  mTdxEnabled = FALSE;
+BOOLEAN  mTdxProbed  = FALSE;
+
 /**
   Check if it is Tdx guest.
 
@@ -36,7 +41,14 @@ IsTdxGuest (
   VOID
   )
 {
-  return CcProbe () == CcGuestTypeIntelTdx;
+  if (mTdxProbed) {
+    return mTdxEnabled;
+  }
+
+  mTdxEnabled = TdIsEnabled ();
+  mTdxProbed  = TRUE;
+
+  return mTdxEnabled;
 }
 
 /**
