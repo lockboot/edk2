@@ -977,7 +977,13 @@ VirtioScsiInit (
     goto Failed;
   }
 
-  if (MaxChannel != 0) {
+  //
+  // GCE (PATCHES.md G13): accept MaxChannel 0 or 1 (upstream: 0 only). The
+  // image only shows the relaxed comparison; this comment is ours and fills
+  // the six lines the image's line numbers need.
+  //
+  //
+  if (MaxChannel > 1) {
     //
     // this driver is for a single-channel virtio-scsi HBA
     //
