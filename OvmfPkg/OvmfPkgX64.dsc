@@ -34,6 +34,16 @@
   DEFINE SOURCE_DEBUG_ENABLE     = FALSE
   DEFINE CC_MEASUREMENT_ENABLE   = FALSE
 
+  #
+  # GCE reproduction switches (PATCHES.md F2). Not Google's: scaffolding for the parts
+  # without source in this tree.
+  #   GCE_BLOBS  - include the no-source GCE modules (GooglePkg, TrEEAcpi) as binary INFs
+  #   GCE_CRYPTO - real BaseCryptLib; FALSE maps it to BaseCryptLibNull until the
+  #                BoringSSL-backed BaseCryptLib (PATCHES.md B6) exists
+  #
+  DEFINE GCE_BLOBS               = FALSE
+  DEFINE GCE_CRYPTO              = FALSE
+
 !include OvmfPkg/Include/Dsc/OvmfTpmDefines.dsc.inc
 
   #
@@ -276,7 +286,11 @@
 !include OvmfPkg/Include/Dsc/OvmfTpmLibs.dsc.inc
 
 [LibraryClasses.common]
+!if $(GCE_CRYPTO) == TRUE
   BaseCryptLib|CryptoPkg/Library/BaseCryptLib/BaseCryptLib.inf
+!else
+  BaseCryptLib|CryptoPkg/Library/BaseCryptLibNull/BaseCryptLibNull.inf
+!endif
   CcExitLib|OvmfPkg/Library/CcExitLib/CcExitLib.inf
   TdxLib|MdePkg/Library/TdxLib/TdxLib.inf
   TdxMailboxLib|OvmfPkg/Library/TdxMailboxLib/TdxMailboxLib.inf
@@ -385,7 +399,11 @@
   DebugLib|OvmfPkg/Library/PlatformDebugLibIoPort/PlatformDebugLibIoPort.inf
 !endif
   UefiRuntimeLib|MdePkg/Library/UefiRuntimeLib/UefiRuntimeLib.inf
+!if $(GCE_CRYPTO) == TRUE
   BaseCryptLib|CryptoPkg/Library/BaseCryptLib/RuntimeCryptLib.inf
+!else
+  BaseCryptLib|CryptoPkg/Library/BaseCryptLibNull/BaseCryptLibNull.inf
+!endif
   PciLib|OvmfPkg/Library/DxePciLibI440FxQ35/DxePciLibI440FxQ35.inf
   QemuFwCfgS3Lib|OvmfPkg/Library/QemuFwCfgS3Lib/DxeQemuFwCfgS3LibFwCfg.inf
   VariablePolicyLib|MdeModulePkg/Library/VariablePolicyLib/VariablePolicyLibRuntimeDxe.inf
@@ -729,7 +747,11 @@
     <LibraryClasses>
       NULL|MdeModulePkg/Library/LzmaCustomDecompressLib/LzmaCustomDecompressLib.inf
       NULL|OvmfPkg/IntelTdx/TdxHelperLib/SecTdxHelperLib.inf
+!if $(GCE_CRYPTO) == TRUE
       BaseCryptLib|CryptoPkg/Library/BaseCryptLib/SecCryptLib.inf
+!else
+      BaseCryptLib|CryptoPkg/Library/BaseCryptLibNull/BaseCryptLibNull.inf
+!endif
   }
 
   #
