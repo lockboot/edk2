@@ -56,7 +56,6 @@
   MemEncryptSevLib
   CpuExceptionHandlerLib
   CcProbeLib
-  CpuPageTableLib
 
 [Ppis]
   gEfiTemporaryRamSupportPpiGuid                # PPI ALWAYS_PRODUCED

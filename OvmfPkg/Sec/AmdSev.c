@@ -9,7 +9,22 @@
 
 #include <Library/BaseLib.h>
 #include <Library/CpuLib.h>
-#include <Library/CpuPageTableLib.h>
+#include <Library/BaseMemoryLib.h>
+
+//
+// Reconstructed (GCE, PATCHES.md G7): 4K page-table entry as written by
+// SecMapApicBaseUnencrypted().
+//
+typedef union {
+  struct {
+    UINT64    Present   : 1;
+    UINT64    ReadWrite : 1;
+    UINT64    Rest      : 62;
+  } Bits;
+  UINT64    Uint64;
+} SEC_PAGE_TABLE_ENTRY;
+
+#define PAGING_4K_ADDRESS_MASK_64  0x000FFFFFFFFFF000ull
 #include <Library/DebugLib.h>
 #include <Library/LocalApicLib.h>
 #include <Library/MemEncryptSevLib.h>
@@ -319,43 +334,49 @@ SecMapApicBaseUnencrypted (
   VOID
   )
 {
-  PHYSICAL_ADDRESS    Cr3;
-  UINT64              ApicAddress;
-  VOID                *Buffer;
-  UINTN               BufferSize;
-  IA32_MAP_ATTRIBUTE  MapAttribute;
-  IA32_MAP_ATTRIBUTE  MapMask;
-  RETURN_STATUS       Status;
+  //
+  // Reconstructed (GCE, PATCHES.md G7): upstream f0ed194236 maps the APIC page
+  // through CpuPageTableLib's PageTableMap(); GCE's SecMain splits the 2MB page
+  // that covers the APIC by hand into PcdOvmfSecApicPageTableBase and clears the
+  // encryption bit on the APIC page only.
+  //
+  SEC_SEV_ES_WORK_AREA  *SevEsWorkArea;
+  UINT64                AddressMask;
+  UINT64                ApicAddress;
+  UINT64                *Pml4;
+  UINT64                *Pdpt;
+  SEC_PAGE_TABLE_ENTRY  *Pd;
+  UINTN                 PdIndex;
+  UINT64                PhysicalAddress;
+  SEC_PAGE_TABLE_ENTRY  *PageTable;
+  SEC_PAGE_TABLE_ENTRY  *Entry;
+  UINTN                 Index;
 
   if (!SevEsIsEnabled ()) {
     return;
   }
 
-  ApicAddress = (UINT64)GetLocalApicBaseAddress ();
-  Buffer      = (VOID *)(UINTN)FixedPcdGet32 (PcdOvmfSecApicPageTableBase);
-  Cr3         = AsmReadCr3 ();
+  ApicAddress   = (UINT64)GetLocalApicBaseAddress ();
+  SevEsWorkArea = (SEC_SEV_ES_WORK_AREA *)FixedPcdGet32 (PcdSevEsWorkAreaBase);
+  AddressMask   = ~SevEsWorkArea->EncryptionMask;
 
-  MapAttribute.Uint64         = ApicAddress;
-  MapAttribute.Bits.Present   = 1;
-  MapAttribute.Bits.ReadWrite = 1;
-  MapMask.Uint64              = MAX_UINT64;
-  BufferSize                  = SIZE_4KB;
+  Pml4    = (UINT64 *)(UINTN)(AsmReadCr3 () & AddressMask & ~(UINT64)EFI_PAGE_MASK);
+  Pdpt    = (UINT64 *)(UINTN)(Pml4[(ApicAddress >> 39) & 0x1FF] & AddressMask & ~(UINT64)EFI_PAGE_MASK & PAGING_4K_ADDRESS_MASK_64);
+  Pd      = (SEC_PAGE_TABLE_ENTRY *)(UINTN)(Pdpt[(ApicAddress >> 30) & 0x1FF] & AddressMask & ~(UINT64)EFI_PAGE_MASK & PAGING_4K_ADDRESS_MASK_64);
+  PdIndex = (UINTN)((ApicAddress >> 21) & 0x1FF);
 
-  Status = PageTableMap (
-             (UINTN *)&Cr3,
-             Paging4Level,
-             Buffer,
-             &BufferSize,
-             ApicAddress,
-             SIZE_4KB,
-             &MapAttribute,
-             &MapMask,
-             NULL
-             );
-  if (RETURN_ERROR (Status)) {
-    DEBUG ((DEBUG_ERROR, "Failed to map APIC MMIO region as unencrypted: %d\n", Status));
-    ASSERT (FALSE);
+  PageTable       = (SEC_PAGE_TABLE_ENTRY *)(UINTN)FixedPcdGet32 (PcdOvmfSecApicPageTableBase);
+  PhysicalAddress = Pd[PdIndex].Uint64 & PAGING_4K_ADDRESS_MASK_64;
+  for (Index = 0; Index < 512; Index++, PhysicalAddress += SIZE_4KB) {
+    Entry                 = &PageTable[Index];
+    Entry->Uint64         = PhysicalAddress;
+    Entry->Bits.ReadWrite = Pd[PdIndex].Bits.ReadWrite;
+    Entry->Bits.Present   = Pd[PdIndex].Bits.Present;
+    if (((PhysicalAddress ^ (ApicAddress & ~(UINT64)EFI_PAGE_MASK)) & ~SevEsWorkArea->EncryptionMask) == 0) {
+      Entry->Uint64 &= ~SevEsWorkArea->EncryptionMask;
+    }
   }
 
+  Pd[PdIndex].Uint64 = FixedPcdGet32 (PcdOvmfSecApicPageTableBase) | BIT1 | BIT0;
   CpuFlushTlb ();
 }
