@@ -7,6 +7,13 @@
 **/
 
 #include "BaseLibInternals.h"
+//
+// Reconstructed (GCE): the target build has 7 more lines above StrnLenS than
+// edk2-stable202302 (every ASSERT in this file is shifted by +7, see
+// PATCHES.md G3). Content unknown; no code difference observed yet. This
+// comment only restores the line numbers that ASSERT embeds.
+//
+
 
 #define RSIZE_MAX  (PcdGet32 (PcdMaximumUnicodeStringLength))
 
