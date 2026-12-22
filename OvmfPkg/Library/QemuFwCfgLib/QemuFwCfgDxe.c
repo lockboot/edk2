@@ -21,6 +21,7 @@
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/MemEncryptTdxLib.h>
 #include <Library/MemEncryptSevLib.h>
+#include <Library/PcdLib.h>
 
 #include "QemuFwCfgLibInternal.h"
 
@@ -108,6 +109,34 @@ QemuFwCfgInitialize (
       ASSERT (FALSE);
       CpuDeadLoop ();
     }
+  }
+
+  //
+  // GCE (PATCHES.md G11): fw_cfg CSM boot, CSM disable and early PCI into PCDs.
+  //
+  FIRMWARE_CONFIG_ITEM  Item;
+  UINTN                 Size;
+
+  if (!RETURN_ERROR (QemuFwCfgFindFile ("etc/csm-boot", &Item, &Size)) && (Size == 1)) {
+    UINT8  CsmBoot;
+    QemuFwCfgSelectItem (Item);
+    QemuFwCfgReadBytes (Size, &CsmBoot);
+    PcdSetBoolS (PcdCsmBoot, CsmBoot == 1);
+  }
+
+  if (!RETURN_ERROR (QemuFwCfgFindFile ("etc/disable-csm", &Item, &Size)) && (Size == 1)) {
+    UINT8  DisableCsm;
+    QemuFwCfgSelectItem (Item);
+    QemuFwCfgReadBytes (Size, &DisableCsm);
+    DEBUG ((DEBUG_INFO, "etc/disable-csm : %d.\n", DisableCsm));
+    PcdSetBoolS (PcdCsmEnable, DisableCsm != 1);
+  }
+
+  if (!RETURN_ERROR (QemuFwCfgFindFile ("goog/early-pci", &Item, &Size)) && (Size == 4)) {
+    UINT32  EarlyPci;
+    QemuFwCfgSelectItem (Item);
+    QemuFwCfgReadBytes (Size, &EarlyPci);
+    PcdSet32S (PcdGoogEarlyPci, EarlyPci);
   }
 
   return RETURN_SUCCESS;
