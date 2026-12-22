@@ -504,3 +504,10 @@
   #  firmware contains a CSM (Compatibility Support Module).
   #
   gUefiOvmfPkgTokenSpaceGuid.PcdCsmEnable|FALSE|BOOLEAN|0x35
+
+[PcdsDynamic, PcdsDynamicEx]
+  ## GCE (PATCHES.md B7, G5): names and token values ours (see MdeModulePkg.dec).
+  ## Set by GCE's PciHostBridgeDxe, read by QemuFwCfgAcpiPlatform; also consumed in PEI.
+  gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64GoogFlag|FALSE|BOOLEAN|0x7f000010
+  ## Networking switch (fw_cfg "etc/networking"), read and written by GCE's VirtioNetDxe (G5).
+  gUefiOvmfPkgTokenSpaceGuid.PcdNetworkSupport|FALSE|BOOLEAN|0x7f000011

@@ -663,8 +663,9 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwWorkingBase|0
   gEfiMdeModulePkgTokenSpaceGuid.PcdFlashNvStorageFtwSpareBase|0
 !endif
-  gEfiMdeModulePkgTokenSpaceGuid.PcdVideoHorizontalResolution|1280
-  gEfiMdeModulePkgTokenSpaceGuid.PcdVideoVerticalResolution|800
+  # GCE (PATCHES.md B7): 1920x1080 (upstream 1280x800).
+  gEfiMdeModulePkgTokenSpaceGuid.PcdVideoHorizontalResolution|1920
+  gEfiMdeModulePkgTokenSpaceGuid.PcdVideoVerticalResolution|1080
   gEfiMdeModulePkgTokenSpaceGuid.PcdConOutRow|0
   gEfiMdeModulePkgTokenSpaceGuid.PcdConOutColumn|0
   gEfiMdeModulePkgTokenSpaceGuid.PcdAcpiS3Enable|FALSE
@@ -676,7 +677,8 @@
   gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio32Size|0x0
   gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64Base|0x0
 !ifdef $(CSM_ENABLE)
-  gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64Size|0x0
+  # GCE (PATCHES.md B7): 2 TiB (upstream 0 with CSM).
+  gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64Size|0x20000000000
 !else
   gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64Size|0x800000000
 !endif
@@ -719,6 +721,24 @@
   gEfiSecurityPkgTokenSpaceGuid.PcdOptionRomImageVerificationPolicy|0x00
 
 !include OvmfPkg/Include/Dsc/OvmfTpmPcds.dsc.inc
+
+  # GCE (PATCHES.md B7): defaults changed, PCDs made dynamic, PCDs added (names ours, see the .dec).
+  gEfiSecurityPkgTokenSpaceGuid.PcdTpm2HashMask|0x00000007
+  gEfiSecurityPkgTokenSpaceGuid.PcdTpm2InitializationPolicy|1
+  gEfiSecurityPkgTokenSpaceGuid.PcdTpm2ScrtmPolicy|1
+  gEfiSecurityPkgTokenSpaceGuid.PcdTpm2SelfTestPolicy|1
+  gEfiSecurityPkgTokenSpaceGuid.PcdSvsmVTpmPresence|0xFF
+  gEfiSecurityPkgTokenSpaceGuid.PcdSvsmVTpmBufferPtr|0
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPciDisableBusEnumeration|FALSE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdCsmBoot|FALSE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdCsmEnable|TRUE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdGoogEarlyPci|0
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiSharedBufferBase|0
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiSharedBufferSize|0
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosGoogFlag1|TRUE
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosGoogFlag2|TRUE
+  gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64GoogFlag|FALSE
+  gUefiOvmfPkgTokenSpaceGuid.PcdNetworkSupport|FALSE
 
   # IPv4 and IPv6 PXE Boot support.
   gEfiNetworkPkgTokenSpaceGuid.PcdIPv4PXESupport|0x01

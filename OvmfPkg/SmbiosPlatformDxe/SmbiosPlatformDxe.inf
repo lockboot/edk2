@@ -46,6 +46,8 @@
   UefiDriverEntryPoint
 
 [Pcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosGoogFlag1             ## PRODUCES (GCE B7)
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosGoogFlag2             ## PRODUCES (GCE B7)
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfHostBridgePciDevId
   gUefiOvmfPkgTokenSpaceGuid.PcdQemuSmbiosValidated
   gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVendor

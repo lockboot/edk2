@@ -2185,3 +2185,21 @@
 
 [UserExtensions.TianoCore."ExtraFiles"]
   MdeModulePkgExtra.uni
+
+[PcdsDynamic, PcdsDynamicEx]
+  ## GCE (PATCHES.md B7): dynamic PCDs present in the GCE image but not upstream. The image carries
+  #  no PCD names; these names are ours, chosen to sort into the token slots the image has (edk2
+  #  numbers dynamic PCDs by "<TokenSpaceGuid>.<Name>"). Token values are ours too.
+  #
+  ## Set from fw_cfg "etc/csm-boot" in GCE's QemuFwCfgDxeLib constructor; read by BdsDxe, UiApp.
+  gEfiMdeModulePkgTokenSpaceGuid.PcdCsmBoot|FALSE|BOOLEAN|0x7f000001
+  ## Cleared from fw_cfg "etc/disable-csm" in GCE's QemuFwCfgDxeLib constructor; read by BdsDxe, UiApp.
+  gEfiMdeModulePkgTokenSpaceGuid.PcdCsmEnable|TRUE|BOOLEAN|0x7f000002
+  ## Set from fw_cfg "goog/early-pci" in GCE's QemuFwCfgDxeLib constructor; read by PciBusDxe.
+  gEfiMdeModulePkgTokenSpaceGuid.PcdGoogEarlyPci|0|UINT32|0x7f000003
+  ## Base and size of a region DxeIpl maps alongside the GHCB (likely the PvUefiLib shared buffer).
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiSharedBufferBase|0|UINT64|0x7f000004
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiSharedBufferSize|0|UINT64|0x7f000005
+  ## Cleared then set by GCE's SmbiosPlatformDxe while installing tables; read by SmbiosDxe.
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosGoogFlag1|TRUE|BOOLEAN|0x7f000006
+  gEfiMdeModulePkgTokenSpaceGuid.PcdSmbiosGoogFlag2|TRUE|BOOLEAN|0x7f000007

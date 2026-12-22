@@ -51,6 +51,8 @@
   PcdLib
 
 [Pcd]
+  gEfiSecurityPkgTokenSpaceGuid.PcdSvsmVTpmPresence          ## SOMETIMES_CONSUMES (GCE B7, interim: SVSM vTPM U11)
+  gEfiSecurityPkgTokenSpaceGuid.PcdSvsmVTpmBufferPtr         ## SOMETIMES_CONSUMES (GCE B7, interim: SVSM vTPM U11)
   gEfiSecurityPkgTokenSpaceGuid.PcdTpmBaseAddress            ## CONSUMES
   gEfiSecurityPkgTokenSpaceGuid.PcdActiveTpmInterfaceType    ## PRODUCES
   gEfiSecurityPkgTokenSpaceGuid.PcdCRBIdleByPass             ## PRODUCES

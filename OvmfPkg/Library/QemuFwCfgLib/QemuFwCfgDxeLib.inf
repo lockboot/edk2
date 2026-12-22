@@ -50,3 +50,8 @@
 
 [Depex]
   gEdkiiIoMmuProtocolGuid OR gIoMmuAbsentProtocolGuid
+
+[Pcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdCsmBoot           ## SOMETIMES_PRODUCES (GCE B7)
+  gEfiMdeModulePkgTokenSpaceGuid.PcdCsmEnable         ## SOMETIMES_PRODUCES (GCE B7)
+  gEfiMdeModulePkgTokenSpaceGuid.PcdGoogEarlyPci      ## SOMETIMES_PRODUCES (GCE B7)

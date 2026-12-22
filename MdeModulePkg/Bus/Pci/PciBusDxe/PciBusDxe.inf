@@ -101,6 +101,7 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdPciDegradeResourceForOptionRom  ## CONSUMES
 
 [Pcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdGoogEarlyPci                ## SOMETIMES_CONSUMES (GCE B7)
   gEfiMdeModulePkgTokenSpaceGuid.PcdSrIovSystemPageSize         ## SOMETIMES_CONSUMES
   gEfiMdeModulePkgTokenSpaceGuid.PcdSrIovSupport                ## CONSUMES
   gEfiMdeModulePkgTokenSpaceGuid.PcdAriSupport                  ## CONSUMES
