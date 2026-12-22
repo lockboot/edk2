@@ -83,3 +83,48 @@ ASM_PFX(TdCall):
 .exit:
        tdcall_pop_regs
        ret
+
+;------------------------------------------------------------------------------
+; Reconstructed (GCE): TdCall with a fifth input in R9 (from the stack) and the
+; output pointer one slot further up. Original name unknown. See PATCHES.md G4.
+;
+;  UINT64
+;  EFIAPI
+;  TdCallGce (
+;    UINT64  Leaf,    // Rcx -> Rax
+;    UINT64  Arg1,    // Rdx -> Rcx
+;    UINT64  Arg2,    // R8  -> Rdx
+;    UINT64  Arg3,    // R9  -> R8
+;    UINT64  Arg4,    // [rsp + first]  -> R9
+;    VOID    *Results // [rsp + second]
+;    )
+;------------------------------------------------------------------------------
+global ASM_PFX(TdCallGce)
+ASM_PFX(TdCallGce):
+       tdcall_push_regs
+
+       mov rax, rcx
+       mov rcx, rdx
+       mov rdx, r8
+       mov r8, r9
+       mov r9, [rsp + first_variable_on_stack_offset ]
+
+       tdcall
+
+       test rax, rax
+       jnz .exit
+
+       mov r12, [rsp + second_variable_on_stack_offset ]
+       test r12, r12
+       jz .exit
+
+       mov [r12 + 0 ], rcx
+       mov [r12 + 8 ], rdx
+       mov [r12 + 16], r8
+       mov [r12 + 24], r9
+       mov [r12 + 32], r10
+       mov [r12 + 40], r11
+
+.exit:
+       tdcall_pop_regs
+       ret
