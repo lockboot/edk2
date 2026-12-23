@@ -225,12 +225,8 @@ PvUefiNegotiateFeatures (
   }
 }
 
-//
-// Feature bit 21 of the negotiated reg 3 word. Reconstructed from its only consumer in the
-// image, MpInitLib's CanUseSevSnpCreateAP() (CpuMpPei, CpuDxe): the host offering it is what
-// lets an SEV-SNP guest start its APs with AP Create from the GhcbApicIds HOB at first boot.
-// The function name is ours; the image does not say what the bit is called.
-//
+// Feature bit 21 (reg 3). Only consumer in the image is MpInitLib's CanUseSevSnpCreateAP
+// (CpuMpPei/CpuDxe): lets an SEV-SNP guest AP-Create from the GhcbApicIds HOB. Name is ours.
 BOOLEAN
 EFIAPI
 PvUefiSnpKnownApicIdsSupported (
@@ -322,24 +318,14 @@ PvUefiRequestInPlace (
   return (BOOLEAN)(!PvUefiIsConfidential () || PvUefiGoneVirtual ());
 }
 
-//
-// --- PortIO transport (the confidential runtime channel; see PvUefiCall's gate) ---
-//
-// TDG.VP.VMCALL confidential-I/O doorbell (sub_402211 in the image). The RCX register
-// mask 0xFFFFFFCC exposes the full XMM file (xmm0..15) plus the control GPRs to the VMM,
-// so one <=256-byte chunk of the request/response is moved through the guest register
-// file rather than through shared or host-visible RAM. r11 carries the channel selector
-// (0x1E), r12 the valid byte count, r13 the direction (1 = guest->host, 0 = host->guest),
-// r14 the channel port (0xAD90). On the OUT path the caller has already loaded xmm0..15;
-// on the IN path the VMM fills xmm0..15 which the caller then stores. NOTE (G33): the
-// inline asm below is a FAITHFUL reconstruction of the GHCI streaming; its exact
-// instruction encoding/framing is not yet byte-identical to the image (deferred to a G33
-// byte-exact rev). The surrounding PvUefiPortIOCall control flow is byte-exact.
+// --- PortIO transport (confidential runtime channel; see PvUefiCall's gate) ---
+// TDG.VP.VMCALL GHCI doorbell: one <=0x100-byte chunk per TDCALL through xmm0..15 (RCX mask
+// 0xFFFFFFCC exposes the xmm file), r11 = selector 0x1E, r12 = byte count, r13 = direction
+// (1 = guest->host, 0 = host->guest), r14 = port 0xAD90. G33: faithful GHCI reconstruction, asm
+// framing not yet byte-identical; PvUefiPortIOCall's control flow is byte-exact.
 
-// Stream Count dwords of the request buffer OUT to the host. Full 0x40-dword chunks (0x100
-// bytes = the whole xmm0..15 file) load straight from the buffer; a trailing partial chunk is
-// staged through a 0x100-byte stack buffer so the xmm load always reads a full 0x100 bytes
-// (matching the image's single combined streamer; chunk loop inline, not a called primitive).
+// Stream Count dwords of the request buffer OUT: full 0x40-dword (0x100-byte) chunks load xmm0..15
+// straight from the buffer; a trailing partial chunk is staged through a 0x100-byte stack buffer.
 VOID
 PvUefiStreamOut (
   IN  CONST UINT32  *Buffer,
@@ -384,9 +370,8 @@ PvUefiStreamOut (
   }
 }
 
-// Stream Count dwords of the response IN from the host, mirroring PvUefiStreamOut: each TDCALL
-// fills xmm0..15, stored straight to the buffer for a full chunk or through the stack buffer
-// for a trailing partial chunk.
+// Stream Count dwords of the response IN, mirroring PvUefiStreamOut: TDCALL fills xmm0..15,
+// stored to the buffer (full chunk) or via the stack buffer (trailing partial chunk).
 VOID
 PvUefiStreamIn (
   OUT UINT32  *Buffer,
