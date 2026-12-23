@@ -60,6 +60,20 @@
   gEfiCertTypeRsa2048Sha256Guid
   gEfiCertSha1Guid
   gEfiCertSha224Guid
+  # +10 more unreferenced placeholders (ours): UefiRuntimeLib adds ~10 AutoGen lines to
+  # this runtime-only instance; these zero the autogenshift offset for PvUefiRuntimeDxe.
+  gEfiCertSha256Guid
+  gEfiCertSha384Guid
+  gEfiCertSha512Guid
+  gEfiAcpiTableGuid
+  gEfiAcpi10TableGuid
+  gEfiAcpi20TableGuid
+  gEfiFileInfoGuid
+  gEfiFileSystemInfoGuid
+  gEfiFileSystemVolumeLabelInfoIdGuid
+  gEfiPartTypeSystemPartGuid
+  gEfiPartTypeLegacyMbrGuid
+  gEfiHobMemoryAllocModuleGuid
 
 [BuildOptions]
   # Runtime instance of the shared PvUefiLib.c translation unit: PvUefiGoneVirtual () returns
