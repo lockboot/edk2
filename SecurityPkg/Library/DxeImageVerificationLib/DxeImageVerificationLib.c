@@ -833,7 +833,6 @@ AddImageExeInfo (
   @param[in]  CertSize          Size of X.509 Certificate.
   @param[in]  SignatureList     Pointer to the Signature List in forbidden database.
   @param[in]  SignatureListSize Size of Signature List.
-  @param[out] RevocationTime    Return the time that the certificate was revoked.
   @param[out] IsFound           Search result. Only valid if EFI_SUCCESS returned.
 
   @retval EFI_SUCCESS           Finished the search without any error.
@@ -846,7 +845,6 @@ IsCertHashFoundInDbx (
   IN  UINTN               CertSize,
   IN  EFI_SIGNATURE_LIST  *SignatureList,
   IN  UINTN               SignatureListSize,
-  OUT EFI_TIME            *RevocationTime,
   OUT BOOLEAN             *IsFound
   )
 {
@@ -871,7 +869,7 @@ IsCertHashFoundInDbx (
   HashCtx  = NULL;
   HashAlg  = HASHALG_MAX;
 
-  if ((RevocationTime == NULL) || (DbxList == NULL)) {
+  if (DbxList == NULL) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -940,11 +938,6 @@ IsCertHashFoundInDbx (
         //
         Status   = EFI_SUCCESS;
         *IsFound = TRUE;
-
-        //
-        // Return the revocation time.
-        //
-        CopyMem (RevocationTime, (EFI_TIME *)(DbxCertHash + mHash[HashAlg].DigestLength), sizeof (EFI_TIME));
         goto Done;
       }
 
@@ -1068,170 +1061,6 @@ Done:
 }
 
 /**
-  Check whether the timestamp is valid by comparing the signing time and the revocation time.
-
-  @param SigningTime         A pointer to the signing time.
-  @param RevocationTime      A pointer to the revocation time.
-
-  @retval  TRUE              The SigningTime is not later than the RevocationTime.
-  @retval  FALSE             The SigningTime is later than the RevocationTime.
-
-**/
-BOOLEAN
-IsValidSignatureByTimestamp (
-  IN EFI_TIME  *SigningTime,
-  IN EFI_TIME  *RevocationTime
-  )
-{
-  if (SigningTime->Year != RevocationTime->Year) {
-    return (BOOLEAN)(SigningTime->Year < RevocationTime->Year);
-  } else if (SigningTime->Month != RevocationTime->Month) {
-    return (BOOLEAN)(SigningTime->Month < RevocationTime->Month);
-  } else if (SigningTime->Day != RevocationTime->Day) {
-    return (BOOLEAN)(SigningTime->Day < RevocationTime->Day);
-  } else if (SigningTime->Hour != RevocationTime->Hour) {
-    return (BOOLEAN)(SigningTime->Hour < RevocationTime->Hour);
-  } else if (SigningTime->Minute != RevocationTime->Minute) {
-    return (BOOLEAN)(SigningTime->Minute < RevocationTime->Minute);
-  }
-
-  return (BOOLEAN)(SigningTime->Second <= RevocationTime->Second);
-}
-
-/**
-  Check if the given time value is zero.
-
-  @param[in]  Time      Pointer of a time value.
-
-  @retval     TRUE      The Time is Zero.
-  @retval     FALSE     The Time is not Zero.
-
-**/
-BOOLEAN
-IsTimeZero (
-  IN EFI_TIME  *Time
-  )
-{
-  if ((Time->Year == 0) && (Time->Month == 0) &&  (Time->Day == 0) &&
-      (Time->Hour == 0) && (Time->Minute == 0) && (Time->Second == 0))
-  {
-    return TRUE;
-  }
-
-  return FALSE;
-}
-
-/**
-  Check whether the timestamp signature is valid and the signing time is also earlier than
-  the revocation time.
-
-  @param[in]  AuthData        Pointer to the Authenticode signature retrieved from signed image.
-  @param[in]  AuthDataSize    Size of the Authenticode signature in bytes.
-  @param[in]  RevocationTime  The time that the certificate was revoked.
-
-  @retval TRUE      Timestamp signature is valid and signing time is no later than the
-                    revocation time.
-  @retval FALSE     Timestamp signature is not valid or the signing time is later than the
-                    revocation time.
-
-**/
-BOOLEAN
-PassTimestampCheck (
-  IN UINT8     *AuthData,
-  IN UINTN     AuthDataSize,
-  IN EFI_TIME  *RevocationTime
-  )
-{
-  EFI_STATUS          Status;
-  BOOLEAN             VerifyStatus;
-  EFI_SIGNATURE_LIST  *CertList;
-  EFI_SIGNATURE_DATA  *Cert;
-  UINT8               *DbtData;
-  UINTN               DbtDataSize;
-  UINT8               *RootCert;
-  UINTN               RootCertSize;
-  UINTN               Index;
-  UINTN               CertCount;
-  EFI_TIME            SigningTime;
-
-  //
-  // Variable Initialization
-  //
-  VerifyStatus = FALSE;
-  DbtData      = NULL;
-  CertList     = NULL;
-  Cert         = NULL;
-  RootCert     = NULL;
-  RootCertSize = 0;
-
-  //
-  // If RevocationTime is zero, the certificate shall be considered to always be revoked.
-  //
-  if (IsTimeZero (RevocationTime)) {
-    return FALSE;
-  }
-
-  //
-  // RevocationTime is non-zero, the certificate should be considered to be revoked from that time and onwards.
-  // Using the dbt to get the trusted TSA certificates.
-  //
-  DbtDataSize = 0;
-  Status      = gRT->GetVariable (EFI_IMAGE_SECURITY_DATABASE2, &gEfiImageSecurityDatabaseGuid, NULL, &DbtDataSize, NULL);
-  if (Status != EFI_BUFFER_TOO_SMALL) {
-    goto Done;
-  }
-
-  DbtData = (UINT8 *)AllocateZeroPool (DbtDataSize);
-  if (DbtData == NULL) {
-    goto Done;
-  }
-
-  Status = gRT->GetVariable (EFI_IMAGE_SECURITY_DATABASE2, &gEfiImageSecurityDatabaseGuid, NULL, &DbtDataSize, (VOID *)DbtData);
-  if (EFI_ERROR (Status)) {
-    goto Done;
-  }
-
-  CertList = (EFI_SIGNATURE_LIST *)DbtData;
-  while ((DbtDataSize > 0) && (DbtDataSize >= CertList->SignatureListSize)) {
-    if (CompareGuid (&CertList->SignatureType, &gEfiCertX509Guid)) {
-      Cert      = (EFI_SIGNATURE_DATA *)((UINT8 *)CertList + sizeof (EFI_SIGNATURE_LIST) + CertList->SignatureHeaderSize);
-      CertCount = (CertList->SignatureListSize - sizeof (EFI_SIGNATURE_LIST) - CertList->SignatureHeaderSize) / CertList->SignatureSize;
-      for (Index = 0; Index < CertCount; Index++) {
-        //
-        // Iterate each Signature Data Node within this CertList for verify.
-        //
-        RootCert     = Cert->SignatureData;
-        RootCertSize = CertList->SignatureSize - sizeof (EFI_GUID);
-        //
-        // Get the signing time if the timestamp signature is valid.
-        //
-        if (ImageTimestampVerify (AuthData, AuthDataSize, RootCert, RootCertSize, &SigningTime)) {
-          //
-          // The signer signature is valid only when the signing time is earlier than revocation time.
-          //
-          if (IsValidSignatureByTimestamp (&SigningTime, RevocationTime)) {
-            VerifyStatus = TRUE;
-            goto Done;
-          }
-        }
-
-        Cert = (EFI_SIGNATURE_DATA *)((UINT8 *)Cert + CertList->SignatureSize);
-      }
-    }
-
-    DbtDataSize -= CertList->SignatureListSize;
-    CertList     = (EFI_SIGNATURE_LIST *)((UINT8 *)CertList + CertList->SignatureListSize);
-  }
-
-Done:
-  if (DbtData != NULL) {
-    FreePool (DbtData);
-  }
-
-  return VerifyStatus;
-}
-
-/**
   Check whether the image signature is forbidden by the forbidden database (dbx).
   The image is forbidden to load if any certificates for signing are revoked before signing time.
 
@@ -1268,7 +1097,6 @@ IsForbiddenByDbx (
   UINT8               *CertPtr;
   UINT8               *Cert;
   UINTN               CertSize;
-  EFI_TIME            RevocationTime;
 
   //
   // Variable Initialization
@@ -1389,29 +1217,10 @@ IsForbiddenByDbx (
     //
     CertPtr = CertPtr + sizeof (UINT32) + CertSize;
 
-    Status = IsCertHashFoundInDbx (Cert, CertSize, (EFI_SIGNATURE_LIST *)Data, DataSize, &RevocationTime, &IsFound);
-    if (EFI_ERROR (Status)) {
-      //
-      // Error in searching dbx. Consider it as 'found'. RevocationTime might
-      // not be valid in such situation.
-      //
+    Status = IsCertHashFoundInDbx (Cert, CertSize, (EFI_SIGNATURE_LIST *)Data, DataSize, &IsFound);
+    if (EFI_ERROR (Status) || IsFound) {
       IsForbidden = TRUE;
-    } else if (IsFound) {
-      //
-      // Found Cert in dbx successfully. Check the timestamp signature and
-      // signing time to determine if the image can be trusted.
-      //
-      if (PassTimestampCheck (AuthData, AuthDataSize, &RevocationTime)) {
-        IsForbidden = FALSE;
-        //
-        // Pass DBT check. Continue to check other certs in image signer's cert list against DBX, DBT
-        //
-        continue;
-      } else {
-        IsForbidden = TRUE;
-        DEBUG ((DEBUG_INFO, "DxeImageVerificationLib: Image is signed but signature failed the timestamp check.\n"));
-        goto Done;
-      }
+      goto Done;
     }
   }
 
@@ -1457,7 +1266,6 @@ IsAllowedByDb (
   UINTN               CertCount;
   UINTN               DbxDataSize;
   UINT8               *DbxData;
-  EFI_TIME            RevocationTime;
 
   Data         = NULL;
   CertList     = NULL;
@@ -1554,21 +1362,9 @@ IsAllowedByDb (
             //
             // Here We still need to check if this RootCert's Hash is revoked
             //
-            Status = IsCertHashFoundInDbx (RootCert, RootCertSize, (EFI_SIGNATURE_LIST *)DbxData, DbxDataSize, &RevocationTime, &IsFound);
-            if (EFI_ERROR (Status)) {
-              //
-              // Error in searching dbx. Consider it as 'found'. RevocationTime might
-              // not be valid in such situation.
-              //
+            Status = IsCertHashFoundInDbx (RootCert, RootCertSize, (EFI_SIGNATURE_LIST *)DbxData, DbxDataSize, &IsFound);
+            if (EFI_ERROR (Status) || IsFound) {
               VerifyStatus = FALSE;
-            } else if (IsFound) {
-              //
-              // Check the timestamp signature and signing time to determine if the RootCert can be trusted.
-              //
-              VerifyStatus = PassTimestampCheck (AuthData, AuthDataSize, &RevocationTime);
-              if (!VerifyStatus) {
-                DEBUG ((DEBUG_INFO, "DxeImageVerificationLib: Image is signed and signature is accepted by DB, but its root cert failed the timestamp check.\n"));
-              }
             }
           }
 
