@@ -373,7 +373,7 @@ TdxDxeRequestTdQuote (
     goto Failed;
   }
 
-  ZeroMem (TdReport, TD_REPORT_SIZE);
+  SetMem64 (TdReport, TD_REPORT_SIZE, 0);
 
   TdQuote = AllocateAlignedPages (TD_QUOTE_PAGES, SIZE_4KB);
   if (TdQuote == NULL) {
@@ -409,8 +409,8 @@ TdxDxeRequestTdQuote (
   // Build the GetQuote request in the shared buffer: version, report length and
   // the report itself.
   //
-  *(UINT64 *)(TdQuote + TD_QUOTE_VERSION_OFFSET) = TD_QUOTE_VERSION;
-  *(UINT32 *)(TdQuote + TD_QUOTE_INLEN_OFFSET)   = TD_REPORT_SIZE;
+  SetMem64 (TdQuote + TD_QUOTE_VERSION_OFFSET, sizeof (UINT64), TD_QUOTE_VERSION);
+  SetMem32 (TdQuote + TD_QUOTE_INLEN_OFFSET, sizeof (UINT32), TD_REPORT_SIZE);
   CopyMem (TdQuote + TD_QUOTE_REPORT_OFFSET, TdReport, TD_REPORT_SIZE);
 
   DEBUG ((DEBUG_INFO, "Attempting to get TD quote from VMM.\n"));
@@ -463,7 +463,7 @@ TdxDxeEnableTdFeatures (
   VOID
   )
 {
-  TD_RETURN_DATA  ReturnData;
+  TD_RETURN_DATA  ReturnData = { 0 };
   UINT64          Features0;
   UINTN           TdStatus;
 
@@ -480,6 +480,7 @@ TdxDxeEnableTdFeatures (
   // Reduced #VE: fewer virtualization exceptions delivered to the guest.
   //
   if ((Features0 & TD_FEATURES0_REDUCED_VE) != 0) {
+    SetMem64 (&ReturnData, sizeof (ReturnData), 0);
     TdStatus = TdCall (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, &ReturnData);
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "VMM did not provide a valid topology configuration\n"));
@@ -501,6 +502,7 @@ TdxDxeEnableTdFeatures (
   // TD guest topology enumeration.
   //
   if ((Features0 & TD_FEATURES0_TOPOLOGY_ENUM) != 0) {
+    SetMem64 (&ReturnData, sizeof (ReturnData), 0);
     TdStatus = TdCall (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, &ReturnData);
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "VMM did not provide a valid topology configuration\n"));
@@ -513,6 +515,7 @@ TdxDxeEnableTdFeatures (
       }
     }
 
+    SetMem64 (&ReturnData, sizeof (ReturnData), 0);
     TdStatus = TdCall (TDCALL_TDG_VM_RD, 0, TD_FIELD_TDCS_CTL, 0, &ReturnData);
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "Failed to read TDCS_FIELD_CTL bits\n"));
