@@ -201,24 +201,13 @@ SevSnpCreateSaveArea (
   if (VmgExitStatus != 0) {
     VmsaStatus = AmdSvsmSnpVmsaRmpAdjust (SaveArea, ApicId, FALSE);
     if (!EFI_ERROR (VmsaStatus)) {
-      FreePages (SaveArea, 1);
+      FreePages (SaveArea, PageCount);
     } else {
       DEBUG ((DEBUG_INFO, "SEV-SNP: RMPADJUST failed, leaking VMSA page\n"));
     }
 
-    SaveArea = NULL;
+    CpuData->SevEsSaveArea = NULL;
   }
-
-  if (CpuData->SevEsSaveArea) {
-    VmsaStatus = AmdSvsmSnpVmsaRmpAdjust (CpuData->SevEsSaveArea, ApicId, FALSE);
-    if (!EFI_ERROR (VmsaStatus)) {
-      FreePages (CpuData->SevEsSaveArea, 1);
-    } else {
-      DEBUG ((DEBUG_INFO, "SEV-SNP: RMPADJUST failed, leaking VMSA page\n"));
-    }
-  }
-
-  CpuData->SevEsSaveArea = SaveArea;
 }
 
 /**
