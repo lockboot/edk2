@@ -890,7 +890,7 @@ TcgCommLogEvent (
   //
   Record800155Event = Is800155Event (NewEventHdr, NewEventHdrSize, NewEventData, NewEventSize);
   if (Record800155Event) {
-    DEBUG ((DEBUG_INFO, "It is 800155Event.\n"));
+    // (placeholder, ours: image has no DEBUG here; line kept so __LINE__ matches)
 
     if (EventLogAreaStruct->Next800155EventOffset != 0) {
       CopyMem (
