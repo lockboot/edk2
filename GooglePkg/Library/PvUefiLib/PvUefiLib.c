@@ -109,7 +109,22 @@ typedef struct {
 } PVUEFI_REQUEST_V1;
 
 // Module state.
-PVUEFI_REQUEST_V1  mRequest;
+//
+// The request block is bracketed by a 4 KiB guard page on each side (inferred from the image's
+// .data layout: in every PvUefiLib consumer mRequest sits with exactly 0x1000 unreferenced bytes
+// before and after it, +0x2000 total). PVUEFI_REQUEST_V1 is not page-aligned, so rounding its
+// address out to page boundaries - as a confidential guest must when it exposes the block to the
+// host (SEV C-bit clear / TDX MapGPA) - would otherwise also expose the adjacent globals. The
+// guards keep mRequest's rounded page range private to the request block. The three live in one
+// struct (referenced via Request) so the guards survive -gc-sections; mRequest is the middle
+// member. Purpose inferred from layout; the guards are unreferenced in the surviving image code.
+//
+struct {
+  UINT8                GuardBefore[SIZE_4KB];
+  PVUEFI_REQUEST_V1    Request;
+  UINT8                GuardAfter[SIZE_4KB];
+} mRequestBlock;
+#define  mRequest  (mRequestBlock.Request)
 UINT64             mRequestPa;         // in-place request PA (defaults to &mRequest)
 UINT64             mRequestSharedPA;   // fixed shared-region PA (PcdOvmfPvUefiSharedMemBase)
 VOID               *mRequestSharedVA;  // fixed shared-region VA
