@@ -160,6 +160,7 @@ PeCoffEmuProtocolNotify (
       continue;
     }
 
+    // (placeholder, ours)
     Entry = AllocateZeroPool (sizeof (*Entry));
     ASSERT (Entry != NULL);
 
@@ -206,7 +207,6 @@ CoreInitializeImageServices (
     DxeCoreHob.Raw = GET_NEXT_HOB (DxeCoreHob);
   }
 
-  // (placeholder, ours)
   ASSERT (DxeCoreHob.Raw != NULL);
 
   DxeCoreImageBaseAddress = DxeCoreHob.MemoryAllocationModule->MemoryAllocationHeader.MemoryBaseAddress;
