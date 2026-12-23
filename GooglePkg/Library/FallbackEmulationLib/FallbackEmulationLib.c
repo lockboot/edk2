@@ -382,10 +382,10 @@ OpenFile (
 **/
 EFI_STATUS
 FindBootCsvWithinDirectory (
-  IN     EFI_FILE_PROTOCOL   *Dir,
-  IN OUT FALLBACK_BOOT_INFO  *BootInfo,
+  IN OUT UINTN               *BufferSize,
   IN OUT EFI_FILE_INFO       **Buffer,
-  IN OUT UINTN               *BufferSize
+  IN OUT FALLBACK_BOOT_INFO  *BootInfo,
+  IN     EFI_FILE_PROTOCOL   *Dir
   )
 {
   EFI_STATUS         Status;
@@ -479,10 +479,10 @@ FindBootCsvWithinDirectory (
 **/
 EFI_STATUS
 FindBootCsvDirectory (
-  IN     EFI_FILE_PROTOCOL   *EfiDir,
-  IN OUT FALLBACK_BOOT_INFO  *BootInfo,
+  IN OUT UINTN               *BufferSize,
   IN OUT EFI_FILE_INFO       **Buffer,
-  IN OUT UINTN               *BufferSize
+  IN OUT FALLBACK_BOOT_INFO  *BootInfo,
+  IN     EFI_FILE_PROTOCOL   *EfiDir
   )
 {
   EFI_STATUS         Status;
@@ -537,7 +537,7 @@ FindBootCsvDirectory (
     if (!IsDir) {
       DEBUG ((DEBUG_INFO, "%a: Skipping previous file as it is not a dir\n", __func__));
     } else {
-      Status = FindBootCsvWithinDirectory (SubDir, BootInfo, Buffer, BufferSize);
+      Status = FindBootCsvWithinDirectory (BufferSize, Buffer, BootInfo, SubDir);
     }
 
     //
@@ -614,7 +614,7 @@ GetBootInfo (
   }
 
   BootInfo->EfiDir = EfiDir;
-  Status           = FindBootCsvDirectory (EfiDir, BootInfo, &Info, &InfoSize);
+  Status           = FindBootCsvDirectory (&InfoSize, &Info, BootInfo, EfiDir);
   if (EFI_ERROR (Status)) {
     goto Done;
   }
