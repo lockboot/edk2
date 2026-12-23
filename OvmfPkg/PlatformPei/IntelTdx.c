@@ -36,7 +36,7 @@ IntelTdxInitialize (
   )
 {
  #ifdef MDE_CPU_X64
-  RETURN_STATUS  PcdStatus;
+  RETURN_STATUS  PcdStatus, Status;
 
   if (!TdIsEnabled ()) {
     return;
@@ -66,12 +66,12 @@ IntelTdxInitialize (
   PcdStatus = PcdSet64S (PcdPvUefiRequestSize, FixedPcdGet64 (PcdOvmfPvUefiSharedMemSize));
   ASSERT_RETURN_ERROR (PcdStatus);
 
-  PcdStatus = MemEncryptTdxSetPageSharedBit (
-                0,
-                FixedPcdGet64 (PcdOvmfPvUefiSharedMemBase),
-                EFI_SIZE_TO_PAGES (FixedPcdGet64 (PcdOvmfPvUefiSharedMemSize))
-                );
-  ASSERT_RETURN_ERROR (PcdStatus);
+  Status = MemEncryptTdxSetPageSharedBit (
+             0,
+             FixedPcdGet64 (PcdOvmfPvUefiSharedMemBase),
+             EFI_SIZE_TO_PAGES (FixedPcdGet64 (PcdOvmfPvUefiSharedMemSize))
+             );
+  ASSERT_RETURN_ERROR (Status);
 
   BuildMemoryAllocationHob (
     FixedPcdGet64 (PcdOvmfPvUefiSharedMemBase),
