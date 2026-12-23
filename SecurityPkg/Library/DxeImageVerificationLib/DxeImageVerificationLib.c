@@ -833,6 +833,7 @@ AddImageExeInfo (
   @param[in]  CertSize          Size of X.509 Certificate.
   @param[in]  SignatureList     Pointer to the Signature List in forbidden database.
   @param[in]  SignatureListSize Size of Signature List.
+  @param[out] RevocationTime    Return the time that the certificate was revoked.
   @param[out] IsFound           Search result. Only valid if EFI_SUCCESS returned.
 
   @retval EFI_SUCCESS           Finished the search without any error.
@@ -845,6 +846,7 @@ IsCertHashFoundInDbx (
   IN  UINTN               CertSize,
   IN  EFI_SIGNATURE_LIST  *SignatureList,
   IN  UINTN               SignatureListSize,
+  OUT EFI_TIME            *RevocationTime,
   OUT BOOLEAN             *IsFound
   )
 {
@@ -869,7 +871,7 @@ IsCertHashFoundInDbx (
   HashCtx  = NULL;
   HashAlg  = HASHALG_MAX;
 
-  if (DbxList == NULL) {
+  if ((RevocationTime == NULL) || (DbxList == NULL)) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -938,6 +940,10 @@ IsCertHashFoundInDbx (
         //
         Status   = EFI_SUCCESS;
         *IsFound = TRUE;
+        //
+        // Return the revocation time.
+        //
+        CopyMem (RevocationTime, (EFI_TIME *)(DbxCertHash + mHash[HashAlg].DigestLength), sizeof (EFI_TIME));
         goto Done;
       }
 
@@ -1261,6 +1267,7 @@ IsForbiddenByDbx (
   UINT8               *CertPtr;
   UINT8               *Cert;
   UINTN               CertSize;
+  EFI_TIME            RevocationTime;
 
   //
   // Variable Initialization
@@ -1381,7 +1388,7 @@ IsForbiddenByDbx (
     //
     CertPtr = CertPtr + sizeof (UINT32) + CertSize;
 
-    Status = IsCertHashFoundInDbx (Cert, CertSize, (EFI_SIGNATURE_LIST *)Data, DataSize, &IsFound);
+    Status = IsCertHashFoundInDbx (Cert, CertSize, (EFI_SIGNATURE_LIST *)Data, DataSize, &RevocationTime, &IsFound);
     if (EFI_ERROR (Status)) {
       //
       // Error in searching dbx. Consider it as 'found'. RevocationTime might
@@ -1440,6 +1447,7 @@ IsAllowedByDb (
   UINTN               CertCount;
   UINTN               DbxDataSize;
   UINT8               *DbxData;
+  EFI_TIME            RevocationTime;
 
   Data         = NULL;
   CertList     = NULL;
@@ -1536,7 +1544,7 @@ IsAllowedByDb (
             //
             // Here We still need to check if this RootCert's Hash is revoked
             //
-            Status = IsCertHashFoundInDbx (RootCert, RootCertSize, (EFI_SIGNATURE_LIST *)DbxData, DbxDataSize, &IsFound);
+            Status = IsCertHashFoundInDbx (RootCert, RootCertSize, (EFI_SIGNATURE_LIST *)DbxData, DbxDataSize, &RevocationTime, &IsFound);
             if (EFI_ERROR (Status) || IsFound) {
               VerifyStatus = FALSE;
             }
