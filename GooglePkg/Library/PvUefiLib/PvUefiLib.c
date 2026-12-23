@@ -65,6 +65,7 @@ typedef enum {
   PvUefiCallGetNextVariableName    = 2,
   PvUefiCallSetVariable            = 3,
   PvUefiCallQueryVariableInfo      = 4,
+  PvUefiCallLogModuleLoadEvent     = 5,
   PvUefiCallAuthenticodeVerify     = 6,
   PvUefiCallPkcs7GetSigners        = 7,
   PvUefiCallX509GetTbsCert         = 8,
@@ -136,6 +137,10 @@ typedef struct {
       UINT64      Code;           // +0x10 boot-info event code
       UINT64      Value;          // +0x18 associated value
     } LogBootInfo;
+    struct {
+      CHAR8       Name[0x200];    // +0x10 module name (AsciiStrnCpyS, 0x1ff max)
+      UINT64      Address;        // +0x210 loaded image base
+    } LogModuleLoad;
     UINT8    Raw[0x145a0];
   } u;
 } PVUEFI_REQUEST_V1;
@@ -1075,4 +1080,32 @@ PvUefiQueryFallbackEmulation (
   }
 
   return EFI_UNSUPPORTED;
+}
+
+//
+// Report a loaded module (name + image base) to the hypervisor (CallCode 5). GCE's DxeCore calls this
+// for every image it loads, giving the host a measured-boot record of firmware module provenance.
+//
+EFI_STATUS
+EFIAPI
+PvUefiLogModuleLoadEvent (
+  IN  CONST CHAR8  *ModuleName,
+  IN  UINT64       Address
+  )
+{
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+
+  PvUefiInitRequest (PvUefiCallLogModuleLoadEvent);
+
+  AsciiStrnCpyS (
+    mRequest.u.LogModuleLoad.Name,
+    sizeof (mRequest.u.LogModuleLoad.Name),
+    ModuleName,
+    sizeof (mRequest.u.LogModuleLoad.Name) - 1
+    );
+  mRequest.u.LogModuleLoad.Address = Address;
+
+  PvUefiCall ();
+
+  return (EFI_STATUS)mRequest.Header.RequestSize;
 }

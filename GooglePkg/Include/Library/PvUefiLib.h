@@ -140,6 +140,17 @@ PvUefiQueryFallbackEmulation (
   );
 
 //
+// Module-load telemetry (CallCode 5): report a loaded module (name + image base) to the host.
+// GCE's DxeCore calls this for every image it loads (measured-boot module provenance).
+//
+EFI_STATUS
+EFIAPI
+PvUefiLogModuleLoadEvent (
+  IN  CONST CHAR8  *ModuleName,
+  IN  UINT64       Address
+  );
+
+//
 // TODO (derive from binary): PvUefiGetFirmwareInfo (asserts 1414/1418, DataSize==sizeof(FirmwareVersion)),
 // PvUefiLogModuleLoadEvent, PvUefiSetMode, PvUefiKernelPageTablesEnabled,
 // PvUefiGoneVirtual, and the low-level PvUefiRead/PvUefiWrite/PvUefiCall transport (likely internal
