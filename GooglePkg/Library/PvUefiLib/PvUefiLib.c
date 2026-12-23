@@ -840,9 +840,61 @@ PvUefiInitRequest (
     ));
 }
 
-//
-// --- Variable services (public API; EFIAPI) ---
-//
+VOID
+PvUefiKernelPageTablesEnabled (
+  VOID
+  )
+{
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+EFI_STATUS
+EFIAPI
+PvUefiSetMode (
+  IN  UINT32  Mode
+  )
+{
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
+
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: SetMode(%d)\n", Mode));
+
+  PvUefiInitRequest (PvUefiCallSetMode);
+
+  mRequest.u.SetMode.Mode = Mode;
+
+  PvUefiCall ();
+
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
+  }
+
+  return (EFI_STATUS)mRequest.Header.RequestSize;
+}
+
 EFI_STATUS
 EFIAPI
 PvUefiGetVariable (
@@ -923,50 +975,6 @@ PvUefiGetVariable (
 
 EFI_STATUS
 EFIAPI
-PvUefiSetVariable (
-  IN  CHAR16    *VariableName,
-  IN  EFI_GUID  *VendorGuid,
-  IN  UINT32    Attributes,
-  IN  UINTN     DataSize,
-  IN  VOID      *Data
-  )
-{
-  if (!PvUefiGoneVirtual ()) {
-    PERF_FUNCTION_BEGIN ();
-  }
-
-  DEBUG ((
-    DEBUG_VARIABLE,
-    "PvUefi: SetVariable(%s, %g, %x, %d)\n",
-    VariableName,
-    VendorGuid,
-    Attributes,
-    DataSize
-    ));
-
-  PvUefiInitRequest (PvUefiCallSetVariable);
-
-  if (DataSize >= PvUefiMaxDataSize ()) {
-    return EFI_INVALID_PARAMETER;
-  }
-
-  StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
-  mRequest.u.GetVariable.VendorGuid = *VendorGuid;
-  mRequest.u.GetVariable.Attributes = Attributes;
-  mRequest.u.GetVariable.DataSize   = DataSize;
-  CopyMem (mRequest.u.GetVariable.Data, Data, DataSize);
-
-  PvUefiCall ();
-
-  if (!PvUefiGoneVirtual ()) {
-    PERF_FUNCTION_END ();
-  }
-
-  return (EFI_STATUS)mRequest.Header.RequestSize;
-}
-
-EFI_STATUS
-EFIAPI
 PvUefiGetNextVariableName (
   IN OUT UINTN     *VariableNameSize,
   IN OUT CHAR16    *VariableName,
@@ -1023,6 +1031,50 @@ PvUefiGetNextVariableName (
   }
 
   return Status;
+}
+
+EFI_STATUS
+EFIAPI
+PvUefiSetVariable (
+  IN  CHAR16    *VariableName,
+  IN  EFI_GUID  *VendorGuid,
+  IN  UINT32    Attributes,
+  IN  UINTN     DataSize,
+  IN  VOID      *Data
+  )
+{
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
+
+  DEBUG ((
+    DEBUG_VARIABLE,
+    "PvUefi: SetVariable(%s, %g, %x, %d)\n",
+    VariableName,
+    VendorGuid,
+    Attributes,
+    DataSize
+    ));
+
+  PvUefiInitRequest (PvUefiCallSetVariable);
+
+  if (DataSize >= PvUefiMaxDataSize ()) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
+  mRequest.u.GetVariable.VendorGuid = *VendorGuid;
+  mRequest.u.GetVariable.Attributes = Attributes;
+  mRequest.u.GetVariable.DataSize   = DataSize;
+  CopyMem (mRequest.u.GetVariable.Data, Data, DataSize);
+
+  PvUefiCall ();
+
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
+  }
+
+  return (EFI_STATUS)mRequest.Header.RequestSize;
 }
 
 EFI_STATUS
@@ -1093,58 +1145,6 @@ PvUefiRegisterLockedVariable (
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
-
-EFI_STATUS
-EFIAPI
-PvUefiSetMode (
-  IN  UINT32  Mode
-  )
-{
-  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
-  if (!PvUefiGoneVirtual ()) {
-    PERF_FUNCTION_BEGIN ();
-  }
-
-  DEBUG ((DEBUG_VARIABLE, "PvUefi: SetMode(%d)\n", Mode));
-
-  PvUefiInitRequest (PvUefiCallSetMode);
-
-  mRequest.u.SetMode.Mode = Mode;
-
-  PvUefiCall ();
-
-  if (!PvUefiGoneVirtual ()) {
-    PERF_FUNCTION_END ();
-  }
-
-  return (EFI_STATUS)mRequest.Header.RequestSize;
-}
-// (placeholder, ours: image comment gap before the Secure Boot crypto block; byte-identity padding)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
