@@ -506,50 +506,6 @@ PvUefiPortIOCall (
 }
 
 //
-// --- Request setup (every host call starts here) ---
-//
-VOID
-PvUefiInitRequest (
-  UINT32  Call
-  )
-{
-  UINT32  Features;
-  UINTN   RequestSize;
-
-  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d - PVUEFI_CALL=%d\n", __func__, __LINE__, Call));
-
-  PvUefiNegotiateFeatures ();
-
-  if (mRequestPa == 0) {
-    mRequestPa = (UINT64)(UINTN)&mRequest;
-  }
-
-  ZeroMem (&mRequest, sizeof (PVUEFI_REQUEST_V1));
-  mRequest.Header.Version     = 1;
-  mRequest.Header.Call        = Call;
-  mRequest.Header.RequestSize = EFI_UNSUPPORTED;
-
-  Features    = mFeatures;
-  RequestSize = sizeof (PVUEFI_REQUEST_V1);
-  if ((Features & BIT17) != 0) {
-    mRequest.Header.RequestSize = RequestSize;
-  } else {
-    RequestSize = 0x45b0;
-    if ((Features & BIT16) != 0) {
-      mRequest.Header.RequestSize = RequestSize;
-    }
-  }
-
-  DEBUG ((
-    DEBUG_VARIABLE,
-    "PvUefi: %a Ln%d - mRequest.Header.RequestSize=0x%Lx\n",
-    __func__,
-    __LINE__,
-    mRequest.Header.RequestSize
-    ));
-}
-
-//
 // --- Core doorbell ---
 //
 VOID
@@ -593,6 +549,50 @@ PvUefiCall (
 
   ASSERT (mRequestSharedVA != NULL);
   CopyMem (&mRequest, mRequestSharedVA, sizeof (PVUEFI_REQUEST_V1));
+}
+
+//
+// --- Request setup (every host call starts here) ---
+//
+VOID
+PvUefiInitRequest (
+  UINT32  Call
+  )
+{
+  UINT32  Features;
+  UINTN   RequestSize;
+
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d - PVUEFI_CALL=%d\n", __func__, __LINE__, Call));
+
+  PvUefiNegotiateFeatures ();
+
+  if (mRequestPa == 0) {
+    mRequestPa = (UINT64)(UINTN)&mRequest;
+  }
+
+  ZeroMem (&mRequest, sizeof (PVUEFI_REQUEST_V1));
+  mRequest.Header.Version     = 1;
+  mRequest.Header.Call        = Call;
+  mRequest.Header.RequestSize = EFI_UNSUPPORTED;
+
+  Features    = mFeatures;
+  RequestSize = sizeof (PVUEFI_REQUEST_V1);
+  if ((Features & BIT17) != 0) {
+    mRequest.Header.RequestSize = RequestSize;
+  } else {
+    RequestSize = 0x45b0;
+    if ((Features & BIT16) != 0) {
+      mRequest.Header.RequestSize = RequestSize;
+    }
+  }
+
+  DEBUG ((
+    DEBUG_VARIABLE,
+    "PvUefi: %a Ln%d - mRequest.Header.RequestSize=0x%Lx\n",
+    __func__,
+    __LINE__,
+    mRequest.Header.RequestSize
+    ));
 }
 
 //
