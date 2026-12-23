@@ -21,6 +21,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Guid/Acpi.h>
 #include <IndustryStandard/Acpi.h>
 #include <Protocol/CcMeasurement.h>
+#include <Library/PcdLib.h>
 
 /**
   Tpm12 measure and log data, and extend the measurement result into a specific PCR.
@@ -250,24 +251,16 @@ TpmMeasureAndLogData (
   Status = gBS->LocateProtocol (&gEfiCcMeasurementProtocolGuid, NULL, (VOID **)&CcProtocol);
   if (!EFI_ERROR (Status)) {
     //
-    // GCE (G60): on a confidential-computing guest measure into BOTH the RTMR
-    // (through the CC measurement protocol, with the PCR index mapped to an MR
-    // index) AND the vTPM PCR (through the Tcg2 path below). Upstream measures
-    // to the CC protocol only. The Cc leg's status is intentionally not
-    // propagated; the status returned is the Tcg2 leg's. The dual measurement
-    // and this comment are the GCE change.
+    // GCE (G60): on a confidential-computing guest measure into the RTMR (the
+    // CC measurement protocol, with the PCR index mapped to an MR index). When
+    // the build-time flag PcdCcMeasureAlsoToTpm is set (TRUE in GCE's build),
+    // ALSO measure into the vTPM PCR via the Tcg2 path and return that leg's
+    // status; otherwise return the CC leg's status. Upstream measures to the
+    // CC protocol only. The dual measurement, the flag (name ours) and this
+    // comment are the GCE change.
     //
-    CcMeasureAndLogData (
-      CcProtocol,
-      PcrIndex,
-      EventType,
-      EventLog,
-      LogLen,
-      HashData,
-      HashDataLen
-      );
-
-    Status = Tpm20MeasureAndLogData (
+    Status = CcMeasureAndLogData (
+               CcProtocol,
                PcrIndex,
                EventType,
                EventLog,
@@ -275,6 +268,17 @@ TpmMeasureAndLogData (
                HashData,
                HashDataLen
                );
+
+    if (PcdGetBool (PcdCcMeasureAlsoToTpm)) {
+      Status = Tpm20MeasureAndLogData (
+                 PcrIndex,
+                 EventType,
+                 EventLog,
+                 LogLen,
+                 HashData,
+                 HashDataLen
+                 );
+    }
   } else {
     //
     // Try to measure using Tpm20 protocol

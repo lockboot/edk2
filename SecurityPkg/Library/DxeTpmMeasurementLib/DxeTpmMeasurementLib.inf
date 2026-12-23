@@ -45,3 +45,6 @@
   gEfiTcgProtocolGuid               ## SOMETIMES_CONSUMES
   gEfiTcg2ProtocolGuid              ## SOMETIMES_CONSUMES
   gEfiCcMeasurementProtocolGuid     ## SOMETIMES_CONSUMES
+
+[Pcd]
+  gEfiSecurityPkgTokenSpaceGuid.PcdCcMeasureAlsoToTpm  ## CONSUMES
