@@ -69,7 +69,7 @@ STATIC EFI_HANDLE  mHandle = NULL;
 STATIC VOID        *mRegisteredGetVariable = NULL;
 STATIC VOID        *mStatePtr = NULL;
 STATIC BOOLEAN     mStateB8;
-STATIC UINT32      mStateBc;
+UINT32             mStateBc;
 STATIC UINT32      mStateC0;
 STATIC UINT32      mStateC4;
 STATIC BOOLEAN     mStateC8;
