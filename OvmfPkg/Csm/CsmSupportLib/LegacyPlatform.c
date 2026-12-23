@@ -100,8 +100,8 @@ EFI_LEGACY_PIRQ_TABLE  PirqTableHead = {
 LEGACY_BIOS_PLATFORM_INSTANCE  mPrivateData;
 EFI_HANDLE                     mImageHandle = NULL;
 
-  // (placeholder, ours)
-  // (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
 /**
   Return the handles and assorted information for the specified PCI Class code
 
@@ -672,8 +672,8 @@ PlatformHooks (
   }
 }
 
-  // (placeholder, ours)
-  // (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
 /**
   Returns information associated with PCI IRQ routing.
   This function returns the following information associated with PCI IRQ routing:
