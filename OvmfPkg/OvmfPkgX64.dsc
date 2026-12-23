@@ -1224,4 +1224,10 @@
   # Reconstructed GCE PvUefiRuntimeDxe host-backed variable provider (G23; replaces the F4
   # binary stand-in; consumes PvUefiLib as a library class).
   #
-  GooglePkg/PvUefiRuntimeDxe/PvUefiRuntimeDxe.inf
+  GooglePkg/PvUefiRuntimeDxe/PvUefiRuntimeDxe.inf {
+    <LibraryClasses>
+      # Runtime PvUefiLib instance: PvUefiGoneVirtual reads the OS-virtual flag (EfiGoneVirtual).
+      # Only this DXE_RUNTIME_DRIVER gets the flag-reading copy; boot-time consumers use the default
+      # instance (FALSE). Same PvUefiLib.c, -DPVUEFI_INSTANCE_RUNTIME. See tools/pvuefi-recon.md.
+      PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiRuntimeLib.inf
+  }

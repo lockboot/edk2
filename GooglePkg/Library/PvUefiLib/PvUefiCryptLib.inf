@@ -2,7 +2,7 @@
 #  PvUefiLib: guest side of GCE's paravirtual UEFI host-call interface (crypto instance).
 #
 #  Reconstructed from the published GCE TDX firmware (no vendor source). Same single translation
-#  unit as PvUefiLib.inf (PvUefiLib.c), compiled with -DPVUEFI_INSTANCE_CRYPT so the Secure Boot
+#  unit as PvUefiLib.inf (PvUefiLib.c), compiled with -DPVUEFI_INSTANCE_CRYPT -DPVUEFI_GONE_VIRTUAL=0 so the Secure Boot
 #  crypto block is included: the host-delegated Authenticode / PKCS7 / X509 verification calls and
 #  their shared-page staging (MemEncryptTdxLib). Everything else is byte-identical to the default
 #  instance. SECURITY-RELEVANT: the host performs signature verification on the guest's behalf.
@@ -46,4 +46,4 @@
 
 [BuildOptions]
   # Select the crypto instance of the shared PvUefiLib.c translation unit.
-  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_CRYPT
+  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_CRYPT -DPVUEFI_GONE_VIRTUAL=0

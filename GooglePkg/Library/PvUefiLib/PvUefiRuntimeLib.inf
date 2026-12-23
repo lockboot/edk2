@@ -1,0 +1,67 @@
+## @file
+#  PvUefiLib: guest side of GCE's paravirtual UEFI host-call interface (runtime instance).
+#
+#  Reconstructed from the published GCE TDX firmware (no vendor source). Same single translation
+#  unit as PvUefiLib.inf (PvUefiLib.c), compiled with -DPVUEFI_INSTANCE_RUNTIME so that
+#  PvUefiGoneVirtual consults the OS-virtual flag via UefiRuntimeLib's EfiGoneVirtual () instead of
+#  returning FALSE. In the image only PvUefiRuntimeDxe (a DXE_RUNTIME_DRIVER) has the flag-reading
+#  copy; every boot-time consumer treats the call as never-at-runtime. Mapped only for
+#  PvUefiRuntimeDxe (DSC component override). PvUefiGoneVirtual is out-of-line in both instances.
+#  See research/goog-edk2/tools/pvuefi-recon.md.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PvUefiRuntimeLib
+  FILE_GUID                      = 7E3C4B8A-2F56-4D19-9C0A-8B6E1D2A4F73
+  MODULE_TYPE                    = DXE_RUNTIME_DRIVER
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = PvUefiLib|DXE_RUNTIME_DRIVER
+
+[Sources]
+  PvUefiLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  MemEncryptSevLib
+  IoLib
+  MemoryAllocationLib
+  PcdLib
+  PerformanceLib
+  PrintLib
+  UefiRuntimeLib
+
+[Pcd]
+  # PcdGet64 (extern const / memory load), not FixedPcdGet64 (folded immediate), to match the image
+  # and keep the sizeof<=SharedMemSize assert alive (non-const operand).
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize
+
+[Guids]
+  # AutoGen __LINE__ calibration, same as PvUefiLib.inf (unreferenced, linker-stripped; tokens ours).
+  # UefiRuntimeLib adds a constructor/declarations for this instance; the count is re-derived against
+  # PvUefiRuntimeDxe with autogenshift (coordinated with the AutoGen lane). Start matched to the base.
+  gEfiCertX509Guid
+  gEfiCertX509Sha256Guid
+  gEfiCertX509Sha384Guid
+  gEfiCertX509Sha512Guid
+  gEfiCertPkcs7Guid
+  gEfiCertRsa2048Guid
+  gEfiCertRsa2048Sha1Guid
+  gEfiCertRsa2048Sha256Guid
+  gEfiCertTypeRsa2048Sha256Guid
+  gEfiCertSha1Guid
+  gEfiCertSha224Guid
+
+[BuildOptions]
+  # Runtime instance of the shared PvUefiLib.c translation unit: PvUefiGoneVirtual () returns
+  # EfiGoneVirtual () (reads the post-SetVirtualAddressMap flag). Quoted so the shell keeps the ().
+  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_RUNTIME -D"PVUEFI_GONE_VIRTUAL=EfiGoneVirtual()"

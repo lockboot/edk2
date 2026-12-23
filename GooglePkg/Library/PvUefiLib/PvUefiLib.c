@@ -4,7 +4,6 @@
   block, and the SOURCE-LINE MAP: see research/goog-edk2/tools/pvuefi-recon.md. Source layout is
   FITTED to the image's __LINE__ anchors -- load-bearing; do not reflow, renumber, or reorder.
 **/
-
 #include <Uefi.h>
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
@@ -16,6 +15,7 @@
 #include <Library/PcdLib.h>
 #include <Library/PerformanceLib.h>
 #include <Library/PrintLib.h>
+#include <Library/UefiRuntimeLib.h>
 // PvUefi register block: I/O ports at 0xAD80 + 4*Reg (recon.md).
 #define PVUEFI_IO_BASE     0xAD80
 #define PVUEFI_MAGIC_PORT  0xAD90
@@ -257,12 +257,12 @@ PvUefiTdxEnabled (
   return mPvUefiTdxEnabled;
 }
 
-BOOLEAN
+BOOLEAN  __attribute__ ((noinline))
 PvUefiGoneVirtual (
   VOID
   )
 {
-  return mPvUefiGoneVirtual;
+  return (BOOLEAN)(PVUEFI_GONE_VIRTUAL);
 }
 BOOLEAN
 EFIAPI

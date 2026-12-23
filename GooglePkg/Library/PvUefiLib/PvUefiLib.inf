@@ -67,3 +67,9 @@
   gEfiCertTypeRsa2048Sha256Guid
   gEfiCertSha1Guid
   gEfiCertSha224Guid
+
+[BuildOptions]
+  # PvUefiGoneVirtual is out-of-line in every instance. The base (boot-time) instance treats the
+  # call as never-at-runtime (FALSE); only the runtime instance (PvUefiRuntimeLib.inf) consults the
+  # OS-virtual flag via EfiGoneVirtual (). Macro keeps the body one physical line (__LINE__ anchors).
+  *_*_*_CC_FLAGS = -DPVUEFI_GONE_VIRTUAL=0
