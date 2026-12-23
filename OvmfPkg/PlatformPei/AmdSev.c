@@ -526,21 +526,21 @@ AmdSevInitialize (
   // host-visible buffer. Base/size come from the FixedAtBuild PcdOvmfPvUefiSharedMem* PCDs
   // (0x1600000 / 0x20000 = 32 pages). Mirrors IntelTdxInitialize's TDX MapGPA path.
   //
-  PcdStatus = PcdSet64S (PcdPvUefiRequestBase, PcdGet64 (PcdOvmfPvUefiSharedMemBase));
+  PcdStatus = PcdSet64S (PcdPvUefiRequestBase, FixedPcdGet64 (PcdOvmfPvUefiSharedMemBase));
   ASSERT_RETURN_ERROR (PcdStatus);
-  PcdStatus = PcdSet64S (PcdPvUefiRequestSize, PcdGet64 (PcdOvmfPvUefiSharedMemSize));
+  PcdStatus = PcdSet64S (PcdPvUefiRequestSize, FixedPcdGet64 (PcdOvmfPvUefiSharedMemSize));
   ASSERT_RETURN_ERROR (PcdStatus);
 
   PcdStatus = MemEncryptSevClearPageEncMask (
                 0,
-                PcdGet64 (PcdOvmfPvUefiSharedMemBase),
-                EFI_SIZE_TO_PAGES (PcdGet64 (PcdOvmfPvUefiSharedMemSize))
+                FixedPcdGet64 (PcdOvmfPvUefiSharedMemBase),
+                EFI_SIZE_TO_PAGES (FixedPcdGet64 (PcdOvmfPvUefiSharedMemSize))
                 );
   ASSERT_RETURN_ERROR (PcdStatus);
 
   BuildMemoryAllocationHob (
-    PcdGet64 (PcdOvmfPvUefiSharedMemBase),
-    PcdGet64 (PcdOvmfPvUefiSharedMemSize),
+    FixedPcdGet64 (PcdOvmfPvUefiSharedMemBase),
+    FixedPcdGet64 (PcdOvmfPvUefiSharedMemSize),
     EfiReservedMemoryType
     );
 
