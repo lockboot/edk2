@@ -434,9 +434,99 @@ PvUefiPortIOCall (
   }
 }
 
-//
-// --- Core doorbell ---
-//
+#ifdef PVUEFI_INSTANCE_CRYPT
+// (placeholder, ours: image shared-page staging comment; code-free padding below)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+STATIC
+EFI_STATUS
+MakePagesShared (
+  IN VOID   *Buffer,
+  IN UINTN  Pages
+  )
+{
+  EFI_STATUS  Status;
+
+  Status = EFI_SUCCESS;
+  if (MemEncryptSevIsEnabled ()) {
+    DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+    Status = MemEncryptSevClearPageEncMask (
+               0,
+               (PHYSICAL_ADDRESS)(UINTN)Buffer,
+               Pages
+               );
+  }
+
+  if (PvUefiTdxEnabled ()) {
+    DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+    Status = MemEncryptTdxSetPageSharedBit (
+               0,
+               (PHYSICAL_ADDRESS)(UINTN)Buffer,
+               Pages
+               );
+  }
+
+
+
+  ASSERT_EFI_ERROR (Status);
+  return Status;
+}
+#endif
+STATIC
+UINT64 *
+PvUefiPlaceRequest (
+  VOID
+  )
+{
+  if (PvUefiRequestInPlace ()) {
+    return &mRequestPa;
+  }
+  if (mRequestSharedPA == 0) {
+    mRequestSharedPA = PcdGet64 (PcdOvmfPvUefiSharedMemBase);
+    ASSERT (mRequestSharedPA != 0);
+    ASSERT (sizeof (PVUEFI_REQUEST_V1) <= PcdGet64 (PcdOvmfPvUefiSharedMemSize));
+    mRequestSharedVA = (VOID *)(UINTN)mRequestSharedPA;
+  }
+  CopyMem (mRequestSharedVA, &mRequest, sizeof (PVUEFI_REQUEST_V1));
+  return &mRequestSharedPA;
+}
+
+STATIC
+VOID
+PvUefiRetrieveRequest (
+  VOID
+  )
+{
+  if (PvUefiRequestInPlace ()) {
+    return;
+  }
+
+
+
+
+  ASSERT (mRequestSharedVA != NULL);
+  CopyMem (&mRequest, mRequestSharedVA, sizeof (PVUEFI_REQUEST_V1));
+}
+
+
+
 VOID
 PvUefiCall (
   VOID
@@ -451,33 +541,17 @@ PvUefiCall (
     return;
   }
 
-  if (PvUefiRequestInPlace ()) {
-    RequestPaPtr = &mRequestPa;
-  } else {
-    if (mRequestSharedPA == 0) {
-      mRequestSharedPA = PcdGet64 (PcdOvmfPvUefiSharedMemBase);
-      ASSERT (mRequestSharedPA != 0);
-      ASSERT (sizeof (PVUEFI_REQUEST_V1) <= PcdGet64 (PcdOvmfPvUefiSharedMemSize));
-      mRequestSharedVA = (VOID *)(UINTN)mRequestSharedPA;
-    }
+  RequestPaPtr = PvUefiPlaceRequest ();
+  RequestPa    = *RequestPaPtr;
 
-    CopyMem (mRequestSharedVA, &mRequest, sizeof (PVUEFI_REQUEST_V1));
-    RequestPaPtr = &mRequestSharedPA;
-  }
 
-  RequestPa = *RequestPaPtr;
+
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d - RequestPA=0x%Lx\n", __func__, __LINE__, RequestPa));
-
   PvUefiWrite (0, RequestPa);
   while ((PvUefiRead (0) & 3) == 2) {
   }
 
-  if (PvUefiRequestInPlace ()) {
-    return;
-  }
-
-  ASSERT (mRequestSharedVA != NULL);
-  CopyMem (&mRequest, mRequestSharedVA, sizeof (PVUEFI_REQUEST_V1));
+  PvUefiRetrieveRequest ();
 }
 
 //
@@ -828,31 +902,6 @@ PvUefiGetFirmwareInfo (
 // guest the caller's buffer is used in place. The Secure Boot crypto calls below stage through these.
 //
 #ifdef PVUEFI_INSTANCE_CRYPT
-// Flip Pages at Buffer to host-visible: clear the SEV C-bit and/or set the TDX shared GPA bit.
-STATIC
-EFI_STATUS
-MakePagesShared (
-  IN VOID   *Buffer,
-  IN UINTN  Pages
-  )
-{
-  EFI_STATUS  Status;
-
-  Status = EFI_SUCCESS;
-  if (MemEncryptSevIsEnabled ()) {
-    DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
-    Status = MemEncryptSevClearPageEncMask (0, (PHYSICAL_ADDRESS)(UINTN)Buffer, Pages);
-  }
-
-  if (PvUefiTdxEnabled ()) {
-    DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
-    Status = MemEncryptTdxSetPageSharedBit (0, (PHYSICAL_ADDRESS)(UINTN)Buffer, Pages);
-  }
-
-  return Status;
-}
-
-// Inverse of MakePagesShared: restore Pages at Buffer to private/encrypted.
 STATIC
 EFI_STATUS
 MakePagesPrivate (
