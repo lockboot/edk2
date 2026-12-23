@@ -1284,6 +1284,8 @@ IsForbiddenByDbx (
   TrustedCert       = NULL;
   TrustedCertLength = 0;
 
+  // (placeholder, ours)
+  // (placeholder, ours)
   //
   // The image will not be forbidden if dbx can't be got.
   //
@@ -1417,6 +1419,20 @@ Done:
 
   return IsForbidden;
 }
+
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
 
 /**
   Check whether the image signature can be verified by the trusted certificates in DB database.
@@ -1583,6 +1599,21 @@ Done:
 
   return VerifyStatus;
 }
+
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
 
 /**
   Provide verification service for signed images, which include both signature validation
