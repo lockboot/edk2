@@ -533,27 +533,26 @@ LoadAndRelocatePeCoffImageInPlace (
 //
 // (placeholder, ours) reproduce the GCE PEI Core Image.c line layout.
 //
-// The GCE TDX image's Image.c has 25 more code-free lines at this point than upstream edk2. Every
+// The GCE TDX image's Image.c has 24 more code-free lines at this point than upstream edk2. Every
 // function in this file is byte-identical to the image apart from the __LINE__ constants that these
 // inserted lines shift: the ASSERT() call sites in PeiGetPe32Data, PeiLoadImageLoadImage,
 // RelocationIsStrip and PeiLoadImage sit +28 source lines later in the image than upstream (of which
-// +3 come from the block inserted in LoadAndRelocatePeCoffImage above, and +25 come from here).
+// +3 come from the block in LoadAndRelocatePeCoffImage above, 24 from here, and 1 from the DEBUG below).
 //
 // Because the inserted lines compile to nothing, their exact original content is not recoverable
 // from the firmware image -- this block exists only to recreate the image's __LINE__ offset so the
-// ASSERT line numbers match byte-for-byte. The count (25) is verified from the image's assert line
+// ASSERT line numbers match byte-for-byte. The count (24) is verified from the image's assert line
 // numbers (tools/assertlines.py: target vs built, this file); the wording here is ours.
 //
 // See research/goog-edk2/PATCHES.md (G25) and work/lane5/notes/peicore-g25.md for the analysis of
-// PeiCore's deltas (this placeholder block, plus the AutoGen library-declaration offset handled
-// separately via the PEI PerformanceLib / TimerLib path).
+// PeiCore's deltas (this placeholder block, the duplicated DEBUG, and the AutoGen declaration offset
+// handled via 8 placeholder GUID declarations in PeiMain.inf [Guids]).
 //
 // No functional effect; reviewers may replace this block with the real source if GCE's Image.c is
-// ever published, provided the line count (25) is preserved so the asserts stay byte-exact.
+// ever published, provided the line count (24) is preserved so the asserts stay byte-exact.
 //
-// The +25 count here (together with +3 in LoadAndRelocatePeCoffImage) reproduces the image's total
-// +28 __LINE__ offset for the ASSERT sites in the PE32 loaders below; see tools/assertlines.py.
-//
+// The 24 here (with +3 in LoadAndRelocatePeCoffImage and +1 for the duplicated DEBUG) reproduce the
+// image's total +28 __LINE__ offset for the ASSERT sites in the PE32 loaders; see tools/assertlines.py.
 
 /**
   Find the PE32 Data for an FFS file.
@@ -752,6 +751,7 @@ PeiLoadImageLoadImage (
     DEBUG ((DEBUG_INFO | DEBUG_LOAD, "Loading PEIM at 0x%11p EntryPoint=0x%11p ", (VOID *)(UINTN)ImageAddress, (VOID *)(UINTN)(*(UINT64 *)(UINTN)*EntryPoint)));
   }
 
+  DEBUG ((DEBUG_INFO | DEBUG_LOAD, "Loading PEIM at 0x%11p EntryPoint=0x%11p ", (VOID *)(UINTN)ImageAddress, (VOID *)(UINTN)*EntryPoint));
   //
   // Print Module Name by PeImage PDB file name.
   //

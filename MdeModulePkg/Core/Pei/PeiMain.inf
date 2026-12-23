@@ -79,6 +79,19 @@
   gEfiFirmwareFileSystem3Guid
   gStatusCodeCallbackGuid
   gEdkiiMigratedFvInfoGuid                      ## SOMETIMES_PRODUCES     ## HOB
+  # (placeholder, ours) 8 unreferenced GUID declarations to reproduce the GCE PeiCore AutoGen.c line
+  # count: the image's AutoGen.c has 8 more declaration lines before ProcessLibraryConstructorList
+  # (its ASSERT_RETURN_ERROR site is +8 vs ours, tools/assertlines.py). These are
+  # GLOBAL_REMOVE_IF_UNREFERENCED and binary-neutral (PeiCore references none, so they are stripped);
+  # their identity is not recoverable from the image, only the count (8) is image-proven. See PATCHES G25.
+  gEfiAcpi10TableGuid
+  gEfiAcpi20TableGuid
+  gEfiSmbiosTableGuid
+  gEfiSmbios3TableGuid
+  gEfiMpsTableGuid
+  gEfiDebugImageInfoTableGuid
+  gEfiGlobalVariableGuid
+  gEfiFileInfoGuid
 
 [Ppis]
   gEfiPeiStatusCodePpiGuid                      ## SOMETIMES_CONSUMES # PeiReportStatusService is not ready if this PPI doesn't exist
