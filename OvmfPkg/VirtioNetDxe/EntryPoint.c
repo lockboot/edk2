@@ -9,6 +9,8 @@
 
 **/
 
+#include <Pi/PiMultiPhase.h>
+#include <Library/PcdLib.h>
 #include <Library/UefiLib.h>
 
 #include "VirtioNet.h"
@@ -32,12 +34,18 @@ VirtioNetEntryPoint (
   IN EFI_SYSTEM_TABLE  *SystemTable
   )
 {
-  return EfiLibInstallDriverBindingComponentName2 (
-           ImageHandle,
-           SystemTable,
-           &gVirtioNetDriverBinding,
-           ImageHandle,
-           &gVirtioNetComponentName,
-           &gVirtioNetComponentName2
-           );
+  if (PcdGetBool (PcdNetworkSupport)) {
+    DEBUG ((DEBUG_INFO, "[network] %a - Networking enabled.\n", __func__));
+    return EfiLibInstallDriverBindingComponentName2 (
+             ImageHandle,
+             SystemTable,
+             &gVirtioNetDriverBinding,
+             ImageHandle,
+             &gVirtioNetComponentName,
+             &gVirtioNetComponentName2
+             );
+  }
+
+  DEBUG ((DEBUG_INFO, "[network] %a - Networking disabled.\n", __func__));
+  return EFI_REQUEST_UNLOAD_IMAGE;
 }

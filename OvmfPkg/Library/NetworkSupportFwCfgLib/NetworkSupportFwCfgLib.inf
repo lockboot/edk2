@@ -1,0 +1,33 @@
+## @file
+#  GCE (PATCHES.md G5): NULL library for VirtioNetDxe. Its constructor reads the
+#  QEMU fw_cfg boolean "etc/networking" into PcdNetworkSupport, which
+#  VirtioNetEntryPoint checks. Reconstructed from the GCE TDX image; the library
+#  name, file names and comments are ours (the function name is the image's).
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 1.29
+  BASE_NAME                      = NetworkSupportFwCfgLib
+  FILE_GUID                      = 4f0c8a52-3d6e-4c2b-9a51-6c1e2b7d9f30
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = NULL|UEFI_DRIVER
+  CONSTRUCTOR                    = SetNetworkingSupportPcds
+
+[Sources]
+  NetworkSupportFwCfgLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  OvmfPkg/OvmfPkg.dec
+
+[LibraryClasses]
+  DebugLib
+  PcdLib
+  QemuFwCfgSimpleParserLib
+
+[Pcd]
+  gUefiOvmfPkgTokenSpaceGuid.PcdNetworkSupport      ## PRODUCES
+

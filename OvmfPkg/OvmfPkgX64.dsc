@@ -1017,7 +1017,11 @@
 !include NetworkPkg/NetworkComponents.dsc.inc
 !include OvmfPkg/Include/Dsc/NetworkComponents.dsc.inc
 
-  OvmfPkg/VirtioNetDxe/VirtioNet.inf
+  OvmfPkg/VirtioNetDxe/VirtioNet.inf {
+    <LibraryClasses>
+      # GCE (G5): etc/networking -> PcdNetworkSupport (library name ours).
+      NULL|OvmfPkg/Library/NetworkSupportFwCfgLib/NetworkSupportFwCfgLib.inf
+  }
 
   #
   # Usb Support
