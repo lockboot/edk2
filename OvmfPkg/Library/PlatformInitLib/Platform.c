@@ -194,6 +194,12 @@ PlatformMemMapInitialization (
         PciBase += SIZE_256MB;
       }
     }
+
+    //
+    // GCE reconstruction: report the final 32-bit PCI aperture base (after any MMCFG
+    // adjustment) on the non-Q35 path, mirroring the image's DEBUG.
+    //
+    DEBUG ((DEBUG_INFO, "%a, Final PciBase=%x\n", __func__, PciBase));
   }
 
   //
@@ -209,7 +215,12 @@ PlatformMemMapInitialization (
   // 0xFED20000    gap                          896 KB
   // 0xFEE00000    LAPIC                          1 MB
   //
-  PciSize = 0xFC000000 - PciBase;
+  //
+  // GCE reconstruction: the 32-bit PCI MMIO aperture runs up to 0xFEBFF000 (just below the
+  // IO-APIC at 0xFEC00000), ~63 MiB more than upstream's 0xFC000000. This widens the aperture
+  // the firmware publishes (ACPI _CRS) and the range available for 32-bit PCI resources.
+  //
+  PciSize = 0xFEBFF000 - PciBase;
   PlatformAddIoMemoryBaseSizeHob (PciBase, PciSize);
 
   PlatformInfoHob->PcdPciMmio32Base = PciBase;
