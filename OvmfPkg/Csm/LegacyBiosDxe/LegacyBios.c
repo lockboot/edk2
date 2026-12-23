@@ -138,6 +138,8 @@ LegacyBiosGetLegacyRegion (
   EFI_STATUS             Status;
   UINT32                 Granularity;
 
+  // (placeholder, ours) +2 lines for G37 __LINE__ match (see notes).
+  //
   Private = LEGACY_BIOS_INSTANCE_FROM_THIS (This);
   Private->LegacyRegion->UnLock (Private->LegacyRegion, 0xE0000, 0x20000, &Granularity);
 
@@ -315,12 +317,12 @@ ShadowAndStartLegacy16 (
   Private->BiosStart           = (UINT32)(0x100000 - LegacyBiosImageSize);
   Private->OptionRom           = 0xc0000;
   Private->LegacyBiosImageSize = (UINT32)LegacyBiosImageSize;
-
   //
   // Can only shadow into memory allocated for legacy usage.
   //
   ASSERT (Private->BiosStart > Private->OptionRom);
 
+  // (placeholder, ours) +1 line for G37 __LINE__ match (see notes).
   //
   // Shadow Legacy BIOS. Turn on memory and copy image
   //
@@ -874,6 +876,13 @@ LegacyBiosInstall (
   Private = &mPrivateData;
   ZeroMem (Private, sizeof (LEGACY_BIOS_INSTANCE));
 
+  // (placeholder, ours) 7 code-free lines so the ASSERTs in LegacyBiosInstall
+  // land on the image's DebugAssert __LINE__. The image has more lines here
+  // than our reconstruction; deliberate padding, not dead code. See
+  // work/lane4/notes/legacybios-g37-lines.md and PATCHES.md G37.
+  //
+  //
+  //
   //
   // Grab a copy of all the protocols we depend on. Any error would
   // be a dispatcher bug!.
