@@ -59,6 +59,20 @@
   gEfiImageSecurityDatabaseGuid
   gEfiCertX509Guid
   gEfiCertPkcs7Guid
+  # AutoGen __LINE__ count fillers (placeholder, ours); see commit message.
+  gEfiAcpiTableGuid
+  gEfiFileSystemInfoGuid
+  gEfiFileSystemVolumeLabelInfoIdGuid
+  gEfiPartTypeSystemPartGuid
+  gEfiPartTypeLegacyMbrGuid
+  gEfiDebugImageInfoTableGuid
+  gEfiMemoryTypeInformationGuid
+  gEfiCapsuleVendorGuid
+  gEfiHobListGuid
+  gEfiHobMemoryAllocModuleGuid
+  gEfiHobMemoryAllocStackGuid
+  gEfiFirmwareFileSystem2Guid
+  gEfiFirmwareFileSystem3Guid
 
 [Protocols]
   gEfiSimpleFileSystemProtocolGuid
