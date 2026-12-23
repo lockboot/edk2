@@ -301,6 +301,228 @@ SetMmioSharedBit (
   return EFI_SUCCESS;
 }
 
+//
+// GCE additions: at boot a TD guest requests a remote-attestation quote from
+// the (untrusted) host VMM and enables the reduced-#VE and topology-enumeration
+// capabilities the platform advertises. These were reconstructed semantically
+// from the shipped image (exact debug strings and control flow); the TDCALL /
+// TDVMCALL leaf numbers, TD metadata field identifiers and control-bit values
+// below are taken from the image.
+//
+#define TDVMCALL_GETQUOTE  0x10002
+#define TDCALL_TDG_SYS_RD  0x0b
+#define TDCALL_TDG_VM_RD   0x07
+#define TDCALL_TDG_VM_WR   0x08
+
+//
+// TD metadata field identifiers (operands of TDG.{SYS,VM}.{RD,WR}).
+//
+#define TD_FIELD_FEATURES0        0x0A00000300000008ULL
+#define TD_FIELD_X2APIC_TOPOLOGY  0x9100000000000019ULL
+#define TD_FIELD_TDCS_CTL         0x1110000300000017ULL
+
+//
+// features0 bits that gate the optional capabilities, and the final
+// topology-ready bit checked after enabling it.
+//
+#define TD_FEATURES0_REDUCED_VE      BIT30
+#define TD_FEATURES0_TOPOLOGY_ENUM   BIT20
+#define TD_FEATURES0_TOPOLOGY_READY  BIT1
+
+//
+// TDCS control bits written (value == mask) to turn each capability on.
+//
+#define TDCS_CTL_REDUCED_VE     BIT3
+#define TDCS_CTL_TOPOLOGY_ENUM  BIT1
+
+//
+// TD report / GetQuote request buffer geometry.
+//
+#define TD_REPORT_SIZE           0x400
+#define TD_QUOTE_PAGES           2
+#define TD_QUOTE_VERSION         1
+#define TD_QUOTE_VERSION_OFFSET  0x00
+#define TD_QUOTE_INLEN_OFFSET    0x10
+#define TD_QUOTE_REPORT_OFFSET   0x18
+
+/**
+  Request a TD quote from the host VMM.
+
+  Generates a TD report (TDG.MR.REPORT), stages a GetQuote request for it in a
+  buffer that is temporarily shared with the host, issues the GetQuote TDVMCALL,
+  then reclaims and frees the buffers. The quote itself is not retained by the
+  firmware.
+**/
+STATIC
+VOID
+TdxDxeRequestTdQuote (
+  VOID
+  )
+{
+  EFI_STATUS  Status;
+  UINTN       TdStatus;
+  UINT8       *TdReport;
+  UINT8       *TdQuote;
+
+  TdReport = NULL;
+  TdQuote  = NULL;
+
+  TdReport = AllocateAlignedPages (1, TD_REPORT_SIZE);
+  if (TdReport == NULL) {
+    DEBUG ((DEBUG_WARN, "Failed to allocate sufficient memory for TdReport\n"));
+    goto Failed;
+  }
+
+  ZeroMem (TdReport, TD_REPORT_SIZE);
+
+  TdQuote = AllocateAlignedPages (TD_QUOTE_PAGES, SIZE_4KB);
+  if (TdQuote == NULL) {
+    DEBUG ((DEBUG_WARN, "Failed to allocate sufficient memory for TdQuote\n"));
+    goto Failed;
+  }
+
+  //
+  // Share the GetQuote buffer with the host so the VMM can read the request and
+  // write back the quote.
+  //
+  Status = MemEncryptTdxSetPageSharedBit (0, (PHYSICAL_ADDRESS)(UINTN)TdQuote, TD_QUOTE_PAGES);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_WARN, "Failed to set shared bit for TdReport. Failure code: %lx\n", Status));
+    goto Failed;
+  }
+
+  TdStatus = TdCall (
+               TDCALL_TDREPORT,
+               (UINT64)(UINTN)TdReport,
+               (UINT64)(UINTN)(TdReport + TD_REPORT_SIZE),
+               0,
+               NULL
+               );
+  if (TdStatus != 0) {
+    DEBUG ((DEBUG_WARN, "Failed to get TD report. Failure code: %lx\n", TdStatus));
+    goto Failed;
+  }
+
+  DEBUG ((DEBUG_INFO, "TD report successfully generated.\n"));
+
+  //
+  // Build the GetQuote request in the shared buffer: version, report length and
+  // the report itself.
+  //
+  *(UINT64 *)(TdQuote + TD_QUOTE_VERSION_OFFSET) = TD_QUOTE_VERSION;
+  *(UINT32 *)(TdQuote + TD_QUOTE_INLEN_OFFSET)   = TD_REPORT_SIZE;
+  CopyMem (TdQuote + TD_QUOTE_REPORT_OFFSET, TdReport, TD_REPORT_SIZE);
+
+  DEBUG ((DEBUG_INFO, "Attempting to get TD quote from VMM.\n"));
+
+  TdStatus = TdVmCall (
+               TDVMCALL_GETQUOTE,
+               ((UINT64)(UINTN)TdQuote) | TdSharedPageMask (),
+               EFI_PAGES_TO_SIZE (TD_QUOTE_PAGES),
+               0,
+               0,
+               NULL
+               );
+  if (TdStatus != 0) {
+    DEBUG ((DEBUG_WARN, "Failed to complete TD GetQuote call. Failure code: %lx\n", TdStatus));
+    goto Failed;
+  }
+
+  DEBUG ((DEBUG_INFO, "RequestTdQuote call completed successfully.\n"));
+  goto Cleanup;
+
+Failed:
+  DEBUG ((DEBUG_WARN, "Failed to complete TD GetQuote.\n"));
+
+Cleanup:
+  if (TdReport != NULL) {
+    FreePages (TdReport, 1);
+  }
+
+  if (TdQuote != NULL) {
+    //
+    // Reclaim the quote buffer to private before freeing it.
+    //
+    Status = MemEncryptTdxClearPageSharedBit (0, (PHYSICAL_ADDRESS)(UINTN)TdQuote, TD_QUOTE_PAGES);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_WARN, "Failed to clear shared bit for TdQuoteBuffer. Failure code: %lx\n", Status));
+    }
+
+    FreePages (TdQuote, TD_QUOTE_PAGES);
+  }
+}
+
+/**
+  Enable the reduced-#VE and topology-enumeration TD capabilities the platform
+  advertises in its features0 metadata, after sanity-checking the VMM-provided
+  x2APIC topology configuration.
+**/
+STATIC
+VOID
+TdxDxeEnableTdFeatures (
+  VOID
+  )
+{
+  TD_RETURN_DATA  ReturnData;
+  UINT64          Features0;
+  UINTN           TdStatus;
+
+  TdStatus = TdCall (TDCALL_TDG_SYS_RD, 0, TD_FIELD_FEATURES0, 0, &ReturnData);
+  if (TdStatus != 0) {
+    DEBUG ((DEBUG_WARN, "Failed to read TD features0 bits\n"));
+    DEBUG ((DEBUG_WARN, "Failed to enable TD guest topology enumeration support\n"));
+    return;
+  }
+
+  Features0 = ReturnData.Generic.Data[2];
+
+  //
+  // Reduced #VE: fewer virtualization exceptions delivered to the guest.
+  //
+  if ((Features0 & TD_FEATURES0_REDUCED_VE) != 0) {
+    TdStatus = TdCall (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, &ReturnData);
+    if (TdStatus != 0) {
+      DEBUG ((DEBUG_WARN, "VMM did not provide a valid topology configuration\n"));
+    } else if (ReturnData.Generic.Data[2] == 0) {
+      DEBUG ((DEBUG_WARN, "VMM did not configure X2APIC_IDs properly.\n"));
+    } else {
+      TdStatus = TdCall (TDCALL_TDG_VM_WR, TD_FIELD_TDCS_CTL, TDCS_CTL_REDUCED_VE, TDCS_CTL_REDUCED_VE, &ReturnData);
+      if (TdStatus != 0) {
+        DEBUG ((DEBUG_WARN, "Failed to enable TD guest reduced VE support\n"));
+      } else {
+        DEBUG ((DEBUG_INFO, "Reduced VE support enabled\n"));
+      }
+    }
+  } else {
+    DEBUG ((DEBUG_WARN, "TD guest reduced VE support is not enabled\n"));
+  }
+
+  //
+  // TD guest topology enumeration.
+  //
+  if ((Features0 & TD_FEATURES0_TOPOLOGY_ENUM) != 0) {
+    TdStatus = TdCall (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, &ReturnData);
+    if (TdStatus != 0) {
+      DEBUG ((DEBUG_WARN, "VMM did not provide a valid topology configuration\n"));
+    } else if (ReturnData.Generic.Data[2] == 0) {
+      DEBUG ((DEBUG_WARN, "VMM did not configure X2APIC_IDs properly.\n"));
+    } else {
+      TdStatus = TdCall (TDCALL_TDG_VM_WR, TD_FIELD_TDCS_CTL, TDCS_CTL_TOPOLOGY_ENUM, TDCS_CTL_TOPOLOGY_ENUM, &ReturnData);
+      if (TdStatus != 0) {
+        DEBUG ((DEBUG_WARN, "Failed to enable TD guest enum topologysupport\n"));
+      }
+    }
+
+    TdStatus = TdCall (TDCALL_TDG_VM_RD, 0, TD_FIELD_TDCS_CTL, 0, &ReturnData);
+    if (TdStatus != 0) {
+      DEBUG ((DEBUG_WARN, "Failed to read TDCS_FIELD_CTL bits\n"));
+      DEBUG ((DEBUG_WARN, "Failed to enable TD guest topology enumeration support\n"));
+    } else if ((Features0 & TD_FEATURES0_TOPOLOGY_READY) != 0) {
+      DEBUG ((DEBUG_INFO, "TD guest topology enumeration support enabled\n"));
+    }
+  }
+}
+
 EFI_STATUS
 EFIAPI
 TdxDxeEntryPoint (
@@ -355,6 +577,13 @@ TdxDxeEntryPoint (
 
     return EFI_SUCCESS;
   }
+
+  //
+  // GCE: request a TD quote from the host VMM and enable the reduced-#VE and
+  // topology-enumeration capabilities the platform advertises.
+  //
+  TdxDxeRequestTdQuote ();
+  TdxDxeEnableTdFeatures ();
 
   SetMmioSharedBit ();
 
