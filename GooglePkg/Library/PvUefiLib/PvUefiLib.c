@@ -839,8 +839,8 @@ PvUefiInitRequest (
     mRequest.Header.RequestSize
     ));
 }
-
 VOID
+EFIAPI
 PvUefiKernelPageTablesEnabled (
   VOID
   )

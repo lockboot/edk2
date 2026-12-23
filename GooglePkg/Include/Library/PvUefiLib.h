@@ -75,6 +75,12 @@ PvUefiSetMode (
   IN  UINT32  Mode
   );
 
+VOID
+EFIAPI
+PvUefiKernelPageTablesEnabled (
+  VOID
+  );
+
 //
 // Firmware info (measured boot): returns a cached "GCE Virtual Firmware v%u" CHAR16 string,
 // built on first call from the host-provided "FirmwareVersion" variable. Tcg2 measures it.

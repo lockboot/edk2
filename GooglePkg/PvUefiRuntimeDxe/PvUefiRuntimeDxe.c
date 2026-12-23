@@ -62,6 +62,7 @@ STATIC BOOLEAN     mGoneVirtual;
 STATIC EFI_EVENT   mSvamEvent;
 STATIC EFI_EVENT   mReadyToBootEvent;
 STATIC EFI_EVENT   mExitBootServicesEvent;
+STATIC EFI_EVENT   mKernelPageTablesEvent;
 
 STATIC
 EFI_STATUS
@@ -141,6 +142,17 @@ PvUefiVirtualAddressChangeHandler (
   gRT->ConvertPointer (0, (VOID **)&mStatePtr);
   gRT->ConvertPointer (0, (VOID **)&mRegisteredGetVariable);
   mGoneVirtual = TRUE;
+}
+
+STATIC
+VOID
+EFIAPI
+PvUefiKernelPageTablesChangeHandler (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  PvUefiKernelPageTablesEnabled ();
 }
 
 STATIC
@@ -245,6 +257,16 @@ PvUefiRuntimeDxeInitialize (
   ASSERT_EFI_ERROR (Status);
 
   Status = PvUefiRuntimeRegister (PvUefiGetVariable);
+  ASSERT_EFI_ERROR (Status);
+
+  Status = gBS->CreateEventEx (
+                  EVT_NOTIFY_SIGNAL,
+                  TPL_NOTIFY,
+                  PvUefiKernelPageTablesChangeHandler,
+                  NULL,
+                  &gEfiEventVirtualAddressChangeGuid,
+                  &mKernelPageTablesEvent
+                  );
   ASSERT_EFI_ERROR (Status);
 
   //
