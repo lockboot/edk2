@@ -91,6 +91,17 @@ PciEnumerator (
   }
 
   //
+  // GCE: if the host set goog/early-pci to 1, enable every device now (comment ours).
+  //
+  if (PcdGet32 (PcdGoogEarlyPci) == 1) {
+    Status = EnableAllPciDevices (PciResAlloc);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_ERROR, "Enabling all devices failed %d\n", Status));
+      return Status;
+    }
+  }
+
+  //
   // Process attributes for devices on this host bridge
   //
   Status = PciHostBridgeDeviceAttribute (PciResAlloc);
@@ -610,6 +621,86 @@ PciHostBridgeDeviceAttribute (
     }
   }
 
+  return EFI_SUCCESS;
+}
+
+/**
+  GCE: enable I/O, memory and bus-master decoding on a device and every device
+  below it (names and comments ours). Only called when the host sets
+  goog/early-pci to 1; root bridges themselves are skipped.
+  Children are visited depth first.
+
+  @param PciIoDevice  The device to start from.
+
+  @retval EFI_SUCCESS  All devices enabled.
+  @retval other        Enabling a device failed.
+
+**/
+EFI_STATUS
+EnablePciDevice (
+  IN PCI_IO_DEVICE  *PciIoDevice
+  )
+{
+  EFI_STATUS     Status;
+  LIST_ENTRY     *CurrentLink;
+  PCI_IO_DEVICE  *Temp;
+
+  if (PciIoDevice->Parent != NULL) {
+    Status = PCI_ENABLE_COMMAND_REGISTER (
+               PciIoDevice,
+               EFI_PCI_COMMAND_IO_SPACE | EFI_PCI_COMMAND_MEMORY_SPACE | EFI_PCI_COMMAND_BUS_MASTER
+               );
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+  }
+
+  CurrentLink = PciIoDevice->ChildList.ForwardLink;
+  while (CurrentLink != NULL && CurrentLink != &PciIoDevice->ChildList) {
+    Temp   = PCI_IO_DEVICE_FROM_LINK (CurrentLink);
+    Status = EnablePciDevice (Temp);
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+    CurrentLink = CurrentLink->ForwardLink;
+  }
+
+  return EFI_SUCCESS;
+}
+
+/**
+  GCE: enable every device behind every root bridge (names and comments ours).
+
+  @param PciResAlloc  Protocol instance of EFI_PCI_HOST_BRIDGE_RESOURCE_ALLOCATION_PROTOCOL.
+
+  @retval EFI_SUCCESS    All devices enabled; otherwise the first error.
+
+**/
+EFI_STATUS
+EnableAllPciDevices (
+  IN EFI_PCI_HOST_BRIDGE_RESOURCE_ALLOCATION_PROTOCOL  *PciResAlloc
+  )
+{
+  EFI_HANDLE     RootBridgeHandle;
+  PCI_IO_DEVICE  *RootBridgeDev;
+  EFI_STATUS     Status;
+
+  DEBUG ((DEBUG_INFO, "Enabling all PCI devices\n"));
+  RootBridgeHandle = NULL;
+
+  while (PciResAlloc->GetNextRootBridge (PciResAlloc, &RootBridgeHandle) == EFI_SUCCESS) {
+    RootBridgeDev = GetRootBridgeByHandle (RootBridgeHandle);
+    if (RootBridgeDev == NULL) {
+      return EFI_NOT_FOUND;
+    }
+
+    Status = EnablePciDevice (RootBridgeDev);
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+  }
+
+  DEBUG ((DEBUG_INFO, "All PCI device enabled!\n"));
   return EFI_SUCCESS;
 }
 
