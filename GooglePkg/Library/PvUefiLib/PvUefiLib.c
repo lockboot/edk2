@@ -984,9 +984,9 @@ PvUefiGetNextVariableName (
   EFI_STATUS  Status;
   UINTN       Need;
 
-  if ((VendorGuid == NULL) || (VariableName == NULL) || (VariableNameSize == NULL)) {
-    return EFI_INVALID_PARAMETER;
-  }
+  // (placeholder, ours) -- the image's PvUefiGetNextVariableName does not validate its
+  // parameters; the NULL check is absent here. Holds the source __LINE__ anchor count.
+  //
 
   if (!PvUefiGoneVirtual ()) {
     PERF_FUNCTION_BEGIN ();
