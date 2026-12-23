@@ -33,14 +33,29 @@ struct _PVUEFI_VARIABLE_LOCK_PROTOCOL {
 };
 
 //
-// GCE PvUefi runtime protocol {81D1675C-...}: a revision plus one method.
+// Lock-entry record passed to the runtime protocol's register method (names and
+// layout ours, derived from the image's field accesses).
+//
+typedef struct {
+  UINT16      Reserved0;
+  UINT16      Reserved2;
+  UINT16      Reserved4;
+  UINT16      NameOffset;
+  EFI_GUID    VendorGuid;
+  UINT8       Reserved18[0x10];
+  UINT8       Kind;
+} PVUEFI_RUNTIME_LOCK_ENTRY;
+
+//
+// GCE PvUefi runtime protocol {81D1675C-...}: a revision and five methods (names ours).
 //
 typedef struct {
   UINT64    Revision;
-  EFI_STATUS
-  (EFIAPI *Commit)(
-    VOID
-    );
+  EFI_STATUS (EFIAPI *Commit)(VOID);
+  EFI_STATUS (EFIAPI *Query)(OUT BOOLEAN *Ready);
+  EFI_STATUS (EFIAPI *RegisterEntry)(IN PVUEFI_RUNTIME_LOCK_ENTRY *Entry);
+  EFI_STATUS (EFIAPI *Export)(OUT VOID *Buffer, IN OUT UINT32 *Size);
+  EFI_STATUS (EFIAPI *Begin)(VOID);
 } PVUEFI_RUNTIME_PROTOCOL;
 
 extern EFI_GUID  gPvUefiVariableLockProtocolGuid;
@@ -53,11 +68,11 @@ extern EFI_GUID  gPvUefiRuntimeProtocolGuid;
 STATIC EFI_HANDLE  mHandle = NULL;
 STATIC VOID        *mRegisteredGetVariable = NULL;
 STATIC VOID        *mStatePtr = NULL;
-STATIC UINT32      mStateB8;
+STATIC BOOLEAN     mStateB8;
 STATIC UINT32      mStateBc;
 STATIC UINT32      mStateC0;
 STATIC UINT32      mStateC4;
-STATIC UINT32      mStateC8;
+STATIC BOOLEAN     mStateC8;
 STATIC BOOLEAN     mGoneVirtual;
 STATIC EFI_EVENT   mSvamEvent;
 STATIC EFI_EVENT   mReadyToBootEvent;
@@ -77,6 +92,36 @@ PvUefiVariableLockRegister (
 }
 
 STATIC
+BOOLEAN
+__attribute__ ((noinline))
+PvUefiRuntimeRegistered (
+  VOID
+  )
+{
+  return (BOOLEAN)(mRegisteredGetVariable != NULL);
+}
+
+STATIC
+BOOLEAN
+__attribute__ ((noinline))
+PvUefiRuntimeLocked (
+  VOID
+  )
+{
+  return (BOOLEAN)((mRegisteredGetVariable != NULL) && mStateB8);
+}
+
+STATIC
+BOOLEAN
+__attribute__ ((noinline))
+PvUefiRuntimeReady (
+  VOID
+  )
+{
+  return (BOOLEAN)((mRegisteredGetVariable != NULL) && !mStateC8);
+}
+
+STATIC
 EFI_STATUS
 EFIAPI
 PvUefiRuntimeCommit (
@@ -87,11 +132,101 @@ PvUefiRuntimeCommit (
     return EFI_NOT_READY;
   }
 
-  if (mStateC8 != 0) {
+  if (mStateC8) {
     return EFI_ALREADY_STARTED;
   }
 
-  return EFI_WRITE_PROTECTED;
+  if (mStateB8) {
+    return EFI_WRITE_PROTECTED;
+  }
+
+  mStateC8 = TRUE;
+  return EFI_SUCCESS;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+PvUefiRuntimeQuery (
+  OUT BOOLEAN  *Ready
+  )
+{
+  *Ready = PvUefiRuntimeReady ();
+  return EFI_SUCCESS;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+PvUefiRuntimeRegisterEntry (
+  IN PVUEFI_RUNTIME_LOCK_ENTRY  *Entry
+  )
+{
+  if ((UINT8)(Entry->Kind - 1) > 1) {
+    return EFI_UNSUPPORTED;
+  }
+
+  if (!PvUefiRuntimeRegistered ()) {
+    return EFI_NOT_READY;
+  }
+
+  if (PvUefiRuntimeLocked ()) {
+    return EFI_WRITE_PROTECTED;
+  }
+
+  return PvUefiRegisterLockedVariable (
+           (CHAR16 *)((UINT8 *)Entry + Entry->NameOffset),
+           &Entry->VendorGuid
+           );
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+PvUefiRuntimeExport (
+  OUT    VOID    *Buffer,
+  IN OUT UINT32  *Size
+  )
+{
+  if (mRegisteredGetVariable == NULL) {
+    return EFI_NOT_READY;
+  }
+
+  if (Size == NULL) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  if ((*Size != 0) && (Buffer == NULL)) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  if (*Size >= mStateBc) {
+    CopyMem (Buffer, mStatePtr, mStateBc);
+    *Size = mStateBc;
+    return EFI_SUCCESS;
+  }
+
+  *Size = mStateBc;
+  return EFI_BUFFER_TOO_SMALL;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+PvUefiRuntimeBegin (
+  VOID
+  )
+{
+  if (mRegisteredGetVariable == NULL) {
+    return EFI_NOT_READY;
+  }
+
+  if (mStateB8) {
+    return EFI_WRITE_PROTECTED;
+  }
+
+  mStateB8 = TRUE;
+  return EFI_SUCCESS;
 }
 
 STATIC PVUEFI_VARIABLE_LOCK_PROTOCOL  mVariableLock = {
@@ -100,7 +235,11 @@ STATIC PVUEFI_VARIABLE_LOCK_PROTOCOL  mVariableLock = {
 
 STATIC PVUEFI_RUNTIME_PROTOCOL  mRuntimeProtocol = {
   0x00010000,
-  PvUefiRuntimeCommit
+  PvUefiRuntimeCommit,
+  PvUefiRuntimeQuery,
+  PvUefiRuntimeRegisterEntry,
+  PvUefiRuntimeExport,
+  PvUefiRuntimeBegin
 };
 
 //
