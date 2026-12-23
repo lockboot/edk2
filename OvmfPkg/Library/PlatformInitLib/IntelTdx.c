@@ -21,6 +21,8 @@
 #include <WorkArea.h>
 #include <ConfidentialComputingGuestAttr.h>
 
+#define GCE_RESOURCE_ATTRIBUTE_SEC_ACCEPT  BIT28
+
 /**
  * Build ResourceDescriptorHob for the unaccepted memory region.
  * This memory region may be splitted into 2 parts because of lazy accept.
@@ -34,45 +36,42 @@ BuildResourceDescriptorHobForUnacceptedMemory (
   )
 {
   EFI_PHYSICAL_ADDRESS         PhysicalStart;
-  EFI_PHYSICAL_ADDRESS         PhysicalEnd;
   UINT64                       ResourceLength;
-  EFI_RESOURCE_TYPE            ResourceType;
   EFI_RESOURCE_ATTRIBUTE_TYPE  ResourceAttribute;
-  UINT64                       MaxAcceptedMemoryAddress;
+  UINT64                       AcceptedLength;
 
   ASSERT (Hob->ResourceType == BZ3937_EFI_RESOURCE_MEMORY_UNACCEPTED);
 
-  ResourceType      = BZ3937_EFI_RESOURCE_MEMORY_UNACCEPTED;
   ResourceAttribute = Hob->ResourceAttribute;
   PhysicalStart     = Hob->PhysicalStart;
   ResourceLength    = Hob->ResourceLength;
-  PhysicalEnd       = PhysicalStart + ResourceLength;
 
   //
-  // In the first stage of lazy-accept, all the memory under 4G will be accepted.
-  // The memory above 4G will not be accepted.
+  // The host flags the unaccepted memory it has pre-accepted below 2 TiB with
+  // GCE_RESOURCE_ATTRIBUTE_SEC_ACCEPT (SEC accepts it, up to 2 TiB). Report that
+  // part as accepted system memory with the flag cleared, and the remainder above
+  // 2 TiB, if any, as unaccepted. Regions without the flag stay fully unaccepted.
   //
-  MaxAcceptedMemoryAddress = BASE_4GB;
-
-  if (PhysicalEnd <= MaxAcceptedMemoryAddress) {
-    //
-    // This memory region has been accepted.
-    //
-    ResourceType       = EFI_RESOURCE_SYSTEM_MEMORY;
-    ResourceAttribute |= (EFI_RESOURCE_ATTRIBUTE_PRESENT | EFI_RESOURCE_ATTRIBUTE_INITIALIZED | EFI_RESOURCE_ATTRIBUTE_TESTED);
-  } else if (PhysicalStart >= MaxAcceptedMemoryAddress) {
-    //
-    // This memory region hasn't been accepted.
-    // So keep the ResourceType and ResourceAttribute unchange.
-    //
+  if ((PhysicalStart < BASE_2TB) && ((ResourceAttribute & GCE_RESOURCE_ATTRIBUTE_SEC_ACCEPT) != 0)) {
+    AcceptedLength = MIN (PhysicalStart + ResourceLength, BASE_2TB) - PhysicalStart;
+    BuildResourceDescriptorHob (
+      EFI_RESOURCE_SYSTEM_MEMORY,
+      (ResourceAttribute & ~(EFI_RESOURCE_ATTRIBUTE_TYPE)(GCE_RESOURCE_ATTRIBUTE_SEC_ACCEPT | EFI_RESOURCE_ATTRIBUTE_PRESENT | EFI_RESOURCE_ATTRIBUTE_INITIALIZED | EFI_RESOURCE_ATTRIBUTE_TESTED)) | (EFI_RESOURCE_ATTRIBUTE_PRESENT | EFI_RESOURCE_ATTRIBUTE_INITIALIZED | EFI_RESOURCE_ATTRIBUTE_TESTED),
+      PhysicalStart,
+      AcceptedLength
+      );
+    PhysicalStart  += AcceptedLength;
+    ResourceLength -= AcceptedLength;
   }
 
-  BuildResourceDescriptorHob (
-    ResourceType,
-    ResourceAttribute,
-    PhysicalStart,
-    ResourceLength
-    );
+  if (ResourceLength != 0) {
+    BuildResourceDescriptorHob (
+      BZ3937_EFI_RESOURCE_MEMORY_UNACCEPTED,
+      ResourceAttribute,
+      PhysicalStart,
+      ResourceLength
+      );
+  }
 }
 
 /**
