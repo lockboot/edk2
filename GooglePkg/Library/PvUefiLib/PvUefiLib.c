@@ -14,8 +14,8 @@
 #include <Library/MemEncryptTdxLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/PcdLib.h>
+#include <Library/PerformanceLib.h>
 #include <Library/PrintLib.h>
-
 // PvUefi register block: I/O ports at 0xAD80 + 4*Reg (recon.md).
 #define PVUEFI_IO_BASE     0xAD80
 #define PVUEFI_MAGIC_PORT  0xAD90
@@ -588,46 +588,63 @@ PvUefiGetVariable (
   UINTN       OutSize;
   BOOLEAN     TooSmall;
 
-  Status = EFI_INVALID_PARAMETER;
-  if ((VendorGuid != NULL) && (VariableName != NULL) && (DataSize != NULL)) {
-    Size = *DataSize;
-    DEBUG ((DEBUG_VARIABLE, "PvUefi: GetVariable(%s, %g, %d)\n", VariableName, VendorGuid, *DataSize));
+  if (VendorGuid == NULL) {
+    return EFI_INVALID_PARAMETER;
+  }
 
-    PvUefiInitRequest (PvUefiCallGetVariable);
+  if (VariableName == NULL) {
+    return EFI_INVALID_PARAMETER;
+  }
 
-    MaxSize = PvUefiMaxDataSize ();
-    if (*DataSize > MaxSize) {
-      DEBUG ((DEBUG_VARIABLE, "PvUefi: Changing data size to maximun size: %d\n", MaxSize));
-      Size = MaxSize;
+  if (DataSize == NULL) {
+    return EFI_INVALID_PARAMETER;
+  }
+
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
+
+  Size = *DataSize;
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: GetVariable(%s, %g, %d)\n", VariableName, VendorGuid, *DataSize));
+
+  PvUefiInitRequest (PvUefiCallGetVariable);
+
+  MaxSize = PvUefiMaxDataSize ();
+  if (*DataSize > MaxSize) {
+    DEBUG ((DEBUG_VARIABLE, "PvUefi: Changing data size to maximun size: %d\n", MaxSize));
+    Size = MaxSize;
+  }
+
+  StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
+  mRequest.u.GetVariable.VendorGuid = *VendorGuid;
+  if (Data != NULL) {
+    mRequest.u.GetVariable.DataSize = Size;
+  }
+
+  PvUefiCall ();
+
+  Status = (EFI_STATUS)mRequest.Header.RequestSize;
+  if (!EFI_ERROR (Status)) {
+    OutSize   = mRequest.u.GetVariable.DataSize;
+    Status    = EFI_BUFFER_TOO_SMALL;
+    TooSmall  = (BOOLEAN)(*DataSize < OutSize);
+    *DataSize = OutSize;
+    if (!TooSmall) {
+      Status = EFI_INVALID_PARAMETER;
     }
 
-    StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
-    mRequest.u.GetVariable.VendorGuid = *VendorGuid;
-    if (Data != NULL) {
-      mRequest.u.GetVariable.DataSize = Size;
-    }
-
-    PvUefiCall ();
-
-    Status = (EFI_STATUS)mRequest.Header.RequestSize;
-    if (!EFI_ERROR (Status)) {
-      OutSize   = mRequest.u.GetVariable.DataSize;
-      Status    = EFI_BUFFER_TOO_SMALL;
-      TooSmall  = (BOOLEAN)(*DataSize < OutSize);
-      *DataSize = OutSize;
-      if (!TooSmall) {
-        Status = EFI_INVALID_PARAMETER;
+    if (!(TooSmall || (Data == NULL))) {
+      CopyMem (Data, mRequest.u.GetVariable.Data, OutSize);
+      if (Attributes != NULL) {
+        *Attributes = mRequest.u.GetVariable.Attributes;
       }
 
-      if (!(TooSmall || (Data == NULL))) {
-        CopyMem (Data, mRequest.u.GetVariable.Data, OutSize);
-        if (Attributes != NULL) {
-          *Attributes = mRequest.u.GetVariable.Attributes;
-        }
-
-        return (EFI_STATUS)mRequest.Header.RequestSize;
-      }
+      Status = (EFI_STATUS)mRequest.Header.RequestSize;
     }
+  }
+
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
   }
 
   return Status;

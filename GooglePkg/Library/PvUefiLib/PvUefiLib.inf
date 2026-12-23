@@ -39,6 +39,7 @@
   IoLib
   MemoryAllocationLib
   PcdLib
+  PerformanceLib
   PrintLib
 
 [Pcd]
