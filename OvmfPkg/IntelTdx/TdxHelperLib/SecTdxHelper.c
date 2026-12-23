@@ -387,8 +387,10 @@ AcceptMemoryForAPsStack (
   return Status;
 }
 
+#define GCE_RESOURCE_ATTRIBUTE_SEC_ACCEPT  BIT28
 /**
-  BSP and APs work togeter to accept memory which is under the address of 4G.
+  BSP and APs work togeter to accept memory which is under the address of 2T.
+  GCE: only unaccepted ranges the host flags with GCE_RESOURCE_ATTRIBUTE_SEC_ACCEPT.
 
   @param[in] VmmHobList           The Hoblist pass the firmware
   @param[in] CpusNum              Number of vCPUs
@@ -415,19 +417,19 @@ AcceptMemory (
   EFI_PHYSICAL_ADDRESS  AcceptMemoryEndAddress;
 
   Status                 = EFI_SUCCESS;
-  AcceptMemoryEndAddress = BASE_4GB;
+  AcceptMemoryEndAddress = BASE_2TB;
 
   ASSERT (VmmHobList != NULL);
   Hob.Raw = (UINT8 *)VmmHobList;
 
-  DEBUG ((DEBUG_INFO, "AcceptMemory under address of 4G\n"));
+  DEBUG ((DEBUG_INFO, "AcceptMemory under address of %lx\n", AcceptMemoryEndAddress));
 
   //
   // Parse the HOB list until end of list or matching type is found.
   //
   while (!END_OF_HOB_LIST (Hob)) {
     if (Hob.Header->HobType == EFI_HOB_TYPE_RESOURCE_DESCRIPTOR) {
-      if (Hob.ResourceDescriptor->ResourceType == BZ3937_EFI_RESOURCE_MEMORY_UNACCEPTED) {
+      if ((Hob.ResourceDescriptor->ResourceType == BZ3937_EFI_RESOURCE_MEMORY_UNACCEPTED) && ((Hob.ResourceDescriptor->ResourceAttribute & GCE_RESOURCE_ATTRIBUTE_SEC_ACCEPT) != 0)) {
         PhysicalStart = Hob.ResourceDescriptor->PhysicalStart;
         PhysicalEnd   = PhysicalStart + Hob.ResourceDescriptor->ResourceLength;
 
@@ -563,7 +565,8 @@ ValidateHobList (
     EFI_RESOURCE_MEMORY_MAPPED_IO_PORT,
     EFI_RESOURCE_MEMORY_RESERVED,
     EFI_RESOURCE_IO_RESERVED,
-    BZ3937_EFI_RESOURCE_MEMORY_UNACCEPTED
+    BZ3937_EFI_RESOURCE_MEMORY_UNACCEPTED,
+    GCE_RESOURCE_ATTRIBUTE_SEC_ACCEPT
   };
 
   if (VmmHobList == NULL) {
@@ -643,7 +646,8 @@ ValidateHobList (
                                                             EFI_RESOURCE_ATTRIBUTE_PERSISTABLE |
                                                             EFI_RESOURCE_ATTRIBUTE_READ_ONLY_PROTECTED |
                                                             EFI_RESOURCE_ATTRIBUTE_READ_ONLY_PROTECTABLE |
-                                                            EFI_RESOURCE_ATTRIBUTE_MORE_RELIABLE))) != 0)
+                                                            EFI_RESOURCE_ATTRIBUTE_MORE_RELIABLE |
+                                                            GCE_RESOURCE_ATTRIBUTE_SEC_ACCEPT))) != 0)
         {
           DEBUG ((DEBUG_ERROR, "HOB: Unknow ResourceDescriptor ResourceAttribute type. Type: 0x%08x\n", Hob.ResourceDescriptor->ResourceAttribute));
           return FALSE;
