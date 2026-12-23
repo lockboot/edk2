@@ -386,7 +386,7 @@ TdxDxeRequestTdQuote (
   // write back the quote.
   //
   Status = MemEncryptTdxSetPageSharedBit (0, (PHYSICAL_ADDRESS)(UINTN)TdQuote, TD_QUOTE_PAGES);
-  if (EFI_ERROR (Status)) {
+  if (Status != EFI_SUCCESS) {
     DEBUG ((DEBUG_WARN, "Failed to set shared bit for TdReport. Failure code: %lx\n", Status));
     goto Failed;
   }
@@ -444,7 +444,7 @@ Cleanup:
     // Reclaim the quote buffer to private before freeing it.
     //
     Status = MemEncryptTdxClearPageSharedBit (0, (PHYSICAL_ADDRESS)(UINTN)TdQuote, TD_QUOTE_PAGES);
-    if (EFI_ERROR (Status)) {
+    if (Status != EFI_SUCCESS) {
       DEBUG ((DEBUG_WARN, "Failed to clear shared bit for TdQuoteBuffer. Failure code: %lx\n", Status));
     }
 
