@@ -116,16 +116,16 @@ StrCaseCmp (
 **/
 EFI_STATUS
 ReadDirectory (
-  IN     EFI_FILE_PROTOCOL  *Dir,
-  OUT    UINTN              *ReadSize,
+  IN OUT UINTN              *BufferSize,
   IN OUT EFI_FILE_INFO      **Buffer,
-  IN OUT UINTN              *BufferSize
+  OUT    UINTN              *ReadSize,
+  IN     EFI_FILE_PROTOCOL  *Dir
   )
 {
   EFI_STATUS  Status;
   UINTN       Size;
 
-  if ((Dir == NULL) || (ReadSize == NULL) || (Buffer == NULL) || (BufferSize == NULL)) {
+  if ((BufferSize == NULL) || (Buffer == NULL) || (ReadSize == NULL) || (Dir == NULL)) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -409,7 +409,7 @@ FindBootCsvWithinDirectory (
   Remaining = FALLBACK_MAX_DIR_ENTRIES;
   for ( ; ;) {
     ReadSize = 0;
-    Status   = ReadDirectory (Dir, &ReadSize, Buffer, BufferSize);
+    Status   = ReadDirectory (BufferSize, Buffer, &ReadSize, Dir);
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_WARN, "%a Unable to read directory %r\n", __func__, Status));
       return Status;
@@ -504,7 +504,7 @@ FindBootCsvDirectory (
 
   for ( ; ;) {
     ReadSize = 0;
-    Status   = ReadDirectory (EfiDir, &ReadSize, Buffer, BufferSize);
+    Status   = ReadDirectory (BufferSize, Buffer, &ReadSize, EfiDir);
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_WARN, "%a: Unable to read directory %r\n", __func__, Status));
       return Status;
