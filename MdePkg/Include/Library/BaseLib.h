@@ -4919,6 +4919,32 @@ TdVmCall (
   );
 
 /**
+  Reconstructed (GCE): the TDG.VP.VMCALL stream transport used by the PvUefi
+  port-IO streamers. Loads the arguments into the GHCI registers, exposes them
+  with the 0xFFFFFFCC register mask, zeroes and scrubs the other GPRs, and
+  returns R11 through Results when a pointer is supplied. The name is ours.
+
+  @param[in]     Selector    Loaded into R11
+  @param[in]     ByteCount   Loaded into R12
+  @param[in]     Direction   Loaded into R13
+  @param[in]     Port        Loaded into R14
+  @param[in]     Arg5        Loaded into R15
+  @param[in,out] Results     R11 is stored here on a successful call, if non-NULL
+
+  @return R10 on a successful call
+**/
+UINT64
+EFIAPI
+TdVmCallStreamGce (
+  IN UINT64    Selector,
+  IN UINT64    ByteCount,
+  IN UINT64    Direction,
+  IN UINT64    Port,
+  IN UINT64    Arg5,
+  IN OUT VOID  *Results
+  );
+
+/**
   Probe if TD is enabled.
 
   @return TRUE    TD is enabled.
