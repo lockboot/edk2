@@ -691,6 +691,10 @@ CcExitHandleVe (
   EFI_SYSTEM_CONTEXT_X64  *Regs;
 
   Regs   = SystemContext.SystemContextX64;
+  //
+  // (placeholder, ours) 4 code-free lines align this function's ASSERT
+  // __LINE__ (699 and 782) with the image.
+  //
   Status = TdCall (TDCALL_TDGETVEINFO, 0, 0, 0, &ReturnData);
   ASSERT (Status == 0);
   if (Status != 0) {
