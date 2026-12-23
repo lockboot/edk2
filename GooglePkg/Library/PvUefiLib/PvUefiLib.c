@@ -167,10 +167,6 @@ PvUefiRead (
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
   return IoRead32 (((UINTN)Reg << 2) + PVUEFI_IO_BASE);
 }
-
-//
-// --- Presence + feature negotiation (reg 3 features, port 0xAD90 magic) ---
-//
 UINT32
 PvUefiReadMagic (
   VOID
@@ -178,7 +174,6 @@ PvUefiReadMagic (
 {
   return IoRead32 (PVUEFI_MAGIC_PORT);
 }
-
 VOID
 PvUefiWriteMagic (
   UINT32  Value
@@ -186,7 +181,6 @@ PvUefiWriteMagic (
 {
   IoWrite32 (PVUEFI_MAGIC_PORT, Value);
 }
-
 BOOLEAN
 PvUefiIsPresent (
   VOID
@@ -194,7 +188,6 @@ PvUefiIsPresent (
 {
   return (BOOLEAN)(PvUefiReadMagic () == PVUEFI_MAGIC);
 }
-
 UINT32
 PvUefiReadFeatures (
   VOID
@@ -202,7 +195,6 @@ PvUefiReadFeatures (
 {
   return PvUefiRead (3) & 0xFFFF0000;
 }
-
 VOID
 PvUefiWriteFeatures (
   VOID
@@ -210,23 +202,18 @@ PvUefiWriteFeatures (
 {
   PvUefiWrite (3, mFeatures);
 }
-
 VOID
 PvUefiNegotiateFeatures (
   VOID
   )
 {
   UINT32  Caps;
-
   Caps = PvUefiReadFeatures () & 0x3F0000;
   if (Caps != mFeatures) {
     mFeatures = Caps;
     PvUefiWriteFeatures ();
   }
 }
-
-// Feature bit 21 (reg 3). Only consumer in the image is MpInitLib's CanUseSevSnpCreateAP
-// (CpuMpPei/CpuDxe): lets an SEV-SNP guest AP-Create from the GhcbApicIds HOB. Name is ours.
 BOOLEAN
 EFIAPI
 PvUefiSnpKnownApicIdsSupported (
@@ -236,7 +223,6 @@ PvUefiSnpKnownApicIdsSupported (
   PvUefiNegotiateFeatures ();
   return (BOOLEAN)((mFeatures & BIT21) != 0);
 }
-
 UINT32
 PvUefiMaxDataSize (
   VOID
@@ -257,10 +243,6 @@ PvUefiMaxDataSize (
 
   return 0x1447c;
 }
-
-//
-// --- Confidentiality (selects request placement) ---
-//
 BOOLEAN
 EFIAPI
 PvUefiTdxEnabled (
@@ -275,9 +257,6 @@ PvUefiTdxEnabled (
   return mPvUefiTdxEnabled;
 }
 
-// TRUE after SetVirtualAddressMap. In the image this is UefiRuntimeLib's EfiGoneVirtual(), which only
-// the DXE-runtime instance can link; kept internal here (see mPvUefiGoneVirtual). No noinline: clang
-// matches the image per consumer -- inlined in PvUefiPei, kept out-of-line in the runtime instance.
 BOOLEAN
 PvUefiGoneVirtual (
   VOID
@@ -285,7 +264,6 @@ PvUefiGoneVirtual (
 {
   return mPvUefiGoneVirtual;
 }
-
 BOOLEAN
 EFIAPI
 PvUefiIsConfidential (
@@ -294,15 +272,11 @@ PvUefiIsConfidential (
 {
   return (BOOLEAN)(MemEncryptSevIsEnabled () || PvUefiTdxEnabled ());
 }
-
-// noinline: the image keeps this a separate call (sub_89cf0c); without it clang inlines the body
-// and CSEs PvUefiIsConfidential with the gate, collapsing PvUefiCall's control flow.
 STATIC
 BOOLEAN
 PvUefiRequestInPlace (
   VOID
   ) __attribute__ ((noinline));
-
 STATIC
 BOOLEAN
 PvUefiRequestInPlace (
@@ -312,14 +286,6 @@ PvUefiRequestInPlace (
   return (BOOLEAN)(!PvUefiIsConfidential () || PvUefiGoneVirtual ());
 }
 
-// --- PortIO transport (confidential runtime channel; see PvUefiCall's gate) ---
-// TDG.VP.VMCALL GHCI doorbell: one <=0x100-byte chunk per TDCALL through xmm0..15 (RCX mask
-// 0xFFFFFFCC exposes the xmm file), r11 = selector 0x1E, r12 = byte count, r13 = direction
-// (1 = guest->host, 0 = host->guest), r14 = port 0xAD90. G33: faithful GHCI reconstruction, asm
-// framing not yet byte-identical; PvUefiPortIOCall's control flow is byte-exact.
-
-// Stream Count dwords of the request buffer OUT: full 0x40-dword (0x100-byte) chunks load xmm0..15
-// straight from the buffer; a trailing partial chunk is staged through a 0x100-byte stack buffer.
 VOID
 PvUefiStreamOut (
   IN  CONST UINT32  *Buffer,
@@ -363,9 +329,6 @@ PvUefiStreamOut (
       );
   }
 }
-
-// Stream Count dwords of the response IN, mirroring PvUefiStreamOut: TDCALL fills xmm0..15,
-// stored to the buffer (full chunk) or via the stack buffer (trailing partial chunk).
 VOID
 PvUefiStreamIn (
   OUT UINT32  *Buffer,
@@ -413,14 +376,6 @@ PvUefiStreamIn (
   }
 }
 
-//
-// The confidential runtime transport. Hand-shake the 0xAD90 channel (status word == 1),
-// announce the payload (presence magic, a 1, and the feature-negotiated dword count), then
-// stream the request out and the response back. On SEV the payload crosses the port in the
-// clear; on TDX it is streamed through the XMM register file via TDCALL (PvUefiStreamOut/In)
-// so nothing of it is left in guest RAM. The host re-arms the channel between the two
-// halves; the guest spins on the presence magic and re-checks the status/echoed size.
-//
 VOID
 PvUefiPortIOCall (
   VOID
