@@ -44,6 +44,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Library/PerformanceLib.h>
 #include <Library/ReportStatusCodeLib.h>
 #include <Library/Tcg2PhysicalPresenceLib.h>
+#include <Library/PvUefiLib.h>   // GCE: firmware-info for the ShouldProcessHashExtendEvent gate
 
 #define PERF_ID_TCG2_DXE  0x3120
 
@@ -1197,6 +1198,57 @@ TcgDxeLogHashEvent (
 }
 
 /**
+  GCE measured-boot policy gate (name ours; reconstructed from the image). Decide whether a
+  hash/log/extend request for (PcrIndex, EventType) should actually be measured on a confidential
+  VM. Whether the host-supplied firmware version is present (PvUefi FirmwareVersion variable)
+  selects one of two allow/deny policies, so the host and guest do not double-measure and so that
+  with no host version only a minimal set is recorded.
+
+  @param[in]  PcrIndex   The PCR the event targets.
+  @param[in]  EventType  The TCG event type.
+
+  @retval TRUE   Process (hash, extend, log) the event.
+  @retval FALSE  Skip it.
+**/
+STATIC
+BOOLEAN
+ShouldProcessHashExtendEvent (
+  IN UINT32  PcrIndex,
+  IN UINT32  EventType
+  )
+{
+  DEBUG ((
+    DEBUG_INFO,
+    "ShouldProcessHashExtendEvent called with PcrIndex %x, EventType %x\n",
+    PcrIndex,
+    EventType
+    ));
+
+  //
+  // VersionPresent is the BOOLEAN PvUefiLib keeps at offset 0x80 of its firmware-info object,
+  // right after the 0x80-byte Info string PvUefiGetFirmwareInfo() returns (see PVUEFI_FIRMWARE_INFO
+  // in PvUefiLib.c, laid out so this lands at +0x80). Read it off the returned pointer, as the image does.
+  //
+  if (*((UINT8 *)PvUefiGetFirmwareInfo () + 0x80) != 0) {
+    //
+    // Host firmware version known: measure everything except the PCR0 events the host already owns
+    // -- PCR0 EV_EFI_PLATFORM_FIRMWARE_BLOB and PCR0 EV_POST_CODE.
+    //
+    return (BOOLEAN)((PcrIndex != 0) ||
+                     ((EventType != EV_EFI_PLATFORM_FIRMWARE_BLOB) && (EventType != EV_POST_CODE)));
+  }
+
+  //
+  // No host firmware version: measure only a minimal allowlist -- any EV_EFI_GPT_EVENT, any PCR above
+  // 6, EV_S_CRTM_VERSION on PCR0, or EV_EFI_BOOT_SERVICES_APPLICATION on PCR4.
+  //
+  return (BOOLEAN)((EventType == EV_EFI_GPT_EVENT) ||
+                   (PcrIndex > 6) ||
+                   ((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0)) ||
+                   ((EventType == EV_EFI_BOOT_SERVICES_APPLICATION) && (PcrIndex == 4)));
+}
+
+/**
   Do a hash operation on a data buffer, extend a specific TPM PCR with the hash result,
   and add an entry to the Event Log.
 
@@ -1240,6 +1292,20 @@ TcgDxeHashLogExtendEvent (
     }
 
     return Status;
+  }
+
+  //
+  // GCE: consult the host-call policy gate before measuring. When it declines this
+  // (PcrIndex, EventType), skip the measurement and report success.
+  //
+  if (!ShouldProcessHashExtendEvent (NewEventHdr->PCRIndex, NewEventHdr->EventType)) {
+    DEBUG ((
+      DEBUG_INFO,
+      "TcgDxeHashLogExtendEvent is disabled for PcrIndex %x, Event %x\n",
+      NewEventHdr->PCRIndex,
+      NewEventHdr->EventType
+      ));
+    return EFI_SUCCESS;
   }
 
   Status = HashAndExtend (
@@ -1328,6 +1394,20 @@ Tcg2HashLogExtendEvent (
   NewEventHdr.EventType = Event->Header.EventType;
   NewEventHdr.EventSize = Event->Size - sizeof (UINT32) - Event->Header.HeaderSize;
   if ((Flags & PE_COFF_IMAGE) != 0) {
+    //
+    // GCE: the same host-call policy gate as TcgDxeHashLogExtendEvent, here for the PE/COFF
+    // (image-measurement) path which measures directly rather than via TcgDxeHashLogExtendEvent.
+    //
+    if (!ShouldProcessHashExtendEvent (NewEventHdr.PCRIndex, NewEventHdr.EventType)) {
+      DEBUG ((
+        DEBUG_INFO,
+        "TreeHashLogExtendEvent is disabled for PcrIndex %x, Event %x\n",
+        NewEventHdr.PCRIndex,
+        NewEventHdr.EventType
+        ));
+      return EFI_SUCCESS;
+    }
+
     Status = MeasurePeImageAndExtend (
                NewEventHdr.PCRIndex,
                DataToHash,
