@@ -920,12 +920,12 @@ PvUefiAuthenticodeVerify (
 EFI_STATUS
 EFIAPI
 PvUefiPkcs7GetSigners (
-  IN  CONST UINT8  *P7Data,
-  IN  UINTN        P7Length,
-  OUT UINT8        **CertStack,
-  OUT UINTN        *StackLength,
-  OUT UINT8        **TrustedCert,
-  OUT UINTN        *CertLength
+  IN     CONST UINT8  *P7Data,
+  IN     UINTN        P7Length,
+  OUT    UINT8        *CertStack,
+  IN OUT UINTN        *StackLength,
+  OUT    UINT8        *TrustedCert,
+  IN OUT UINTN        *CertLength
   )
 {
   VOID   *P7Shared;

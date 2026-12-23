@@ -864,6 +864,15 @@
 
   MdeModulePkg/Universal/SecurityStubDxe/SecurityStubDxe.inf {
     <LibraryClasses>
+      #
+      # GCE B13: SecurityStubDxe carries DxeImageVerificationLib (Secure Boot image checks) over a
+      # BaseCryptLib whose public-key functions (Authenticode/PKCS7/X509) delegate to the host via
+      # PvUefiLib. Added directly (not via SECURE_BOOT_ENABLE, which would also pull
+      # PlatformInitEmuVariableNvStore into PlatformPei -- absent from the target). The override is
+      # local to this module; the global BaseCryptLib (SecMain/Tcg2*/TdTcg2Dxe) is unchanged.
+      #
+      NULL|SecurityPkg/Library/DxeImageVerificationLib/DxeImageVerificationLib.inf
+      BaseCryptLib|CryptoPkg/Library/BaseCryptLibPvUefi/BaseCryptLib.inf
 !if $(SECURE_BOOT_ENABLE) == TRUE
       NULL|SecurityPkg/Library/DxeImageVerificationLib/DxeImageVerificationLib.inf
 !endif

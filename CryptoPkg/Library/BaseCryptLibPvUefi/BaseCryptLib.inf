@@ -1,0 +1,65 @@
+## @file
+#  BaseCryptLib for GCE's SecurityStubDxe: identical to BaseCryptLibBoringSsl (SHA on BoringSSL,
+#  everything else Null) EXCEPT the public-key functions used by DxeImageVerificationLib
+#  (AuthenticodeVerify, Pkcs7GetSigners/FreeSigners, X509GetTBSCert), which delegate to the
+#  hypervisor via PvUefiLib instead of running in-guest.
+#
+#  Reconstructed from the published GCE TDX firmware (SecurityStubDxe HLIL; PATCHES.md B13). Mapped
+#  only for SecurityStubDxe via a DSC component override; the global BaseCryptLib is unchanged.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = BaseCryptLibPvUefi
+  MODULE_UNI_FILE                = ../BaseCryptLibNull/BaseCryptLibNull.uni
+  FILE_GUID                      = 9E8D5C2A-6F41-4B3D-A7E8-1C2B3D4E5F60
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = BaseCryptLib|DXE_DRIVER DXE_RUNTIME_DRIVER UEFI_DRIVER UEFI_APPLICATION
+
+[Sources]
+  ../BaseCryptLibBoringSsl/InternalCryptLib.h
+  ../BaseCryptLib/Hash/CryptSha1.c
+  ../BaseCryptLib/Hash/CryptSha256.c
+  ../BaseCryptLib/Hash/CryptSha512.c
+  ../BaseCryptLibNull/Hash/CryptMd5Null.c
+  ../BaseCryptLibNull/Hash/CryptSm3Null.c
+  ../BaseCryptLibNull/Hash/CryptParallelHashNull.c
+  ../BaseCryptLibNull/Hmac/CryptHmacNull.c
+  ../BaseCryptLibNull/Kdf/CryptHkdfNull.c
+  ../BaseCryptLibNull/Cipher/CryptAesNull.c
+  ../BaseCryptLibNull/Cipher/CryptAeadAesGcmNull.c
+  ../BaseCryptLibNull/Pk/CryptRsaBasicNull.c
+  ../BaseCryptLibNull/Pk/CryptRsaExtNull.c
+  ../BaseCryptLibNull/Pk/CryptPkcs1OaepNull.c
+  ../BaseCryptLibNull/Pk/CryptPkcs5Pbkdf2Null.c
+  ../BaseCryptLibNull/Pk/CryptPkcs7SignNull.c
+  Pk/CryptPkcs7VerifyPvUefi.c
+  ../BaseCryptLibNull/Pk/CryptPkcs7VerifyEkuNull.c
+  ../BaseCryptLibNull/Pk/CryptDhNull.c
+  Pk/CryptX509PvUefi.c
+  Pk/CryptAuthenticodePvUefi.c
+  ../BaseCryptLibNull/Pk/CryptTsNull.c
+  ../BaseCryptLibNull/Pk/CryptEcNull.c
+  ../BaseCryptLibNull/Pem/CryptPemNull.c
+  ../BaseCryptLibNull/Rand/CryptRandNull.c
+  ../BaseCryptLibNull/Pk/CryptRsaPssNull.c
+  ../BaseCryptLibNull/Pk/CryptRsaPssSignNull.c
+  ../BaseCryptLibNull/Bn/CryptBnNull.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  CryptoPkg/CryptoPkg.dec
+  GooglePkg/GooglePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib
+  DebugLib
+  BoringSslLib
+  UefiRuntimeServicesTableLib
+  PvUefiLib
+
+[BuildOptions]
+  GCC:*_*_*_CC_FLAGS = -I$(WORKSPACE)/CryptoPkg/Library/BoringSslLib/boringssl/include -I$(WORKSPACE)/CryptoPkg/Library/BoringSslLib/Include -DOPENSSL_SYS_UEFI -DBORINGSSL_NO_CXX -DOPENSSL_NO_ASM -DOPENSSL_NO_FILESYSTEM -DOPENSSL_NO_POSIX_IO -DOPENSSL_NO_SOCK -DOPENSSL_NO_THREADS_CORRUPT_MEMORY_AND_LEAK_SECRETS_IF_THREADED -DOPENSSL_SMALL
