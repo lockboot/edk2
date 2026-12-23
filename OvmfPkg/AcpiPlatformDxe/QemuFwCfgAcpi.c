@@ -130,6 +130,16 @@ typedef struct {
   UINT8                          BusIndex;
   UINT8                          Padding[11];
 } GCE_LOADER_ADD_PCI_ROOT_STAGE2;
+
+//
+// QEMU_LOADER_CMD_GCE_COMPARE_ONLY: requests "compare only" mode for the rest of
+// this loader run. Bit GCE_COMPARE_ONLY_ENABLE of Flags turns it on.
+//
+#define GCE_COMPARE_ONLY_ENABLE  BIT1
+typedef struct {
+  UINT32    Reserved;
+  UINT8     Flags;
+} GCE_LOADER_COMPARE_ONLY;
 #pragma pack ()
 
 //
@@ -1875,9 +1885,11 @@ InstallQemuFwCfgTables (
   EFI_HANDLE                QemuAcpiHandle;
   GCE_PCI_BUS_INFO          *PciBusInfo;
   UINTN                     PciBusCount;
+  BOOLEAN                   CompareOnly;
 
   PciBusInfo  = NULL;
   PciBusCount = 0;
+  CompareOnly = FALSE;
 
   Status = QemuFwCfgFindFile ("etc/table-loader", &FwCfgItem, &FwCfgSize);
   if (EFI_ERROR (Status)) {
@@ -2023,6 +2035,17 @@ InstallQemuFwCfgTables (
                    );
         break;
 
+      case QEMU_LOADER_CMD_GCE_COMPARE_ONLY:
+        if ((((CONST GCE_LOADER_COMPARE_ONLY *)&LoaderEntry->Command)->Flags &
+             GCE_COMPARE_ONLY_ENABLE) != 0)
+        {
+          CompareOnly = TRUE;
+          DEBUG ((DEBUG_INFO, "%a: Acpi Compare Only\n", __FUNCTION__));
+        }
+
+        Status = EFI_SUCCESS;
+        break;
+
       case QEMU_LOADER_CMD_GCE_DUMP_BYTES:
         Status = ProcessCmdDumpBytes (
                    (CONST GCE_LOADER_DUMP_BYTES *)&LoaderEntry->Command,
@@ -2072,7 +2095,15 @@ InstallQemuFwCfgTables (
                  SeenPointers
                  );
       if (EFI_ERROR (Status)) {
-        goto UninstallAcpiTables;
+        //
+        // In GCE "compare only" mode an installation error is tolerated rather
+        // than aborting the run (the image asserts !EFI_ERROR || CompareOnly).
+        //
+        if (!CompareOnly) {
+          goto UninstallAcpiTables;
+        }
+
+        Status = EFI_SUCCESS;
       }
     }
   }
