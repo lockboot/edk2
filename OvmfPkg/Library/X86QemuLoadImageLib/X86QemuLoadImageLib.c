@@ -102,6 +102,10 @@ QemuLoadLegacyImage (
   UINTN                         KernelSize;
   UINTN                         SetupSize;
   OVMF_LOADED_X86_LINUX_KERNEL  *LoadedImage;
+  FIRMWARE_CONFIG_ITEM          IgnoreItem;
+  UINTN                         IgnoreSize;
+  UINT8                         IgnoreValue;
+  BOOLEAN                       IgnoreInjectedKernel;
 
   QemuFwCfgSelectItem (QemuFwCfgItemKernelSize);
   KernelSize = (UINTN)QemuFwCfgRead32 ();
@@ -109,7 +113,22 @@ QemuLoadLegacyImage (
   QemuFwCfgSelectItem (QemuFwCfgItemKernelSetupSize);
   SetupSize = (UINTN)QemuFwCfgRead32 ();
 
-  if ((KernelSize == 0) || (SetupSize == 0)) {
+  //
+  // GCE: a one-byte fw_cfg file "etc/uefi-ignore-injected-kernel" with a non-zero value makes
+  // the legacy (bzImage) loader behave as if no -kernel was given. Only this path is gated: it
+  // runs when LoadImage() of the fw_cfg kernel fails with EFI_UNSUPPORTED, EFI_ACCESS_DENIED or
+  // EFI_SECURITY_VIOLATION (the last two being a Secure Boot rejection).
+  //
+  IgnoreInjectedKernel = FALSE;
+  if (!RETURN_ERROR (QemuFwCfgFindFile ("etc/uefi-ignore-injected-kernel", &IgnoreItem, &IgnoreSize)) &&
+      (IgnoreSize == 1))
+  {
+    QemuFwCfgSelectItem (IgnoreItem);
+    QemuFwCfgReadBytes (IgnoreSize, &IgnoreValue);
+    IgnoreInjectedKernel = (BOOLEAN)(IgnoreValue != 0);
+  }
+
+  if ((KernelSize == 0) || (SetupSize == 0) || IgnoreInjectedKernel) {
     DEBUG ((DEBUG_INFO, "qemu -kernel was not used.\n"));
     return EFI_NOT_FOUND;
   }
