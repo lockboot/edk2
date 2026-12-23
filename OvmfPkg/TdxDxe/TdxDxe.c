@@ -436,7 +436,7 @@ Failed:
 
 Cleanup:
   if (TdReport != NULL) {
-    FreePages (TdReport, 1);
+    FreeAlignedPages (TdReport, 1);
   }
 
   if (TdQuote != NULL) {
@@ -448,7 +448,7 @@ Cleanup:
       DEBUG ((DEBUG_WARN, "Failed to clear shared bit for TdQuoteBuffer. Failure code: %lx\n", Status));
     }
 
-    FreePages (TdQuote, TD_QUOTE_PAGES);
+    FreeAlignedPages (TdQuote, TD_QUOTE_PAGES);
   }
 }
 
