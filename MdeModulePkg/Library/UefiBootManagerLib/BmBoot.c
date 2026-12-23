@@ -1757,7 +1757,7 @@ BmIsBootManagerMenuFilePath (
 // non-zero. Command values are from the image; their meaning on the host side is not known.
 // Names are ours.
 //
-#define GCE_HOST_NOTIFY_PORT          0x504
+UINT16  GceHostNotifyPort = 0x504;
 #define GCE_HOST_NOTIFY_START_IMAGE   5     // sent before StartImage(); then waits for the host
 #define GCE_HOST_NOTIFY_START_IMAGE2  8     // sent right after it
 #define GCE_HOST_NOTIFY_CSM           9     // followed by a GCE_CSM_NOTIFY_* value
@@ -1769,16 +1769,25 @@ BmIsBootManagerMenuFilePath (
   back non-zero.
 **/
 VOID
+EFIAPI
 BmNotifyHostStartImage (
   VOID
   )
 {
-  if (IoRead32 (GCE_HOST_NOTIFY_PORT) == 0) {
+  UINT16  Port;
+
+  Port = GceHostNotifyPort;
+  if (Port == 0) {
     return;
   }
 
-  IoWrite32 (GCE_HOST_NOTIFY_PORT, GCE_HOST_NOTIFY_START_IMAGE);
-  while (IoRead32 (GCE_HOST_NOTIFY_PORT) == 0) {
+  if (IoRead32 (Port) == 0) {
+    return;
+  }
+
+  IoWrite32 (Port, GCE_HOST_NOTIFY_START_IMAGE);
+  while (IoRead32 (Port) == 0) {
+    CpuPause ();
   }
 }
 
@@ -1786,15 +1795,23 @@ BmNotifyHostStartImage (
   GCE: second start-image notification (command 8).
 **/
 VOID
+EFIAPI
 BmNotifyHostStartImage2 (
   VOID
   )
 {
-  if (IoRead32 (GCE_HOST_NOTIFY_PORT) == 0) {
+  UINT16  Port;
+
+  Port = GceHostNotifyPort;
+  if (Port == 0) {
     return;
   }
 
-  IoWrite32 (GCE_HOST_NOTIFY_PORT, GCE_HOST_NOTIFY_START_IMAGE2);
+  if (IoRead32 (Port) == 0) {
+    return;
+  }
+
+  IoWrite32 (Port, GCE_HOST_NOTIFY_START_IMAGE2);
 }
 
 /**
@@ -1803,16 +1820,24 @@ BmNotifyHostStartImage2 (
   @param[in] Value  GCE_CSM_NOTIFY_BOOTING or GCE_CSM_NOTIFY_DISABLED.
 **/
 VOID
+EFIAPI
 BmNotifyHostCsm (
   IN UINT32  Value
   )
 {
-  if (IoRead32 (GCE_HOST_NOTIFY_PORT) == 0) {
+  UINT16  Port;
+
+  Port = GceHostNotifyPort;
+  if (Port == 0) {
     return;
   }
 
-  IoWrite32 (GCE_HOST_NOTIFY_PORT, GCE_HOST_NOTIFY_CSM);
-  IoWrite32 (GCE_HOST_NOTIFY_PORT, Value);
+  if (IoRead32 (Port) == 0) {
+    return;
+  }
+
+  IoWrite32 (Port, GCE_HOST_NOTIFY_CSM);
+  IoWrite32 (Port, Value);
 }
 
 /**
