@@ -41,6 +41,7 @@
 [Packages]
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
+  GooglePkg/GooglePkg.dec
 
 [LibraryClasses]
   HobLib
@@ -63,6 +64,7 @@
   HiiLib
   SortLib
   VariablePolicyHelperLib
+  PvUefiLib
 
 [Guids]
   ## SOMETIMES_CONSUMES ## SystemTable (The identifier of memory type information type in system table)
@@ -119,4 +121,6 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdErrorCodeSetVariable                    ## SOMETIMES_CONSUMES
   gEfiMdeModulePkgTokenSpaceGuid.PcdBootManagerMenuFile                     ## CONSUMES
   gEfiMdeModulePkgTokenSpaceGuid.PcdDriverHealthConfigureForm               ## SOMETIMES_CONSUMES
+  gEfiMdeModulePkgTokenSpaceGuid.PcdCsmBoot                                ## CONSUMES (GCE G24)
+  gEfiMdeModulePkgTokenSpaceGuid.PcdCsmEnable                              ## CONSUMES (GCE G24)
   gEfiMdeModulePkgTokenSpaceGuid.PcdMaxRepairCount                          ## CONSUMES
