@@ -1237,9 +1237,9 @@ BuildNonHostInfo (
     CcType = TdIsEnabled () ? 3 : 0;
   }
 
-  CopyMem (Info->Signature, "GCE NonHostInfo", sizeof (Info->Signature));
-  Info->CcType = CcType;
-  ZeroMem (Info->Reserved, sizeof (Info->Reserved));
+  *Info = (GCE_NONHOST_INFO){
+            .Signature = "GCE NonHostInfo", .CcType = CcType
+          };
 }
 
 EFI_STATUS
