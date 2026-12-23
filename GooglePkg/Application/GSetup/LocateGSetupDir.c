@@ -12,7 +12,7 @@ LocateGSetupDir (
 {
   EFI_STATUS         Status;
   EFI_FILE_PROTOCOL  *Dir;
-  EFI_HANDLE         *Handles;
+  EFI_HANDLE         *Handles = NULL;
   UINTN              Count;
   UINTN              Index;
   EFI_STATUS         Found;
@@ -51,8 +51,8 @@ LocateGSetupDir (
 
   if (*DirOut != NULL) {
     (*DirOut)->Close (*DirOut);
-    *DirOut = NULL;
   }
-  FreePool (Handles);
+  *DirOut    = NULL;
+  *DeviceOut = NULL;
   return EFI_INVALID_PARAMETER;
 }
