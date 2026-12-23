@@ -39,6 +39,14 @@
 #define CPUHP_BUGCHECK_OVERRIDE_FWCFG_FILE \
   "opt/org.tianocore/X-Cpuhp-Bugcheck-Override"
 
+//
+// (placeholder, ours)
+//
+//
+//
+//
+//
+//
 VOID
 EFIAPI
 PlatformAddIoMemoryBaseSizeHob (
