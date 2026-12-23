@@ -1366,6 +1366,7 @@ PvUefiLogBootInfo (
 {
   UINT64  *Args;
 
+  PERF_FUNCTION_BEGIN ();
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
 
   PvUefiInitRequest (PVUEFI_CALL_LOG_BOOT_INFO);
@@ -1375,6 +1376,8 @@ PvUefiLogBootInfo (
   Args[1] = (UINT64)Status;
 
   PvUefiCall ();
+
+  PERF_FUNCTION_END ();
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
@@ -1408,6 +1411,7 @@ PvUefiLogModuleLoadEvent (
   IN  UINT64       Address
   )
 {
+  PERF_FUNCTION_BEGIN ();
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
 
   PvUefiInitRequest (PvUefiCallLogModuleLoadEvent);
@@ -1421,6 +1425,8 @@ PvUefiLogModuleLoadEvent (
   mRequest.u.LogModuleLoad.Address = Address;
 
   PvUefiCall ();
+
+  PERF_FUNCTION_END ();
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
