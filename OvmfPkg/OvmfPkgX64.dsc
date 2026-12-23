@@ -166,6 +166,8 @@
 [LibraryClasses]
   # GCE PvUefi host-call library (reconstructed). Peer owns final link-order placement.
   PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiLib.inf
+  # GCE fallback-shim emulation (reconstructed; consumed by PlatformBootManagerLib).
+  FallbackEmulationLib|GooglePkg/Library/FallbackEmulationLib/FallbackEmulationLib.inf
   PcdLib|MdePkg/Library/BasePcdLibNull/BasePcdLibNull.inf
   TimerLib|OvmfPkg/Library/AcpiTimerLib/BaseAcpiTimerLib.inf
   ResetSystemLib|OvmfPkg/Library/ResetSystemLib/BaseResetSystemLib.inf

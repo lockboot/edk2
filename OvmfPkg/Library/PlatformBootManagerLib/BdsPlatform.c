@@ -13,6 +13,7 @@
 #include <Library/PlatformBmPrintScLib.h>
 #include <Library/Tcg2PhysicalPresenceLib.h>
 #include <Library/XenPlatformLib.h>
+#include <Library/FallbackEmulationLib.h> // GCE
 
 //
 // Global data
@@ -1488,74 +1489,17 @@ ConnectRecursivelyIfPciMassStorage (
   return EFI_SUCCESS;
 }
 
-/**
-  This notification function is invoked when the
-  EMU Variable FVB has been changed.
-
-  @param  Event                 The event that occurred
-  @param  Context               For EFI compatibility.  Not used.
-
-**/
-VOID
-EFIAPI
-EmuVariablesUpdatedCallback (
-  IN  EFI_EVENT  Event,
-  IN  VOID       *Context
-  )
-{
-  DEBUG ((DEBUG_INFO, "EmuVariablesUpdatedCallback\n"));
-  UpdateNvVarsOnFileSystem ();
-}
-
-EFI_STATUS
-EFIAPI
-VisitingFileSystemInstance (
-  IN EFI_HANDLE  Handle,
-  IN VOID        *Instance,
-  IN VOID        *Context
-  )
-{
-  EFI_STATUS      Status;
-  STATIC BOOLEAN  ConnectedToFileSystem = FALSE;
-  RETURN_STATUS   PcdStatus;
-
-  if (ConnectedToFileSystem) {
-    return EFI_ALREADY_STARTED;
-  }
-
-  Status = ConnectNvVarsToFileSystem (Handle);
-  if (EFI_ERROR (Status)) {
-    return Status;
-  }
-
-  ConnectedToFileSystem = TRUE;
-  mEmuVariableEvent     =
-    EfiCreateProtocolNotifyEvent (
-      &gEfiDevicePathProtocolGuid,
-      TPL_CALLBACK,
-      EmuVariablesUpdatedCallback,
-      NULL,
-      &mEmuVariableEventReg
-      );
-  PcdStatus = PcdSet64S (
-                PcdEmuVariableEvent,
-                (UINT64)(UINTN)mEmuVariableEvent
-                );
-  ASSERT_RETURN_ERROR (PcdStatus);
-
-  return EFI_SUCCESS;
-}
-
+//
+// GCE: restoring NvVars from a file system (NvVarsFileLib / SerializeVariablesLib, with
+// EmuVariablesUpdatedCallback and VisitingFileSystemInstance) is not in the GCE build; the
+// image keeps only the mass-storage connect and a DEBUG line.
+//
 VOID
 PlatformBdsRestoreNvVarsFromHardDisk (
   )
 {
+  DEBUG ((DEBUG_INFO, "PlatformBdsRestoreNvVarsFromHardDisk Is Not Implemented\n"));
   VisitAllPciInstances (ConnectRecursivelyIfPciMassStorage);
-  VisitAllInstancesOfProtocol (
-    &gEfiSimpleFileSystemProtocolGuid,
-    VisitingFileSystemInstance,
-    NULL
-    );
 }
 
 /**
@@ -1712,13 +1656,10 @@ PlatformBootManagerAfterConsole (
   EfiBootManagerRefreshAllBootOption ();
 
   //
-  // Register UEFI Shell
+  // GCE: no "EFI Internal Shell" boot option is registered here. Instead, when the host
+  // enables it, emulate shim's fallback.efi: add a Boot#### from \EFI\<vendor>\BOOT*.CSV.
   //
-  PlatformRegisterFvBootOption (
-    &gUefiShellFileGuid,
-    L"EFI Internal Shell",
-    LOAD_OPTION_ACTIVE
-    );
+  EmulateFallbackShim ();
 
   RemoveStaleFvFileOptions ();
   SetBootOrderFromQemu ();

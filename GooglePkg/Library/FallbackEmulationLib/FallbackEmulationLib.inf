@@ -1,0 +1,39 @@
+## @file
+#  FallbackEmulationLib: GCE emulation of shim's fallback.efi in the firmware boot manager.
+#
+#  Reconstructed from the published GCE TDX firmware (BdsDxe; semantic, not byte-identical).
+#  In the image this code is a separate library consumed by PlatformBootManagerLib (OvmfPkg);
+#  the library name is ours.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = FallbackEmulationLib
+  FILE_GUID                      = 6B0C7E52-3F4A-4E1D-9C2B-8A5D1F0E7C34
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = FallbackEmulationLib|DXE_DRIVER
+
+[Sources]
+  FallbackEmulationLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  GooglePkg/GooglePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DevicePathLib
+  MemoryAllocationLib
+  PvUefiLib
+  UefiBootManagerLib
+  UefiBootServicesTableLib
+
+[Guids]
+  gEfiFileInfoGuid                              ## CONSUMES
+
+[Protocols]
+  gEfiSimpleFileSystemProtocolGuid              ## CONSUMES
