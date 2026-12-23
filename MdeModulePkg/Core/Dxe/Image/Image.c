@@ -818,13 +818,7 @@ CoreLoadPeImage (
   }
 
   //
-  // Print the load address and the PDB file name, and report the loaded module to the host.
-  //
-  // (placeholder, ours)
-  // (placeholder, ours)
-  // (placeholder, ours)
-  // (placeholder, ours)
-  // (placeholder, ours)
+  // Print the load address and the PDB file name if it is available
   //
   DEBUG_CODE_BEGIN ();
     UINTN  Index;
