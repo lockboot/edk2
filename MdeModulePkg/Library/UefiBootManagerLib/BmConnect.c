@@ -25,6 +25,9 @@ BmConnectAllDriversToAllControllers (
   EFI_HANDLE  *HandleBuffer;
   UINTN       Index;
 
+  // (placeholder, ours)
+  PERF_FUNCTION_BEGIN ();
+
   do {
     //
     // Connect All EFI 1.10 drivers following EFI 1.10 algorithm
@@ -53,6 +56,8 @@ BmConnectAllDriversToAllControllers (
     //
     Status = gDS->Dispatch ();
   } while (!EFI_ERROR (Status));
+
+  PERF_FUNCTION_END ();
 }
 
 /**
