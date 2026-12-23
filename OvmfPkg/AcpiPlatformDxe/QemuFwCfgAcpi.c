@@ -1415,7 +1415,7 @@ PopulatePciCrsFirmwareData (
       } else {
         DEBUG ((
           DEBUG_ERROR,
-          "%a: \"etc/pci-crs-whitelist\" has invalid number of entries: 0x%x, max entries: 0x%x, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
+          " %a: \"etc/pci-crs-whitelist\" has invalid number of entries: 0x%x, max entries: 0x%x, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
           __FUNCTION__,
           NumEntries,
           PCI_CRS_WHITELIST_MAX_ENTRIES
@@ -1424,7 +1424,7 @@ PopulatePciCrsFirmwareData (
     } else {
       DEBUG ((
         DEBUG_ERROR,
-        "%a: \"etc/pci-crs-whitelist\" has invalid size 0x%Lx, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
+        " %a: \"etc/pci-crs-whitelist\" has invalid size 0x%Lx, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
         __FUNCTION__,
         (UINT64)FwCfgSize
         ));
