@@ -2161,7 +2161,7 @@ OnReadyToBoot (
     // 2. Draw a line between pre-boot env and entering post-boot env.
     // PCR[7] (is RTMR[0]) is already done.
     //
-    Status = MeasureSeparatorEvent (1);
+    Status = MeasureSeparatorEvent (2);
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_ERROR, "Separator Event not Measured. Error!\n"));
     }
