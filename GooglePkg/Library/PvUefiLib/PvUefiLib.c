@@ -554,9 +554,253 @@ PvUefiCall (
   PvUefiRetrieveRequest ();
 }
 
-//
-// --- Request setup (every host call starts here) ---
-//
+#ifdef PVUEFI_INSTANCE_CRYPT
+// (placeholder, ours: shared-page staging section comment; code-free padding)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+STATIC
+EFI_STATUS
+MakePagesPrivate (
+  IN VOID   *Buffer,
+  IN UINTN  Pages
+  )
+{
+  EFI_STATUS  Status;
+
+  Status = EFI_SUCCESS;
+  if (MemEncryptSevIsEnabled ()) {
+    DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+    Status = MemEncryptSevSetPageEncMask (
+               0,
+               (PHYSICAL_ADDRESS)(UINTN)Buffer,
+               Pages
+               );
+  }
+
+  if (PvUefiTdxEnabled ()) {
+    DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+    Status = MemEncryptTdxClearPageSharedBit (
+               0,
+               (PHYSICAL_ADDRESS)(UINTN)Buffer,
+               Pages
+               );
+  }
+
+
+
+  ASSERT_EFI_ERROR (Status);
+  return Status;
+}
+
+STATIC
+VOID *
+AllocateSharedPages (
+  IN UINTN  Pages
+  )
+{
+  VOID  *Buffer;
+
+
+
+
+
+
+  ASSERT (!PvUefiGoneVirtual ());
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: AllocateSharedPages: Pages: %lu\n", (UINT64)Pages));
+  Buffer = AllocatePages (Pages);
+
+
+  ASSERT (Buffer != NULL);
+  MakePagesShared (Buffer, Pages);
+  return Buffer;
+}
+
+STATIC
+VOID *
+AllocateAndCopyToSharedPages (
+  IN UINTN  Size,
+  IN VOID   *Ptr
+  )
+{
+  VOID  *Shared;
+
+  if (!PvUefiIsConfidential ()) {
+    return Ptr;
+  }
+
+  if (Size == 0) {
+    return NULL;
+  }
+
+  DEBUG ((
+    DEBUG_VARIABLE,
+    "PvUefi: AllocateAndCopyToSharedPages: Size: %lu Pages: %lu\n",
+    (UINT64)Size,
+    (UINT64)EFI_SIZE_TO_PAGES (Size)
+    ));
+
+  Shared = AllocateSharedPages (EFI_SIZE_TO_PAGES (Size));
+  CopyMem (Shared, Ptr, Size);
+  return Shared;
+}
+
+STATIC
+VOID
+CopyFromSharedPages (
+  IN VOID   *Dst,
+  IN VOID   *Shared,
+  IN UINTN  Size
+  )
+{
+  if ((Size != 0) && PvUefiIsConfidential ()) {
+    CopyMem (Dst, Shared, Size);
+  }
+}
+
+STATIC
+VOID
+FreeSharedPages (
+  IN UINTN  Size,
+  IN VOID   *Buffer
+  )
+{
+  UINTN  Pages;
+
+  if ((Size == 0) || !PvUefiIsConfidential ()) {
+    return;
+  }
+
+  Pages = EFI_SIZE_TO_PAGES (Size);
+  MakePagesPrivate (Buffer, Pages);
+  FreePages (Buffer, Pages);
+}
+
+#endif
+// (placeholder, ours: image comment gap before PvUefiInitRequest; code-free padding)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 VOID
 PvUefiInitRequest (
   UINT32  Call
@@ -566,7 +810,6 @@ PvUefiInitRequest (
   UINTN   RequestSize;
 
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d - PVUEFI_CALL=%d\n", __func__, __LINE__, Call));
-
   PvUefiNegotiateFeatures ();
 
   if (mRequestPa == 0) {
@@ -588,7 +831,6 @@ PvUefiInitRequest (
       mRequest.Header.RequestSize = RequestSize;
     }
   }
-
   DEBUG ((
     DEBUG_VARIABLE,
     "PvUefi: %a Ln%d - mRequest.Header.RequestSize=0x%Lx\n",
@@ -897,129 +1139,7 @@ PvUefiGetFirmwareInfo (
 //
 // --- Shared-page staging (confidential guests) ---
 //
-// On a confidential guest (SEV/TDX) the host cannot read the guest's private memory, so a buffer
-// handed to a host call is copied into pages converted to shared/unencrypted; on a non-confidential
-// guest the caller's buffer is used in place. The Secure Boot crypto calls below stage through these.
-//
 #ifdef PVUEFI_INSTANCE_CRYPT
-STATIC
-EFI_STATUS
-MakePagesPrivate (
-  IN VOID   *Buffer,
-  IN UINTN  Pages
-  )
-{
-  EFI_STATUS  Status;
-
-  Status = EFI_SUCCESS;
-  if (MemEncryptSevIsEnabled ()) {
-    DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
-    Status = MemEncryptSevSetPageEncMask (0, (PHYSICAL_ADDRESS)(UINTN)Buffer, Pages);
-  }
-
-  if (PvUefiTdxEnabled ()) {
-    DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
-    Status = MemEncryptTdxClearPageSharedBit (0, (PHYSICAL_ADDRESS)(UINTN)Buffer, Pages);
-  }
-
-  return Status;
-}
-
-// Allocate Pages and convert them to host-visible shared memory.
-STATIC
-VOID *
-AllocateSharedPages (
-  IN UINTN  Pages
-  )
-{
-  VOID        *Buffer;
-  EFI_STATUS  Status;
-
-  DEBUG ((DEBUG_VARIABLE, "PvUefi: AllocateSharedPages: Pages: %lu\n", (UINT64)Pages));
-
-  Buffer = AllocatePages (Pages);
-  ASSERT (Buffer != NULL);
-
-  Status = MakePagesShared (Buffer, Pages);
-  ASSERT_EFI_ERROR (Status);
-
-  return Buffer;
-}
-
-// Stage Size bytes at Ptr into shared memory and return the shared copy. On a non-confidential guest
-// the host reads Ptr directly, so Ptr is returned unchanged.
-STATIC
-VOID *
-AllocateAndCopyToSharedPages (
-  IN UINTN  Size,
-  IN VOID   *Ptr
-  )
-{
-  VOID  *Shared;
-
-  if (!PvUefiIsConfidential ()) {
-    return Ptr;
-  }
-
-  if (Size == 0) {
-    return NULL;
-  }
-
-  DEBUG ((
-    DEBUG_VARIABLE,
-    "PvUefi: AllocateAndCopyToSharedPages: Size: %lu Pages: %lu\n",
-    (UINT64)Size,
-    (UINT64)EFI_SIZE_TO_PAGES (Size)
-    ));
-
-  Shared = AllocateSharedPages (EFI_SIZE_TO_PAGES (Size));
-  CopyMem (Shared, Ptr, Size);
-  return Shared;
-}
-
-// Copy Size bytes of host-written response from a shared buffer back to the caller's buffer. A no-op
-// on a non-confidential guest (the host wrote the caller's buffer in place) or when Size is 0.
-STATIC
-VOID
-CopyFromSharedPages (
-  IN VOID   *Dst,
-  IN VOID   *Shared,
-  IN UINTN  Size
-  )
-{
-  if ((Size != 0) && PvUefiIsConfidential ()) {
-    CopyMem (Dst, Shared, Size);
-  }
-}
-
-// Free a buffer from AllocateAndCopyToSharedPages: restore it to private and release it. A no-op on a
-// non-confidential guest (nothing was allocated) or when Size is 0.
-STATIC
-VOID
-FreeSharedPages (
-  IN UINTN  Size,
-  IN VOID   *Buffer
-  )
-{
-  UINTN  Pages;
-
-  if ((Size == 0) || !PvUefiIsConfidential ()) {
-    return;
-  }
-
-  Pages = EFI_SIZE_TO_PAGES (Size);
-  MakePagesPrivate (Buffer, Pages);
-  FreePages (Buffer, Pages);
-}
-
-//
-// --- Secure Boot crypto (delegated to the host; CallCodes 6/7/8) ---
-//
-// GCE routes BaseCryptLib's Authenticode / PKCS7 / X509 operations to the hypervisor instead of
-// running them in-guest: each stages its input buffers into shared memory, marshals pointers+sizes
-// into the request, invokes the host, and reads results back. SECURITY-RELEVANT -- the host is
-// trusted to perform Secure Boot signature verification on the guest's behalf.
-//
 EFI_STATUS
 EFIAPI
 PvUefiAuthenticodeVerify (
