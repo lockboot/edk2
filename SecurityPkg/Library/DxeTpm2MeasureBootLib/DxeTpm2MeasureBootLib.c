@@ -110,6 +110,7 @@ DxeTpm2MeasureBootLibImageRead (
   return EFI_SUCCESS;
 }
 
+// (placeholder, ours)
 /**
   Measure GPT table data into TPM log.
 
@@ -352,6 +353,47 @@ Exit:
   return Status;
 }
 
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
 /**
   Measure PE image into TPM log based on the authenticode image hashing in
   PE/COFF Specification 8.0 Appendix A.
@@ -572,6 +614,28 @@ GetMeasureBootProtocols (
   return (Tcg2Protocol == NULL && CcProtocol == NULL) ? EFI_UNSUPPORTED : EFI_SUCCESS;
 }
 
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
 /**
   The security handler is used to abstract platform-specific policy
   from the DXE core response to an attempt to use a file that returns a
