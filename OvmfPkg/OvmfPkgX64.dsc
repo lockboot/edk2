@@ -393,6 +393,11 @@
   PcdLib|MdePkg/Library/DxePcdLib/DxePcdLib.inf
 
 [LibraryClasses.common.DXE_RUNTIME_DRIVER]
+  # GCE G47: non-SEC/PEI consumers that only pull AmdSvsmLib transitively via CcExitLib (U51) get
+  # the constructor-/Pcd-less Null, so their AutoGen constructor list is unchanged and they stay
+  # byte-identical. The MP CpuDxe copy, which really needs the SVSM VMSA path, overrides to the real
+  # instance in its own component below.
+  AmdSvsmLib|UefiCpuPkg/Library/AmdSvsmLibNull/AmdSvsmLibNull.inf
   PcdLib|MdePkg/Library/DxePcdLib/DxePcdLib.inf
   TimerLib|OvmfPkg/Library/AcpiTimerLib/DxeAcpiTimerLib.inf
   ResetSystemLib|OvmfPkg/Library/ResetSystemLib/DxeResetSystemLib.inf
@@ -419,6 +424,7 @@
 !endif
 
 [LibraryClasses.common.UEFI_DRIVER]
+  AmdSvsmLib|UefiCpuPkg/Library/AmdSvsmLibNull/AmdSvsmLibNull.inf   # GCE G47: see DXE_RUNTIME_DRIVER note
   PcdLib|MdePkg/Library/DxePcdLib/DxePcdLib.inf
   TimerLib|OvmfPkg/Library/AcpiTimerLib/DxeAcpiTimerLib.inf
   ResetSystemLib|OvmfPkg/Library/ResetSystemLib/DxeResetSystemLib.inf
@@ -435,6 +441,7 @@
   PciLib|OvmfPkg/Library/DxePciLibI440FxQ35/DxePciLibI440FxQ35.inf
 
 [LibraryClasses.common.DXE_DRIVER]
+  AmdSvsmLib|UefiCpuPkg/Library/AmdSvsmLibNull/AmdSvsmLibNull.inf   # GCE G47: see DXE_RUNTIME_DRIVER note
   PcdLib|MdePkg/Library/DxePcdLib/DxePcdLib.inf
   TimerLib|OvmfPkg/Library/AcpiTimerLib/DxeAcpiTimerLib.inf
   ResetSystemLib|OvmfPkg/Library/ResetSystemLib/DxeResetSystemLib.inf
@@ -895,6 +902,9 @@
       #
       MpInitLib|UefiCpuPkg/Library/MpInitLib/DxeMpInitLib.inf
       NULL|OvmfPkg/Library/MpInitLibDepLib/DxeMpInitLibMpDepLib.inf
+      # GCE G47: the MP CpuDxe really creates APs, so its MpInitLib needs the real AmdSvsmLib (SVSM
+      # VMSA/RMPADJUST), overriding the DXE_DRIVER Null default. The UP copy below keeps Null.
+      AmdSvsmLib|OvmfPkg/Library/AmdSvsmLib/AmdSvsmLib.inf
   }
 
   UefiCpuPkg/CpuDxe/CpuDxe.inf {
