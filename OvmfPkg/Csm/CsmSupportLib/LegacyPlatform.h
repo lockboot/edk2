@@ -32,6 +32,7 @@
 #include <Library/PcdLib.h>
 #include <Library/DxeServicesLib.h>
 #include <Library/DevicePathLib.h>
+#include <Library/PvUefiLib.h>
 
 #include <IndustryStandard/Pci.h>
 

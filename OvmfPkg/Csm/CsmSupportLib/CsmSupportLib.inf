@@ -35,6 +35,7 @@
 [Packages]
   MdePkg/MdePkg.dec
   OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
 
 [Pcd]
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfHostBridgePciDevId
@@ -52,4 +53,5 @@
   BaseLib
   PciLib
   IoLib
+  PvUefiLib
 

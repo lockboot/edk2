@@ -977,6 +977,7 @@ PrepareToBoot (
   //         to access them.
   //
   if (BbsDevicePath != NULL) {
+    PvUefiSetMode (4);
     DevicePathType = BbsDevicePath->DeviceType;
   } else {
     DevicePathType = BBS_HARDDISK;
