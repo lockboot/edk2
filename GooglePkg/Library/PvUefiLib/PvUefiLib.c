@@ -630,7 +630,6 @@ MakePagesPrivate (
   return Status;
 }
 
-STATIC
 VOID *
 AllocateSharedPages (
   IN UINTN  Pages
@@ -644,7 +643,7 @@ AllocateSharedPages (
 
 
   ASSERT (!PvUefiGoneVirtual ());
-  DEBUG ((DEBUG_VARIABLE, "PvUefi: AllocateSharedPages: Pages: %lu\n", (UINT64)Pages));
+  DEBUG ((DEBUG_VARIABLE, "AllocateSharedPages: Pages: %lu\n", (UINT64)Pages));
   Buffer = AllocatePages (Pages);
 
 
@@ -656,8 +655,8 @@ AllocateSharedPages (
 STATIC
 VOID *
 AllocateAndCopyToSharedPages (
-  IN UINTN  Size,
-  IN VOID   *Ptr
+  IN VOID   *Ptr,
+  IN UINTN  Size
   )
 {
   VOID  *Shared;
@@ -672,7 +671,7 @@ AllocateAndCopyToSharedPages (
 
   DEBUG ((
     DEBUG_VARIABLE,
-    "PvUefi: AllocateAndCopyToSharedPages: Size: %lu Pages: %lu\n",
+    "AllocateAndCopyToSharedPages: Size: %lu Pages: %lu\n",
     (UINT64)Size,
     (UINT64)EFI_SIZE_TO_PAGES (Size)
     ));
@@ -1192,9 +1191,9 @@ PvUefiAuthenticodeVerify (
 
   DEBUG ((DEBUG_VARIABLE, "PvUefi: AuthenticodeVerify()\n"));
 
-  AuthShared = AllocateAndCopyToSharedPages (DataSize, (VOID *)AuthData);
-  CertShared = AllocateAndCopyToSharedPages (CertSize, (VOID *)TrustedCert);
-  HashShared = AllocateAndCopyToSharedPages (HashSize, (VOID *)ImageHash);
+  AuthShared = AllocateAndCopyToSharedPages ((VOID *)AuthData, DataSize);
+  CertShared = AllocateAndCopyToSharedPages ((VOID *)TrustedCert, CertSize);
+  HashShared = AllocateAndCopyToSharedPages ((VOID *)ImageHash, HashSize);
 
   PvUefiInitRequest (PvUefiCallAuthenticodeVerify);
 
@@ -1274,11 +1273,11 @@ PvUefiPkcs7GetSigners (
 
   PvUefiInitRequest (PvUefiCallPkcs7GetSigners);
 
-  P7Shared = AllocateAndCopyToSharedPages (P7Length, (VOID *)P7Data);
+  P7Shared = AllocateAndCopyToSharedPages ((VOID *)P7Data, P7Length);
 
   if ((CertStack != NULL) || (TrustedCert != NULL)) {
-    StackShared = AllocateAndCopyToSharedPages (StackIn, (VOID *)CertStack);
-    CertShared  = AllocateAndCopyToSharedPages (CertIn, (VOID *)TrustedCert);
+    StackShared = AllocateAndCopyToSharedPages ((VOID *)CertStack, StackIn);
+    CertShared  = AllocateAndCopyToSharedPages ((VOID *)TrustedCert, CertIn);
 
     mRequest.u.Pkcs7GetSigners.P7Data      = P7Shared;
     mRequest.u.Pkcs7GetSigners.P7Length    = P7Length;
@@ -1318,7 +1317,7 @@ PvUefiX509GetTbsCert (
 
   DEBUG ((DEBUG_VARIABLE, "PvUefi: X509GetTbsCert()\n"));
 
-  CertShared = AllocateAndCopyToSharedPages (CertSize, (VOID *)Cert);
+  CertShared = AllocateAndCopyToSharedPages ((VOID *)Cert, CertSize);
 
   PvUefiInitRequest (PvUefiCallX509GetTbsCert);
 
