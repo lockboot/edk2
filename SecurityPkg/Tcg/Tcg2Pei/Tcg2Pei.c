@@ -1220,7 +1220,7 @@ typedef struct {
   UINT8    Reserved[15];
 } GCE_NONHOST_INFO;
 
-VOID
+GCE_NONHOST_INFO *
 BuildNonHostInfo (
   OUT GCE_NONHOST_INFO  *Info
   )
@@ -1237,9 +1237,9 @@ BuildNonHostInfo (
     CcType = TdIsEnabled () ? 3 : 0;
   }
 
-  *Info = (GCE_NONHOST_INFO){
-            .Signature = "GCE NonHostInfo", .CcType = CcType
-          };
+  *Info = (GCE_NONHOST_INFO){ .Signature = "GCE NonHostInfo", .CcType = CcType };
+
+  return Info;
 }
 
 EFI_STATUS
