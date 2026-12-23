@@ -64,7 +64,3 @@
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfSecPageTablesBase
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfSecValidatedEnd
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfSecValidatedStart
-
-[FixedPcd]
-  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase   ## CONSUMES (GCE PATCHES.md G12)
-  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize   ## CONSUMES (GCE PATCHES.md G12)

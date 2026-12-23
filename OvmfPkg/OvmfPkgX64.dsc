@@ -330,12 +330,6 @@
 
 [LibraryClasses.common.PEI_CORE]
   MemEncryptSevLib|OvmfPkg/Library/BaseMemEncryptSevLib/PeiMemEncryptSevLib.inf
-  # GCE G25: PeiCore pulls AmdSvsmLib only transitively via CcExitLib (U51). The image's PeiCore
-  # has no AmdSvsm (SVSM-presence) code: PeiCore never runs the #VC handler (SEC does), so the SVSM
-  # path is unreachable here. Linking the real AmdSvsmLib adds only unreferenced AutoGen
-  # declarations -- PeiCore AutoGen then overshoots the image by 10 lines; the Null instance
-  # matches. Same scoping as G47 for the DXE consumers that pull AmdSvsmLib only via CcExitLib.
-  AmdSvsmLib|UefiCpuPkg/Library/AmdSvsmLibNull/AmdSvsmLibNull.inf
   HobLib|MdePkg/Library/PeiHobLib/PeiHobLib.inf
   PeiServicesTablePointerLib|MdePkg/Library/PeiServicesTablePointerLibIdt/PeiServicesTablePointerLibIdt.inf
   PeiServicesLib|MdePkg/Library/PeiServicesLib/PeiServicesLib.inf
@@ -400,11 +394,6 @@
   PcdLib|MdePkg/Library/DxePcdLib/DxePcdLib.inf
 
 [LibraryClasses.common.DXE_RUNTIME_DRIVER]
-  # GCE G47: non-SEC/PEI consumers that only pull AmdSvsmLib transitively via CcExitLib (U51) get
-  # the constructor-/Pcd-less Null, so their AutoGen constructor list is unchanged and they stay
-  # byte-identical. The MP CpuDxe copy, which really needs the SVSM VMSA path, overrides to the real
-  # instance in its own component below.
-  AmdSvsmLib|UefiCpuPkg/Library/AmdSvsmLibNull/AmdSvsmLibNull.inf
   PcdLib|MdePkg/Library/DxePcdLib/DxePcdLib.inf
   TimerLib|OvmfPkg/Library/AcpiTimerLib/DxeAcpiTimerLib.inf
   ResetSystemLib|OvmfPkg/Library/ResetSystemLib/DxeResetSystemLib.inf
@@ -431,7 +420,6 @@
 !endif
 
 [LibraryClasses.common.UEFI_DRIVER]
-  AmdSvsmLib|UefiCpuPkg/Library/AmdSvsmLibNull/AmdSvsmLibNull.inf   # GCE G47: see DXE_RUNTIME_DRIVER note
   PcdLib|MdePkg/Library/DxePcdLib/DxePcdLib.inf
   TimerLib|OvmfPkg/Library/AcpiTimerLib/DxeAcpiTimerLib.inf
   ResetSystemLib|OvmfPkg/Library/ResetSystemLib/DxeResetSystemLib.inf
@@ -448,7 +436,6 @@
   PciLib|OvmfPkg/Library/DxePciLibI440FxQ35/DxePciLibI440FxQ35.inf
 
 [LibraryClasses.common.DXE_DRIVER]
-  AmdSvsmLib|UefiCpuPkg/Library/AmdSvsmLibNull/AmdSvsmLibNull.inf   # GCE G47: see DXE_RUNTIME_DRIVER note
   PcdLib|MdePkg/Library/DxePcdLib/DxePcdLib.inf
   TimerLib|OvmfPkg/Library/AcpiTimerLib/DxeAcpiTimerLib.inf
   ResetSystemLib|OvmfPkg/Library/ResetSystemLib/DxeResetSystemLib.inf

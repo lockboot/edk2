@@ -60,7 +60,3 @@
 [Pcd]
   gEfiMdeModulePkgTokenSpaceGuid.PcdPteMemoryEncryptionAddressOrMask
   gEfiMdePkgTokenSpaceGuid.PcdConfidentialComputingGuestAttr
-
-[FixedPcd]
-  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase   ## CONSUMES (GCE PATCHES.md G12)
-  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize   ## CONSUMES (GCE PATCHES.md G12)
