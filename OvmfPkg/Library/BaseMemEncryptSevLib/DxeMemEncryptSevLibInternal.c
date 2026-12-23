@@ -171,7 +171,10 @@ MemEncryptSevGetEncryptionMask (
   )
 {
   if (!mSevEncryptionMaskSaved) {
-    mSevEncryptionMask      = PcdGet64 (PcdPteMemoryEncryptionAddressOrMask);
+    UINT32  Ebx;
+
+    AsmCpuid (0x8000001F, NULL, &Ebx, NULL, NULL);
+    mSevEncryptionMask      = LShiftU64 (1, Ebx & 0x3F);
     mSevEncryptionMaskSaved = TRUE;
   }
 
