@@ -18,7 +18,6 @@
 
 [Sources]
   PvUefiLib.c
-  PvUefiConfig.c   # separate TU: constant-returning feature/telemetry predicates (keeps dead branches)
 
 [Packages]
   MdePkg/MdePkg.dec

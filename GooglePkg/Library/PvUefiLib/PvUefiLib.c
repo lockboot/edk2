@@ -146,6 +146,13 @@ UINT32             mFeatures;          // negotiated feature word (reg 3)
 BOOLEAN            mPvUefiTdxChecked;
 BOOLEAN            mPvUefiTdxEnabled;
 
+// Set TRUE once the firmware has gone virtual (post-SetVirtualAddressMap). After that the
+// boot-services doorbell/shared-alloc path is unusable, so a confidential guest streams the
+// request through PvUefiPortIOCall instead. In the image this is UefiRuntimeLib's EfiGoneVirtual()
+// flag; kept PvUefiLib-internal here so the library stays portable across PEI/DXE/runtime/app module
+// types (UefiRuntimeLib is DXE_RUNTIME-only). The DXE runtime consumer sets it from its SVAM handler.
+BOOLEAN            mPvUefiGoneVirtual;
+
 //
 // Firmware-info cache (PvUefiGetFirmwareInfo): the "GCE Virtual Firmware v%u" string that
 // the measured-boot code (Tcg2) reads once and measures. Filled lazily on first call.
@@ -162,16 +169,11 @@ STATIC CONST EFI_GUID  mPvUefiFirmwareVersionGuid = {
 //
 // Forward declarations.
 //
+// The runtime confidential transport: on a SEV/TDX guest, once the firmware has gone virtual
+// (post-SetVirtualAddressMap) the boot-services doorbell path is unavailable, so PvUefiCall streams
+// the request through the PortIO/magic channel instead. See PvUefiCall's EfiGoneVirtual() gate.
 VOID
 PvUefiPortIOCall (
-  VOID
-  );
-
-// Defined in a SEPARATE TU (PvUefiConfig.c), not here: the image keeps the dead PortIO/telemetry
-// branches it guards because the compiler cannot see this returns a constant across TUs.
-BOOLEAN
-EFIAPI
-PvUefiUsePortIoCall (
   VOID
   );
 
@@ -307,6 +309,23 @@ PvUefiTdxEnabled (
   return mPvUefiTdxEnabled;
 }
 
+// TRUE after SetVirtualAddressMap. In the image this is UefiRuntimeLib's EfiGoneVirtual(), which only
+// the DXE-runtime PvUefiLib instance can link; kept internal here for portability (see mPvUefiGoneVirtual).
+// noinline: the image calls the predicate out-of-line; without it clang inlines this trivial body into
+// PvUefiRequestInPlace / PvUefiCall and the branch structure no longer matches.
+BOOLEAN
+PvUefiGoneVirtual (
+  VOID
+  ) __attribute__ ((noinline));
+
+BOOLEAN
+PvUefiGoneVirtual (
+  VOID
+  )
+{
+  return mPvUefiGoneVirtual;
+}
+
 BOOLEAN
 EFIAPI
 PvUefiIsConfidential (
@@ -330,11 +349,11 @@ PvUefiRequestInPlace (
   VOID
   )
 {
-  return (BOOLEAN)(!PvUefiIsConfidential () || PvUefiUsePortIoCall ());
+  return (BOOLEAN)(!PvUefiIsConfidential () || PvUefiGoneVirtual ());
 }
 
 //
-// --- PortIO transport (alternate channel; present but disabled here) ---
+// --- PortIO transport (the confidential runtime channel; see PvUefiCall's gate) ---
 //
 VOID
 PvUefiPortIOCall (
@@ -398,7 +417,7 @@ PvUefiCall (
   UINT64  *RequestPaPtr;
   UINT64  RequestPa;
 
-  if (PvUefiIsConfidential () && PvUefiUsePortIoCall ()) {
+  if (PvUefiIsConfidential () && PvUefiGoneVirtual ()) {
     DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
     PvUefiPortIOCall ();
     return;
