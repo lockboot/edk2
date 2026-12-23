@@ -1037,6 +1037,10 @@ PvUefiQueryVariableInfo (
   UINT64  MaxVariableSize;
   UINTN   MaxDataSize;
 
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
+
   DEBUG ((DEBUG_VARIABLE, "PvUefi: QueryVariableInfo()\n"));
 
   PvUefiInitRequest (PvUefiCallQueryVariableInfo);
@@ -1049,12 +1053,18 @@ PvUefiQueryVariableInfo (
   *RemainingVariableStorageSize = mRequest.u.QueryVariableInfo.RemainingVariableStorageSize;
   MaxVariableSize               = mRequest.u.QueryVariableInfo.MaximumVariableSize;
 
+  *MaximumVariableSize = MaxVariableSize;
+
   MaxDataSize = PvUefiMaxDataSize ();
   if (MaxVariableSize > MaxDataSize) {
     MaxVariableSize = MaxDataSize;
   }
 
   *MaximumVariableSize = MaxVariableSize;
+
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
+  }
 
   return EFI_SUCCESS;
 }
