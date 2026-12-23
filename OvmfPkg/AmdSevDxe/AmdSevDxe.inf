@@ -23,6 +23,7 @@
   MdeModulePkg/MdeModulePkg.dec
   MdePkg/MdePkg.dec
   OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
 
 [LibraryClasses]
   BaseLib
@@ -32,6 +33,7 @@
   MemEncryptSevLib
   MemoryAllocationLib
   PcdLib
+  PvUefiLib
   UefiDriverEntryPoint
 
 [Depex]

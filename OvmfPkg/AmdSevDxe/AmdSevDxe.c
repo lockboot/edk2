@@ -20,6 +20,7 @@
 #include <Library/UefiBootServicesTableLib.h>
 #include <Guid/ConfidentialComputingSevSnpBlob.h>
 #include <Library/PcdLib.h>
+#include <Library/PvUefiLib.h>
 #include <Pi/PrePiDxeCis.h>
 #include <Protocol/SevMemoryAcceptance.h>
 #include <Protocol/MemoryAccept.h>
@@ -326,6 +327,11 @@ AmdSevDxeEntryPoint (
                   &mSnpBootDxeTable
                   );
   }
+
+  //
+  // GCE: report a boot-progress milestone (code 3) to the host over the paravirtual UEFI interface.
+  //
+  PvUefiLogBootInfo (3, 0);
 
   return EFI_SUCCESS;
 }

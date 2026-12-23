@@ -68,6 +68,7 @@ typedef enum {
   PvUefiCallAuthenticodeVerify     = 6,
   PvUefiCallPkcs7GetSigners        = 7,
   PvUefiCallX509GetTbsCert         = 8,
+  PvUefiCallLogBootInfo            = 0xb,
   PvUefiCallRegisterLockedVariable = 0xc
 } PVUEFI_CALL;
 
@@ -131,6 +132,10 @@ typedef struct {
       VOID        *TbsCert;       // +0x20 (host-returned pointer within the shared Cert buffer)
       UINTN       TbsCertSize;    // +0x28
     } X509GetTbsCert;
+    struct {
+      UINT64      Code;           // +0x10 boot-info event code
+      UINT64      Value;          // +0x18 associated value
+    } LogBootInfo;
     UINT8    Raw[0x145a0];
   } u;
 } PVUEFI_REQUEST_V1;
