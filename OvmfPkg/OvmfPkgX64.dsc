@@ -874,6 +874,9 @@
       #
       NULL|SecurityPkg/Library/DxeImageVerificationLib/DxeImageVerificationLib.inf
       BaseCryptLib|CryptoPkg/Library/BaseCryptLibPvUefi/BaseCryptLib.inf
+      # PvUefiLib crypto instance: BaseCryptLibPvUefi delegates Authenticode/PKCS7/X509 to the host
+      # via these PvUefiLib wrappers, which only this instance compiles (-DPVUEFI_INSTANCE_CRYPT).
+      PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiCryptLib.inf
 !if $(SECURE_BOOT_ENABLE) == TRUE
       NULL|SecurityPkg/Library/DxeImageVerificationLib/DxeImageVerificationLib.inf
 !endif

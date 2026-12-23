@@ -4,8 +4,14 @@
 #  Reconstructed from the published GCE TDX firmware (no vendor source). Marshals a
 #  PVUEFI_REQUEST_V1 into a request region (fixed PA from PcdOvmfPvUefiSharedMemBase, or a
 #  shared page) and calls the host over the PvUefi register block (I/O ports 0xAD80 + 4*Reg).
-#  See research/goog-edk2/tools/pvuefi-recon.md and PVUEFI.md. Single translation unit
-#  (PvUefiLib.c) to match the image, which is one object file.
+#  See research/goog-edk2/tools/pvuefi-recon.md and PVUEFI.md.
+#
+#  Default instance (MODULE_TYPE BASE: PEIM, DXE_CORE, DXE_DRIVER, DXE_RUNTIME_DRIVER, UEFI_DRIVER,
+#  UEFI_APPLICATION): the shared PvUefiLib.c with the Secure Boot crypto block compiled out, so no
+#  MemEncryptTdxLib (which lacks DXE_CORE support). Used by every consumer incl. PvUefiRuntimeDxe;
+#  PvUefiGoneVirtual and the doorbell path are byte-identical to the image across module types.
+#  The crypto peer is PvUefiCryptLib.inf (SecurityStubDxe only) -- same single translation unit,
+#  one object per instance as in the image, selected by its [BuildOptions] -DPVUEFI_INSTANCE_CRYPT.
 ##
 
 [Defines]
@@ -34,7 +40,6 @@
   MemoryAllocationLib
   PcdLib
   PrintLib
-  MemEncryptTdxLib
 
 [Pcd]
   # PcdGet64 (extern const / memory load), not FixedPcdGet64 (folded immediate), to match the image

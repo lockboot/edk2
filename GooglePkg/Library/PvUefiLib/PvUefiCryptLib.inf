@@ -1,0 +1,49 @@
+## @file
+#  PvUefiLib: guest side of GCE's paravirtual UEFI host-call interface (crypto instance).
+#
+#  Reconstructed from the published GCE TDX firmware (no vendor source). Same single translation
+#  unit as PvUefiLib.inf (PvUefiLib.c), compiled with -DPVUEFI_INSTANCE_CRYPT so the Secure Boot
+#  crypto block is included: the host-delegated Authenticode / PKCS7 / X509 verification calls and
+#  their shared-page staging (MemEncryptTdxLib). Everything else is byte-identical to the default
+#  instance. SECURITY-RELEVANT: the host performs signature verification on the guest's behalf.
+#  Mapped only for SecurityStubDxe (DSC component override, feeding BaseCryptLibPvUefi). See
+#  research/goog-edk2/tools/pvuefi-recon.md.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PvUefiCryptLib
+  FILE_GUID                      = 1961B242-7A1D-445B-8A8F-12EB6E473984
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = PvUefiLib|DXE_DRIVER
+
+[Sources]
+  PvUefiLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  MemEncryptSevLib
+  IoLib
+  MemoryAllocationLib
+  PcdLib
+  PrintLib
+  MemEncryptTdxLib
+
+[Pcd]
+  # PcdGet64 (extern const / memory load), not FixedPcdGet64 (folded immediate), to match the image
+  # and keep the sizeof<=SharedMemSize assert alive (non-const operand).
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize
+
+[BuildOptions]
+  # Select the crypto instance of the shared PvUefiLib.c translation unit.
+  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_CRYPT

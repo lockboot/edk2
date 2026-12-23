@@ -3,38 +3,38 @@
 
   Reconstructed from the published GCE TDX firmware (no vendor source). See
   research/goog-edk2/tools/pvuefi-recon.md for the per-function decode log and the
-  byte-match method. PvUefiLib is the guest end of a host-call channel that GCE's
+  byte-match method. PvUefiLib is the guest end of a host-call channel GCE's
   confidential-VM firmware uses in place of an in-guest variable store: UEFI variable
-  reads and writes, mode transitions, locked-variable registration and Authenticode
+  reads/writes, mode transitions, locked-variable registration and Authenticode
   checks are marshalled into a shared request block and serviced by the hypervisor.
+
+  Two instances, one file
+  -----------------------
+  This single translation unit builds as two library instances. In the image PvUefiGoneVirtual
+  and the request-placement/doorbell path are byte-identical across module types, so they are
+  shared verbatim; the only variation is the Secure Boot crypto block, wrapped in #ifdef
+  PVUEFI_INSTANCE_CRYPT (set via that INF's [BuildOptions] -D; __LINE__ stays put because #ifdef
+  does not renumber physical lines, and it stays one object per instance as in the image):
+    - default (PvUefiLib.inf, BASE): crypto out, no MemEncryptTdxLib. Every consumer uses it
+      (PEI, DXE_CORE, DXE driver/runtime, app), including PvUefiRuntimeDxe.
+    - CRYPT (PvUefiCryptLib.inf): adds host-delegated Authenticode/PKCS7/X509 (MemEncryptTdxLib); SecurityStubDxe only.
 
   Transport
   ---------
-  A register block of 32-bit I/O ports at PVUEFI_IO_BASE (0xAD80), addressed as
-  0xAD80 + 4*Reg:
-    - Reg 0: doorbell / status. Writing the request physical address kicks a call;
-             reading back returns a 2-bit status (2 = busy; poll until it clears).
-    - Reg 3: feature word. The guest negotiates capability bits; BIT16/BIT17 select
-             the maximum payload size and the request-block size.
-    - Reg 4 (port 0xAD90): presence magic (0x1C2198CB) and the PortIO channel.
-  Under TDX these accesses trap through the TDX IoLib so the host observes every one.
+  A register block of 32-bit I/O ports at PVUEFI_IO_BASE (0xAD80), 0xAD80 + 4*Reg:
+  Reg 0 = doorbell/status (write request PA to kick; read low 2 bits, 2 = busy),
+  Reg 3 = feature word (BIT16/BIT17 select payload and request-block size), Reg 4
+  (0xAD90) = presence magic (0x1C2198CB) / PortIO channel. Under TDX the IoLib routes
+  each access through #VE so the host observes every doorbell and poll.
 
-  Request block
-  -------------
-  PVUEFI_REQUEST_V1 (exactly 0x145b0 bytes) is a fixed shared global: a 0x10-byte
-  header (Version, Call selector, RequestSize-in / EFI_STATUS-back) followed by a
-  per-call union. On a non-confidential guest the host reads the block in place; under
-  SEV/TDX it is copied to a fixed shared region (PcdOvmfPvUefiSharedMemBase) before the
-  doorbell and copied back after.
-
-  Layout note
-  -----------
-  Functions are reconstructed body-first to be instruction-exact against the image; the
-  file's source-line layout is then tuned so each DEBUG/ASSERT __LINE__ immediate
-  matches the image byte-for-byte (clang emits __LINE__ as a literal .text operand).
-  The comment blocks and spacing that position each function on its decoded source line
-  are therefore load-bearing for byte-identity -- see the SOURCE-LINE MAP in
-  pvuefi-recon.md. Do not reflow or re-wrap without re-running the build-diff.
+  Request block / layout note
+  ---------------------------
+  PVUEFI_REQUEST_V1 (exactly 0x145b0 bytes) is a fixed shared global (0x10-byte header
+  + per-call union); on SEV/TDX it is copied to PcdOvmfPvUefiSharedMemBase and back.
+  Functions are reconstructed body-first to be instruction-exact; the source-line
+  layout is then tuned so each DEBUG/ASSERT __LINE__ immediate matches the image (clang
+  emits __LINE__ as a literal .text operand). Comment blocks and spacing are therefore
+  load-bearing -- do not reflow or renumber (incl. #ifdef additions) without re-diffing.
 **/
 
 #include <Uefi.h>
@@ -758,7 +758,7 @@ PvUefiGetFirmwareInfo (
 // handed to a host call is copied into pages converted to shared/unencrypted; on a non-confidential
 // guest the caller's buffer is used in place. The Secure Boot crypto calls below stage through these.
 //
-
+#ifdef PVUEFI_INSTANCE_CRYPT
 // Flip Pages at Buffer to host-visible: clear the SEV C-bit and/or set the TDX shared GPA bit.
 STATIC
 EFI_STATUS
@@ -1042,7 +1042,7 @@ PvUefiX509GetTbsCert (
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
-
+#endif
 //
 // --- GCE boot-flow calls used by UefiBootManagerLib / FallbackEmulationLib (names ours) ---
 //
