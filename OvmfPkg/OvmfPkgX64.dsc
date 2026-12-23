@@ -892,6 +892,9 @@
       # PvUefiLib crypto instance: BaseCryptLibPvUefi delegates Authenticode/PKCS7/X509 to the host
       # via these PvUefiLib wrappers, which only this instance compiles (-DPVUEFI_INSTANCE_CRYPT).
       PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiCryptLib.inf
+      # GCE: see AmdSevDxe - real AmdSvsmLib for the SNP page-state PVALIDATE path (DxeMemEncryptSevLib);
+      # the image links it here, not the G47 DXE Null stub. Component-scoped.
+      AmdSvsmLib|OvmfPkg/Library/AmdSvsmLib/AmdSvsmLib.inf
 !if $(SECURE_BOOT_ENABLE) == TRUE
       NULL|SecurityPkg/Library/DxeImageVerificationLib/DxeImageVerificationLib.inf
 !endif
@@ -1128,8 +1131,16 @@
   OvmfPkg/AmdSevDxe/AmdSevDxe.inf {
     <LibraryClasses>
     PciLib|MdePkg/Library/BasePciLibCf8/BasePciLibCf8.inf
+    # GCE: this SEV DXE driver changes SNP page state via (Dxe)MemEncryptSevLib, whose PVALIDATE
+    # path calls AmdSvsmSnpPvalidate. The image links the real AmdSvsmLib here (205-insn PVALIDATE
+    # routine), not the G47 DXE Null stub; component-scoped so the non-SEV DXE drivers stay on Null.
+    AmdSvsmLib|OvmfPkg/Library/AmdSvsmLib/AmdSvsmLib.inf
   }
-  OvmfPkg/IoMmuDxe/IoMmuDxe.inf
+  OvmfPkg/IoMmuDxe/IoMmuDxe.inf {
+    <LibraryClasses>
+    # GCE: see AmdSevDxe above - real AmdSvsmLib for the SNP page-state PVALIDATE path.
+    AmdSvsmLib|OvmfPkg/Library/AmdSvsmLib/AmdSvsmLib.inf
+  }
 
   OvmfPkg/TdxDxe/TdxDxe.inf
 
@@ -1183,7 +1194,12 @@
   #
   # Variable driver stack (non-SMM)
   #
-  OvmfPkg/QemuFlashFvbServicesRuntimeDxe/FvbServicesRuntimeDxe.inf
+  OvmfPkg/QemuFlashFvbServicesRuntimeDxe/FvbServicesRuntimeDxe.inf {
+    <LibraryClasses>
+    # GCE: see AmdSevDxe - real AmdSvsmLib for the SNP page-state PVALIDATE path (this is a
+    # DXE_RUNTIME_DRIVER, so it otherwise takes the G47 DXE_RUNTIME Null; component-scoped).
+    AmdSvsmLib|OvmfPkg/Library/AmdSvsmLib/AmdSvsmLib.inf
+  }
   OvmfPkg/EmuVariableFvbRuntimeDxe/Fvb.inf {
     <LibraryClasses>
       PlatformFvbLib|OvmfPkg/Library/EmuVariableFvbLib/EmuVariableFvbLib.inf
