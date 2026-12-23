@@ -21,6 +21,7 @@
 #include <Library/QemuFwCfgS3Lib.h>           // QemuFwCfgS3Enabled()
 #include <Library/UefiBootServicesTableLib.h> // gBS
 #include <Library/TpmMeasurementLib.h>
+#include <Protocol/PciRootBridgeIo.h>         // EFI_PCI_ROOT_BRIDGE_IO_PROTOCOL
 
 #include "AcpiPlatform.h"
 
@@ -51,6 +52,11 @@ typedef struct {
 #define QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE2  0x80000004
 #define QEMU_LOADER_CMD_GCE_DUMP_BYTES           0x80000005
 
+//
+// Maximum number of host PCI _CRS whitelist entries ("etc/pci-crs-whitelist").
+//
+#define PCI_CRS_WHITELIST_MAX_ENTRIES  11
+
 #pragma pack (1)
 //
 // QEMU_LOADER_CMD_GCE_DUMP_BYTES: hex-dump Length bytes starting at Offset in
@@ -79,12 +85,68 @@ typedef struct {
   UINT32    Window64EndOffset;
   UINT32    Window64LengthOffset;
 } GCE_LOADER_ADD_PCI_HOLES;
+
+//
+// A pair of byte offsets into the target blob, for one host PCI _CRS allowlist
+// entry: where its base and (inclusive) end are to be written.
+//
+typedef struct {
+  UINT32    StartOffset;
+  UINT32    EndOffset;
+} GCE_LOADER_ALLOWLIST_OFFSET;
+
+#define GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT  4
+#define GCE_PCI_ROOT_STAGE2_ALLOWLIST_COUNT \
+  (PCI_CRS_WHITELIST_MAX_ENTRIES - GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT)
+
+//
+// QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE1: for the PCI root bridge numbered
+// BusIndex, patch that bus's 16/32/64-bit window base/end values and the first
+// GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT CRS allowlist entries into the named blob
+// at the host-provided offsets.
+//
+typedef struct {
+  UINT8                          File[QEMU_LOADER_FNAME_SIZE]; // NUL-terminated
+  UINT32                         Window32BaseOffset;
+  UINT32                         Window32EndOffset;
+  UINT32                         Window64PresentOffset;
+  UINT32                         Window64BaseOffset;
+  UINT32                         Window64EndOffset;
+  UINT32                         Window64LengthOffset;
+  UINT32                         Window16BaseOffset;
+  UINT32                         Window16EndOffset;
+  GCE_LOADER_ALLOWLIST_OFFSET    AllowlistOffsets[GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT];
+  UINT8                          BusIndex;
+  UINT8                          Reserved[3];
+} GCE_LOADER_ADD_PCI_ROOT_STAGE1;
+
+//
+// QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE2: patch the remaining CRS allowlist
+// entries for bus BusIndex into the named blob.
+//
+typedef struct {
+  UINT8                          File[QEMU_LOADER_FNAME_SIZE]; // NUL-terminated
+  GCE_LOADER_ALLOWLIST_OFFSET    AllowlistOffsets[GCE_PCI_ROOT_STAGE2_ALLOWLIST_COUNT];
+  UINT8                          BusIndex;
+  UINT8                          Padding[11];
+} GCE_LOADER_ADD_PCI_ROOT_STAGE2;
 #pragma pack ()
 
 //
-// Maximum number of host PCI _CRS whitelist entries ("etc/pci-crs-whitelist").
+// Per-PCI-root-bridge window information, collected from the
+// EFI_PCI_ROOT_BRIDGE_IO_PROTOCOL instances. All *End values are inclusive.
 //
-#define PCI_CRS_WHITELIST_MAX_ENTRIES  11
+typedef struct {
+  UINT8      BusNumber;
+  BOOLEAN    Stage1Done;
+  BOOLEAN    Stage2Done;
+  UINT16     Window16Base;
+  UINT16     Window16End;
+  UINT32     Window32Base;
+  UINT32     Window32End;
+  UINT64     Window64Base;
+  UINT64     Window64End;
+} GCE_PCI_BUS_INFO;
 
 //
 // One host-whitelisted PCI resource window, as an inclusive range.
@@ -1412,6 +1474,361 @@ ProcessCmdAddPciHoles (
 }
 
 /**
+  Collect per-PCI-root-bridge window information (GCE).
+
+  Enumerates the EFI_PCI_ROOT_BRIDGE_IO_PROTOCOL instances and, from each root
+  bridge's Configuration() address-space descriptors, records the I/O (16-bit),
+  32-bit MMIO and 64-bit MMIO window base/end (inclusive) and the bus number.
+  The returned array (caller frees with FreePool) is used by the AddPciRoot
+  stage commands.
+
+  @param[out]  Count  Number of entries returned.
+
+  @return  Allocated array of GCE_PCI_BUS_INFO, or NULL on failure.
+**/
+STATIC
+GCE_PCI_BUS_INFO *
+GetPciInfo (
+  OUT UINTN  *Count
+  )
+{
+  EFI_STATUS        Status;
+  EFI_HANDLE        *Handles;
+  UINTN             HandleCount;
+  GCE_PCI_BUS_INFO  *BusInfo;
+  UINTN             Index;
+
+  *Count      = 0;
+  Handles     = NULL;
+  HandleCount = 0;
+
+  Status = gBS->LocateHandleBuffer (
+                  ByProtocol,
+                  &gEfiPciRootBridgeIoProtocolGuid,
+                  NULL,
+                  &HandleCount,
+                  &Handles
+                  );
+  if (EFI_ERROR (Status) || (HandleCount == 0)) {
+    DEBUG ((DEBUG_WARN, "%a: Unable to get PCI INFO\n", __FUNCTION__));
+    return NULL;
+  }
+
+  DEBUG ((DEBUG_INFO, "PCI: Buffer handle count %x\n", HandleCount));
+
+  BusInfo = AllocateZeroPool (HandleCount * sizeof (GCE_PCI_BUS_INFO));
+  if (BusInfo == NULL) {
+    FreePool (Handles);
+    return NULL;
+  }
+
+  for (Index = 0; Index < HandleCount; Index++) {
+    EFI_PCI_ROOT_BRIDGE_IO_PROTOCOL    *RootBridgeIo;
+    EFI_ACPI_ADDRESS_SPACE_DESCRIPTOR  *Descriptor;
+
+    DEBUG ((DEBUG_INFO, "PCI: Starting Handle %x\n", Index));
+
+    Status = gBS->HandleProtocol (
+                    Handles[Index],
+                    &gEfiPciRootBridgeIoProtocolGuid,
+                    (VOID **)&RootBridgeIo
+                    );
+    if (EFI_ERROR (Status)) {
+      continue;
+    }
+
+    Status = RootBridgeIo->Configuration (RootBridgeIo, (VOID **)&Descriptor);
+    if (EFI_ERROR (Status)) {
+      continue;
+    }
+
+    while (Descriptor->Desc != ACPI_END_TAG_DESCRIPTOR) {
+      DEBUG ((
+        DEBUG_INFO,
+        "ACPI PCI: AddrMin: %Lx, AddrMax: %Lx, AddrLen %Lx ResType: %Lx, AddrSpaceGran: %Lx\n",
+        Descriptor->AddrRangeMin,
+        Descriptor->AddrRangeMax,
+        Descriptor->AddrLen,
+        (UINT64)Descriptor->ResType,
+        Descriptor->AddrSpaceGranularity
+        ));
+
+      switch (Descriptor->ResType) {
+        case ACPI_ADDRESS_SPACE_TYPE_BUS:
+          BusInfo[Index].BusNumber = (UINT8)Descriptor->AddrRangeMin;
+          break;
+
+        case ACPI_ADDRESS_SPACE_TYPE_IO:
+          BusInfo[Index].Window16Base = (UINT16)Descriptor->AddrRangeMin;
+          BusInfo[Index].Window16End  = (UINT16)Descriptor->AddrRangeMax;
+          break;
+
+        case ACPI_ADDRESS_SPACE_TYPE_MEM:
+          if (Descriptor->AddrSpaceGranularity == 32) {
+            BusInfo[Index].Window32Base = (UINT32)Descriptor->AddrRangeMin;
+            BusInfo[Index].Window32End  = (UINT32)Descriptor->AddrRangeMax;
+          } else if (Descriptor->AddrSpaceGranularity == 64) {
+            BusInfo[Index].Window64Base = Descriptor->AddrRangeMin;
+            BusInfo[Index].Window64End  = Descriptor->AddrRangeMax;
+          }
+
+          break;
+
+        default:
+          break;
+      }
+
+      Descriptor = (EFI_ACPI_ADDRESS_SPACE_DESCRIPTOR *)
+                   ((UINT8 *)Descriptor + sizeof (EFI_ACPI_ADDRESS_SPACE_DESCRIPTOR));
+    }
+  }
+
+  FreePool (Handles);
+  *Count = HandleCount;
+  return BusInfo;
+}
+
+/**
+  Find the GCE_PCI_BUS_INFO for a given bus number.
+
+  @param[in] BusInfo    The array returned by GetPciInfo.
+  @param[in] Count      The number of entries in BusInfo.
+  @param[in] BusNumber  The PCI bus number to find.
+
+  @return  Pointer to the matching entry, or NULL.
+**/
+STATIC
+GCE_PCI_BUS_INFO *
+FindPciBusInfo (
+  IN GCE_PCI_BUS_INFO  *BusInfo,
+  IN UINTN             Count,
+  IN UINT8             BusNumber
+  )
+{
+  UINTN  Index;
+
+  for (Index = 0; Index < Count; Index++) {
+    if (BusInfo[Index].BusNumber == BusNumber) {
+      return &BusInfo[Index];
+    }
+  }
+
+  return NULL;
+}
+
+/**
+  Write a host PCI _CRS allowlist entry's base and inclusive end into a blob.
+
+  @param[in,out] Blob    The blob being patched.
+  @param[in]     Offset  The {start, end} offset pair from the loader command.
+  @param[in]     Entry   The allowlist entry to write.
+**/
+STATIC
+VOID
+WriteAllowlistEntry (
+  IN OUT BLOB                               *Blob,
+  IN     CONST GCE_LOADER_ALLOWLIST_OFFSET  *Offset,
+  IN     CONST PCI_CRS_WHITELIST_ENTRY      *Entry
+  )
+{
+  *(UINT32 *)(Blob->Base + Offset->StartOffset) = Entry->Base;
+  *(UINT32 *)(Blob->Base + Offset->EndOffset)   = Entry->End;
+}
+
+/**
+  Process a QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE1 command (GCE extension).
+
+  For the PCI root bridge identified by BusIndex, patch that bus's 16/32/64-bit
+  window base/end values and the first GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT CRS
+  allowlist entries into the named blob at the host-provided offsets. All target
+  ranges are bounds-checked against the blob size first.
+**/
+STATIC
+EFI_STATUS
+ProcessCmdAddPciRootStage1 (
+  IN CONST GCE_LOADER_ADD_PCI_ROOT_STAGE1  *Cmd,
+  IN CONST ORDERED_COLLECTION              *Tracker,
+  IN GCE_PCI_BUS_INFO                      *BusInfo,
+  IN UINTN                                 BusCount
+  )
+{
+  ORDERED_COLLECTION_ENTRY  *TrackerEntry;
+  BLOB                      *Blob;
+  GCE_PCI_BUS_INFO          *Bus;
+  PCI_CRS_FIRMWARE_DATA     Data;
+  UINTN                     Index;
+
+  if (Cmd->File[QEMU_LOADER_FNAME_SIZE - 1] != '\0') {
+    DEBUG ((DEBUG_ERROR, "%a: malformed file name\n", __FUNCTION__));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  TrackerEntry = OrderedCollectionFind (Tracker, Cmd->File);
+  if (TrackerEntry == NULL) {
+    DEBUG ((DEBUG_ERROR, "%a: invalid blob reference \"%a\"\n", __FUNCTION__, Cmd->File));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  Blob = OrderedCollectionUserStruct (TrackerEntry);
+
+  Bus = FindPciBusInfo (BusInfo, BusCount, Cmd->BusIndex);
+  if (Bus == NULL) {
+    return EFI_SUCCESS;
+  }
+
+  if (Bus->Stage1Done) {
+    DEBUG ((DEBUG_ERROR, "Duplicate stage 1 for bus %d\n", Cmd->BusIndex));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  //
+  // Bounds-check every target range (offset-first so it cannot underflow).
+  //
+  if ((Cmd->Window32BaseOffset > Blob->Size) ||
+      (Blob->Size - Cmd->Window32BaseOffset < sizeof (UINT32)) ||
+      (Cmd->Window32EndOffset > Blob->Size) ||
+      (Blob->Size - Cmd->Window32EndOffset < sizeof (UINT32)) ||
+      (Cmd->Window64PresentOffset > Blob->Size) ||
+      (Blob->Size - Cmd->Window64PresentOffset < sizeof (UINT8)) ||
+      (Cmd->Window64BaseOffset > Blob->Size) ||
+      (Blob->Size - Cmd->Window64BaseOffset < sizeof (UINT64)) ||
+      (Cmd->Window64EndOffset > Blob->Size) ||
+      (Blob->Size - Cmd->Window64EndOffset < sizeof (UINT64)) ||
+      (Cmd->Window64LengthOffset > Blob->Size) ||
+      (Blob->Size - Cmd->Window64LengthOffset < sizeof (UINT64)) ||
+      (Cmd->Window16BaseOffset > Blob->Size) ||
+      (Blob->Size - Cmd->Window16BaseOffset < sizeof (UINT16)) ||
+      (Cmd->Window16EndOffset > Blob->Size) ||
+      (Blob->Size - Cmd->Window16EndOffset < sizeof (UINT16)))
+  {
+    DEBUG ((DEBUG_ERROR, "%a: invalid offsets in \"%a\"\n", __FUNCTION__, Cmd->File));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  for (Index = 0; Index < GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT; Index++) {
+    if ((Cmd->AllowlistOffsets[Index].StartOffset > Blob->Size) ||
+        (Blob->Size - Cmd->AllowlistOffsets[Index].StartOffset < sizeof (UINT32)) ||
+        (Cmd->AllowlistOffsets[Index].EndOffset > Blob->Size) ||
+        (Blob->Size - Cmd->AllowlistOffsets[Index].EndOffset < sizeof (UINT32)))
+    {
+      DEBUG ((DEBUG_ERROR, "%a: invalid offsets in \"%a\"\n", __FUNCTION__, Cmd->File));
+      return EFI_PROTOCOL_ERROR;
+    }
+  }
+
+  DEBUG ((
+    DEBUG_INFO,
+    "Writing DSDT for bus %x. PciBase16: %x, PciEnd16: %x PciBase32: %x, PciEnd32: %x PciBase64: %Lx, PciEnd64: %Lx\n",
+    Cmd->BusIndex,
+    Bus->Window16Base,
+    Bus->Window16End,
+    Bus->Window32Base,
+    Bus->Window32End,
+    Bus->Window64Base,
+    Bus->Window64End
+    ));
+
+  //
+  // Per-bus window values (ends are inclusive).
+  //
+  *(UINT16 *)(Blob->Base + Cmd->Window16BaseOffset) = Bus->Window16Base;
+  *(UINT16 *)(Blob->Base + Cmd->Window16EndOffset)  = Bus->Window16End;
+  *(UINT32 *)(Blob->Base + Cmd->Window32BaseOffset) = Bus->Window32Base;
+  *(UINT32 *)(Blob->Base + Cmd->Window32EndOffset)  = Bus->Window32End;
+
+  if (Bus->Window64Base != 0) {
+    Blob->Base[Cmd->Window64PresentOffset]                       = 1;
+    *(UINT64 *)(Blob->Base + Cmd->Window64BaseOffset)            = Bus->Window64Base;
+    *(UINT64 *)(Blob->Base + Cmd->Window64EndOffset)             = Bus->Window64End;
+    *(UINT64 *)(Blob->Base + Cmd->Window64LengthOffset)          = Bus->Window64End - Bus->Window64Base + 1;
+  } else {
+    Blob->Base[Cmd->Window64PresentOffset] = 0;
+  }
+
+  //
+  // The first GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT allowlist entries.
+  //
+  PopulatePciCrsFirmwareData (&Data);
+  for (Index = 0; Index < GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT; Index++) {
+    WriteAllowlistEntry (Blob, &Cmd->AllowlistOffsets[Index], &Data.PciWhitelist[Index]);
+  }
+
+  Bus->Stage1Done = TRUE;
+  return EFI_SUCCESS;
+}
+
+/**
+  Process a QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE2 command (GCE extension).
+
+  Patch the remaining CRS allowlist entries (those after the ones handled by
+  stage 1) for bus BusIndex into the named blob.
+**/
+STATIC
+EFI_STATUS
+ProcessCmdAddPciRootStage2 (
+  IN CONST GCE_LOADER_ADD_PCI_ROOT_STAGE2  *Cmd,
+  IN CONST ORDERED_COLLECTION              *Tracker,
+  IN GCE_PCI_BUS_INFO                      *BusInfo,
+  IN UINTN                                 BusCount
+  )
+{
+  ORDERED_COLLECTION_ENTRY  *TrackerEntry;
+  BLOB                      *Blob;
+  GCE_PCI_BUS_INFO          *Bus;
+  PCI_CRS_FIRMWARE_DATA     Data;
+  UINTN                     Index;
+
+  if (Cmd->File[QEMU_LOADER_FNAME_SIZE - 1] != '\0') {
+    DEBUG ((DEBUG_ERROR, "%a: malformed file name\n", __FUNCTION__));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  TrackerEntry = OrderedCollectionFind (Tracker, Cmd->File);
+  if (TrackerEntry == NULL) {
+    DEBUG ((DEBUG_ERROR, "%a: invalid blob reference \"%a\"\n", __FUNCTION__, Cmd->File));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  Blob = OrderedCollectionUserStruct (TrackerEntry);
+
+  Bus = FindPciBusInfo (BusInfo, BusCount, Cmd->BusIndex);
+  if (Bus == NULL) {
+    return EFI_SUCCESS;
+  }
+
+  if (Bus->Stage2Done) {
+    DEBUG ((DEBUG_ERROR, "Duplicate stage 2 for bus %d\n", Cmd->BusIndex));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  for (Index = 0; Index < GCE_PCI_ROOT_STAGE2_ALLOWLIST_COUNT; Index++) {
+    if ((Cmd->AllowlistOffsets[Index].StartOffset > Blob->Size) ||
+        (Blob->Size - Cmd->AllowlistOffsets[Index].StartOffset < sizeof (UINT32)) ||
+        (Cmd->AllowlistOffsets[Index].EndOffset > Blob->Size) ||
+        (Blob->Size - Cmd->AllowlistOffsets[Index].EndOffset < sizeof (UINT32)))
+    {
+      DEBUG ((DEBUG_ERROR, "%a: invalid offsets in \"%a\"\n", __FUNCTION__, Cmd->File));
+      return EFI_PROTOCOL_ERROR;
+    }
+  }
+
+  //
+  // Stage 2 handles the allowlist entries after stage 1's.
+  //
+  PopulatePciCrsFirmwareData (&Data);
+  for (Index = 0; Index < GCE_PCI_ROOT_STAGE2_ALLOWLIST_COUNT; Index++) {
+    WriteAllowlistEntry (
+      Blob,
+      &Cmd->AllowlistOffsets[Index],
+      &Data.PciWhitelist[GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT + Index]
+      );
+  }
+
+  Bus->Stage2Done = TRUE;
+  return EFI_SUCCESS;
+}
+
+/**
   Download, process, and install ACPI table data from the QEMU loader
   interface.
 
@@ -1456,6 +1873,11 @@ InstallQemuFwCfgTables (
   ORDERED_COLLECTION        *SeenPointers;
   ORDERED_COLLECTION_ENTRY  *SeenPointerEntry, *SeenPointerEntry2;
   EFI_HANDLE                QemuAcpiHandle;
+  GCE_PCI_BUS_INFO          *PciBusInfo;
+  UINTN                     PciBusCount;
+
+  PciBusInfo  = NULL;
+  PciBusCount = 0;
 
   Status = QemuFwCfgFindFile ("etc/table-loader", &FwCfgItem, &FwCfgSize);
   if (EFI_ERROR (Status)) {
@@ -1527,6 +1949,12 @@ InstallQemuFwCfgTables (
   }
 
   //
+  // Collect per-PCI-root-bridge window info for the GCE AddPciRoot commands.
+  // A NULL result just means those commands find no matching bus and no-op.
+  //
+  PciBusInfo = GetPciInfo (&PciBusCount);
+
+  //
   // first pass: process the commands
   //
   // "WritePointerSubsetEnd" points one past the last successful
@@ -1574,6 +2002,24 @@ InstallQemuFwCfgTables (
         Status = ProcessCmdAddPciHoles (
                    (CONST GCE_LOADER_ADD_PCI_HOLES *)&LoaderEntry->Command,
                    Tracker
+                   );
+        break;
+
+      case QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE1:
+        Status = ProcessCmdAddPciRootStage1 (
+                   (CONST GCE_LOADER_ADD_PCI_ROOT_STAGE1 *)&LoaderEntry->Command,
+                   Tracker,
+                   PciBusInfo,
+                   PciBusCount
+                   );
+        break;
+
+      case QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE2:
+        Status = ProcessCmdAddPciRootStage2 (
+                   (CONST GCE_LOADER_ADD_PCI_ROOT_STAGE2 *)&LoaderEntry->Command,
+                   Tracker,
+                   PciBusInfo,
+                   PciBusCount
                    );
         break;
 
@@ -1742,6 +2188,10 @@ RollbackWritePointersAndFreeTracker:
   }
 
   OrderedCollectionUninit (Tracker);
+
+  if (PciBusInfo != NULL) {
+    FreePool (PciBusInfo);
+  }
 
 FreeS3Context:
   if (S3Context != NULL) {
