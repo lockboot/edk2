@@ -16,6 +16,14 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include "Language.h"
 #include "HwErrRecSupport.h"
 #include <Library/VariablePolicyHelperLib.h>
+#include <Library/IoLib.h>
+#include <Library/PvUefiLib.h>
+
+//
+// GCE: the host-notify I/O port, defined in UefiBootManagerLib (BmBoot.c). On the final
+// unable-to-boot path BdsEntry reports the failure to the host before dead-looping.
+//
+extern UINT16  GceHostNotifyPort;
 
 #define SET_BOOT_OPTION_SUPPORT_KEY_COUNT(a, c)  { \
       (a) = ((a) & ~EFI_BOOT_OPTION_SUPPORT_COUNT) | (((c) << LowBitSet32 (EFI_BOOT_OPTION_SUPPORT_COUNT)) & EFI_BOOT_OPTION_SUPPORT_COUNT); \
@@ -691,6 +699,7 @@ BdsEntry (
   EFI_DEVICE_PATH_PROTOCOL        *FilePath;
   EFI_STATUS                      BootManagerMenuStatus;
   EFI_BOOT_MANAGER_LOAD_OPTION    PlatformDefaultBootOption;
+  UINT16                          Port;
 
   HotkeyTriggered = NULL;
   Status          = EFI_SUCCESS;
@@ -1115,6 +1124,16 @@ BdsEntry (
   EfiBootManagerFreeLoadOption (&PlatformDefaultBootOption);
 
   DEBUG ((DEBUG_ERROR, "[Bds] Unable to boot!\n"));
+
+  PvUefiLogBootInfo (0, 0);
+
+  Port = GceHostNotifyPort;
+  if ((Port != 0) && (IoRead32 (Port) != 0)) {
+    IoWrite32 (Port, 6);
+    IoWrite32 (Port, 2);
+    IoWrite32 (Port, 2);
+  }
+
   PlatformBootManagerUnableToBoot ();
   CpuDeadLoop ();
 }

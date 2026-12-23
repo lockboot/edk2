@@ -37,6 +37,7 @@
 [Packages]
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
+  GooglePkg/GooglePkg.dec
 
 [LibraryClasses]
   DevicePathLib
@@ -54,6 +55,8 @@
   PlatformBootManagerLib
   PcdLib
   PrintLib
+  IoLib
+  PvUefiLib
 
 [Guids]
   gEfiGlobalVariableGuid                        ## SOMETIMES_PRODUCES ## Variable:L"BootNext" (The number of next boot option)
