@@ -95,8 +95,8 @@ StrCaseCmp (
   }
 
   while ((*First != L'\0') && (*Second != L'\0')) {
-    A = ((*First >= L'a') && (*First <= L'z')) ? (CHAR16)(*First - 0x20) : *First;
-    B = ((*Second >= L'a') && (*Second <= L'z')) ? (CHAR16)(*Second - 0x20) : *Second;
+    A = ((CHAR16)(*First - L'a') < 26) ? (CHAR16)(*First - 0x20) : *First;
+    B = ((CHAR16)(*Second - L'a') < 26) ? (CHAR16)(*Second - 0x20) : *Second;
     if (A != B) {
       break;
     }
@@ -105,8 +105,8 @@ StrCaseCmp (
     Second++;
   }
 
-  A = ((*First >= L'a') && (*First <= L'z')) ? (CHAR16)(*First - 0x20) : *First;
-  B = ((*Second >= L'a') && (*Second <= L'z')) ? (CHAR16)(*Second - 0x20) : *Second;
+  A = ((CHAR16)(*First - L'a') < 26) ? (CHAR16)(*First - 0x20) : *First;
+  B = ((CHAR16)(*Second - L'a') < 26) ? (CHAR16)(*Second - 0x20) : *Second;
   return (INTN)A - (INTN)B;
 }
 
