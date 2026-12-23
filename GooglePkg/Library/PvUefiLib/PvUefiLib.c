@@ -1076,12 +1076,20 @@ PvUefiRegisterLockedVariable (
   IN  EFI_GUID  *VendorGuid
   )
 {
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
+
   PvUefiInitRequest (PvUefiCallRegisterLockedVariable);
 
   StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
   mRequest.u.GetVariable.VendorGuid = *VendorGuid;
 
   PvUefiCall ();
+
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
+  }
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
