@@ -22,6 +22,8 @@
 #include <Library/UefiBootServicesTableLib.h> // gBS
 #include <Library/TpmMeasurementLib.h>
 #include <Protocol/PciRootBridgeIo.h>         // EFI_PCI_ROOT_BRIDGE_IO_PROTOCOL
+#include <Library/MemEncryptSevLib.h>         // MemEncryptSevIsEnabled()
+#include <Library/MemEncryptTdxLib.h>         // MemEncryptTdxIsEnabled()
 
 #include "AcpiPlatform.h"
 
@@ -146,16 +148,23 @@ typedef struct {
 // Per-PCI-root-bridge window information, collected from the
 // EFI_PCI_ROOT_BRIDGE_IO_PROTOCOL instances. All *End values are inclusive.
 //
+#define GCE_PCI_FLAG_MMIO32  0x1
+#define GCE_PCI_FLAG_MMIO64  0x2
+#define GCE_PCI_FLAG_IO      0x4
+#define GCE_PCI_FLAG_BUS     0x8
 typedef struct {
-  UINT8      BusNumber;
-  BOOLEAN    Stage1Done;
-  BOOLEAN    Stage2Done;
-  UINT16     Window16Base;
-  UINT16     Window16End;
   UINT32     Window32Base;
   UINT32     Window32End;
   UINT64     Window64Base;
   UINT64     Window64End;
+  UINT8      BusNumber;
+  UINT8      BusEnd;
+  UINT16     Window16Base;
+  UINT16     Window16End;
+  UINT8      PcdFlags;
+  UINT8      SeenFlags;
+  BOOLEAN    Stage1Done;
+  BOOLEAN    Stage2Done;
 } GCE_PCI_BUS_INFO;
 
 //
@@ -1496,6 +1505,164 @@ ProcessCmdAddPciHoles (
 
   @return  Allocated array of GCE_PCI_BUS_INFO, or NULL on failure.
 **/
+EFI_STATUS
+EFIAPI
+ParseBridgeDescriptor (
+  IN  CONST EFI_ACPI_ADDRESS_SPACE_DESCRIPTOR  *Descriptor,
+  OUT GCE_PCI_BUS_INFO                         *Bus
+  )
+{
+  switch (Descriptor->ResType) {
+    case ACPI_ADDRESS_SPACE_TYPE_BUS:
+      if ((Bus->SeenFlags & GCE_PCI_FLAG_BUS) != 0) {
+        return EFI_INVALID_PARAMETER;
+      }
+
+      Bus->SeenFlags |= GCE_PCI_FLAG_BUS;
+      Bus->BusNumber  = (UINT8)Descriptor->AddrRangeMin;
+      Bus->BusEnd     = (UINT8)Descriptor->AddrRangeMax;
+      break;
+
+    case ACPI_ADDRESS_SPACE_TYPE_IO:
+      if ((Bus->SeenFlags & GCE_PCI_FLAG_IO) != 0) {
+        return EFI_INVALID_PARAMETER;
+      }
+
+      Bus->SeenFlags    |= GCE_PCI_FLAG_IO;
+      Bus->Window16Base  = (UINT16)Descriptor->AddrRangeMin;
+      Bus->Window16End   = (UINT16)Descriptor->AddrRangeMax;
+      break;
+
+    case ACPI_ADDRESS_SPACE_TYPE_MEM:
+      if (Descriptor->AddrSpaceGranularity == 64) {
+        if ((Bus->SeenFlags & GCE_PCI_FLAG_MMIO64) != 0) {
+          return EFI_INVALID_PARAMETER;
+        }
+
+        Bus->SeenFlags    |= GCE_PCI_FLAG_MMIO64;
+        Bus->Window64Base  = Descriptor->AddrRangeMin;
+        Bus->Window64End   = Descriptor->AddrRangeMax;
+      } else if (Descriptor->AddrSpaceGranularity == 32) {
+        if ((Bus->SeenFlags & GCE_PCI_FLAG_MMIO32) != 0) {
+          return EFI_INVALID_PARAMETER;
+        }
+
+        Bus->SeenFlags    |= GCE_PCI_FLAG_MMIO32;
+        Bus->Window32Base  = (UINT32)Descriptor->AddrRangeMin;
+        Bus->Window32End   = (UINT32)Descriptor->AddrRangeMax;
+      } else {
+        return EFI_INVALID_PARAMETER;
+      }
+
+      break;
+
+    default:
+      if (MemEncryptSevIsEnabled () && MemEncryptTdxIsEnabled ()) {
+        DEBUG ((DEBUG_ERROR, "Unregonized PCI descriptor type %x\n", (UINT32)Descriptor->ResType));
+      }
+
+      return EFI_INVALID_PARAMETER;
+  }
+
+  return EFI_SUCCESS;
+}
+
+VOID
+EFIAPI
+ApplyPcdWindowOverrides (
+  IN OUT GCE_PCI_BUS_INFO  *BusInfo,
+  IN     UINTN             Count
+  )
+{
+  UINTN   Index;
+  UINTN   IoIndex;
+  UINTN   Mmio32Index;
+  UINTN   Mmio64Index;
+  UINTN   BusIndex;
+  UINT16  MaxIoBase;
+  UINT32  MaxMmio32Base;
+  UINT64  MaxMmio64Base;
+  UINT8   MaxBusNumber;
+  UINT64  IoBase;
+  UINT64  IoSize;
+  UINT64  Mmio32Base;
+  UINT64  Mmio32Size;
+  UINT64  Mmio64Base;
+  UINT64  Mmio64Size;
+
+  IoIndex       = MAX_UINTN;
+  Mmio32Index   = MAX_UINTN;
+  Mmio64Index   = MAX_UINTN;
+  BusIndex      = MAX_UINTN;
+  MaxIoBase     = 0;
+  MaxMmio32Base = 0;
+  MaxMmio64Base = 0;
+  MaxBusNumber  = 0;
+
+  for (Index = 0; Index < Count; Index++) {
+    if (BusInfo[Index].Window16Base > MaxIoBase) {
+      MaxIoBase = BusInfo[Index].Window16Base;
+      IoIndex   = Index;
+    }
+
+    if (BusInfo[Index].Window32Base > MaxMmio32Base) {
+      MaxMmio32Base = BusInfo[Index].Window32Base;
+      Mmio32Index   = Index;
+    }
+
+    if (BusInfo[Index].Window64Base > MaxMmio64Base) {
+      MaxMmio64Base = BusInfo[Index].Window64Base;
+      Mmio64Index   = Index;
+    }
+
+    if (BusInfo[Index].BusNumber >= MaxBusNumber) {
+      MaxBusNumber = BusInfo[Index].BusNumber;
+      BusIndex     = Index;
+    }
+  }
+
+  IoBase     = PcdGet64 (PcdPciIoBase);
+  IoSize     = PcdGet64 (PcdPciIoSize);
+  Mmio32Base = PcdGet64 (PcdPciMmio32Base);
+  Mmio32Size = PcdGet64 (PcdPciMmio32Size);
+  Mmio64Base = PcdGet64 (PcdPciMmio64Base);
+  Mmio64Size = PcdGet64 (PcdPciMmio64Size);
+
+  if ((IoIndex != MAX_UINTN) && (IoSize != 0)) {
+    BusInfo[IoIndex].PcdFlags    |= GCE_PCI_FLAG_IO;
+    BusInfo[IoIndex].Window16End  = (UINT16)(IoBase + IoSize - 1);
+  }
+
+  if ((Mmio32Index != MAX_UINTN) && (Mmio32Size != 0)) {
+    BusInfo[Mmio32Index].PcdFlags    |= GCE_PCI_FLAG_MMIO32;
+    BusInfo[Mmio32Index].Window32End  = (UINT32)(Mmio32Base + Mmio32Size - 1);
+  }
+
+  if ((Mmio64Index != MAX_UINTN) && (Mmio64Size != 0) &&
+      ((BusInfo[Mmio64Index].Window64End >> 32) != 0))
+  {
+    BusInfo[Mmio64Index].PcdFlags    |= GCE_PCI_FLAG_MMIO64;
+    BusInfo[Mmio64Index].Window64End  = Mmio64Base + Mmio64Size - 1;
+  }
+
+  if (BusIndex != MAX_UINTN) {
+    BusInfo[BusIndex].PcdFlags |= GCE_PCI_FLAG_BUS;
+  }
+
+  if (MemEncryptSevIsEnabled () && MemEncryptTdxIsEnabled ()) {
+    DEBUG ((
+      DEBUG_INFO,
+      "ACPI PCI PCD Vals: PcdPciIoBase: %Lx, PcdPciIoSize: %Lx PcdPciMmio32Base: %Lx, PcdPciMmio32Size: %Lx PcdPciMmio64Base: %Lx, PcdPciMmio64Size: %Lx\n",
+      IoBase,
+      IoSize,
+      Mmio32Base,
+      Mmio32Size,
+      Mmio64Base,
+      Mmio64Size
+      ));
+  }
+}
+
 STATIC
 GCE_PCI_BUS_INFO *
 GetPciInfo (
@@ -1553,46 +1720,22 @@ GetPciInfo (
     }
 
     while (Descriptor->Desc != ACPI_END_TAG_DESCRIPTOR) {
-      DEBUG ((
-        DEBUG_INFO,
-        "ACPI PCI: AddrMin: %Lx, AddrMax: %Lx, AddrLen %Lx ResType: %Lx, AddrSpaceGran: %Lx\n",
-        Descriptor->AddrRangeMin,
-        Descriptor->AddrRangeMax,
-        Descriptor->AddrLen,
-        (UINT64)Descriptor->ResType,
-        Descriptor->AddrSpaceGranularity
-        ));
+      if (MemEncryptSevIsEnabled () && MemEncryptTdxIsEnabled ()) {
+        DEBUG ((
+          DEBUG_INFO,
+          "ACPI PCI: AddrMin: %Lx, AddrMax: %Lx, AddrLen %Lx ResType: %Lx, AddrSpaceGran: %Lx\n",
+          Descriptor->AddrRangeMin,
+          Descriptor->AddrRangeMax,
+          Descriptor->AddrLen,
+          (UINT64)Descriptor->ResType,
+          Descriptor->AddrSpaceGranularity
+          ));
+      }
 
-      switch (Descriptor->ResType) {
-        case ACPI_ADDRESS_SPACE_TYPE_BUS:
-          BusInfo[Index].BusNumber = (UINT8)Descriptor->AddrRangeMin;
-          break;
-
-        case ACPI_ADDRESS_SPACE_TYPE_IO:
-          BusInfo[Index].Window16Base = (UINT16)Descriptor->AddrRangeMin;
-          BusInfo[Index].Window16End  = (UINT16)Descriptor->AddrRangeMax;
-          break;
-
-        case ACPI_ADDRESS_SPACE_TYPE_MEM:
-          if (Descriptor->AddrSpaceGranularity == 32) {
-            BusInfo[Index].Window32Base = (UINT32)Descriptor->AddrRangeMin;
-            BusInfo[Index].Window32End  = (UINT32)Descriptor->AddrRangeMax;
-          } else if (Descriptor->AddrSpaceGranularity == 64) {
-            BusInfo[Index].Window64Base = Descriptor->AddrRangeMin;
-            BusInfo[Index].Window64End  = Descriptor->AddrRangeMax;
-          }
-
-          break;
-
-        default:
-          //
-          // The image treats an unknown descriptor type as fatal: it logs and
-          // aborts PCI info collection (returns no bridges). Mirror that.
-          //
-          DEBUG ((DEBUG_ERROR, "Unregonized PCI descriptor type %x\n", (UINT32)Descriptor->ResType));
-          FreePool (BusInfo);
-          FreePool (Handles);
-          return NULL;
+      if (EFI_ERROR (ParseBridgeDescriptor (Descriptor, &BusInfo[Index]))) {
+        FreePool (BusInfo);
+        FreePool (Handles);
+        return NULL;
       }
 
       Descriptor = (EFI_ACPI_ADDRESS_SPACE_DESCRIPTOR *)
@@ -1600,83 +1743,7 @@ GetPciInfo (
     }
   }
 
-  //
-  // Mirror the image's "ACPI PCI PCD Vals" pass: for the root bridge with the
-  // largest base of each window class, override that window's end with the
-  // firmware PCD-derived end (PcdPci*Base + PcdPci*Size - 1). The PCDs are set
-  // earlier (PlatformPei/TdxDxe from the PlatformInfoHob); re-applying them here
-  // is what the image does. Comment ours.
-  //
-  {
-    UINTN   IoIndex;
-    UINTN   Mmio32Index;
-    UINTN   Mmio64Index;
-    UINT16  MaxIoBase;
-    UINT32  MaxMmio32Base;
-    UINT64  MaxMmio64Base;
-    UINT64  IoBase;
-    UINT64  IoSize;
-    UINT64  Mmio32Base;
-    UINT64  Mmio32Size;
-    UINT64  Mmio64Base;
-    UINT64  Mmio64Size;
-
-    IoIndex       = MAX_UINTN;
-    Mmio32Index   = MAX_UINTN;
-    Mmio64Index   = MAX_UINTN;
-    MaxIoBase     = 0;
-    MaxMmio32Base = 0;
-    MaxMmio64Base = 0;
-
-    for (Index = 0; Index < HandleCount; Index++) {
-      if (BusInfo[Index].Window16Base > MaxIoBase) {
-        MaxIoBase = BusInfo[Index].Window16Base;
-        IoIndex   = Index;
-      }
-
-      if (BusInfo[Index].Window32Base > MaxMmio32Base) {
-        MaxMmio32Base = BusInfo[Index].Window32Base;
-        Mmio32Index   = Index;
-      }
-
-      if (BusInfo[Index].Window64Base > MaxMmio64Base) {
-        MaxMmio64Base = BusInfo[Index].Window64Base;
-        Mmio64Index   = Index;
-      }
-    }
-
-    IoBase     = PcdGet64 (PcdPciIoBase);
-    IoSize     = PcdGet64 (PcdPciIoSize);
-    Mmio32Base = PcdGet64 (PcdPciMmio32Base);
-    Mmio32Size = PcdGet64 (PcdPciMmio32Size);
-    Mmio64Base = PcdGet64 (PcdPciMmio64Base);
-    Mmio64Size = PcdGet64 (PcdPciMmio64Size);
-
-    if ((IoSize != 0) && (IoIndex != MAX_UINTN)) {
-      BusInfo[IoIndex].Window16End = (UINT16)(IoBase + IoSize - 1);
-    }
-
-    if ((Mmio32Size != 0) && (Mmio32Index != MAX_UINTN)) {
-      BusInfo[Mmio32Index].Window32End = (UINT32)(Mmio32Base + Mmio32Size - 1);
-    }
-
-    if ((Mmio64Size != 0) && (Mmio64Index != MAX_UINTN) &&
-        ((BusInfo[Mmio64Index].Window64End >> 32) != 0))
-    {
-      BusInfo[Mmio64Index].Window64End = Mmio64Base + Mmio64Size - 1;
-    }
-
-    DEBUG ((
-      DEBUG_INFO,
-      "ACPI PCI PCD Vals: PcdPciIoBase: %Lx, PcdPciIoSize: %Lx PcdPciMmio32Base: %Lx, PcdPciMmio32Size: %Lx PcdPciMmio64Base: %Lx, PcdPciMmio64Size: %Lx\n",
-      IoBase,
-      IoSize,
-      Mmio32Base,
-      Mmio32Size,
-      Mmio64Base,
-      Mmio64Size
-      ));
-  }
+  ApplyPcdWindowOverrides (BusInfo, HandleCount);
 
   FreePool (Handles);
   *Count = HandleCount;
@@ -1879,7 +1946,7 @@ ProcessCmdAddPciRootStage1 (
   *(UINT32 *)(Blob->Base + Cmd->Window32BaseOffset) = Bus->Window32Base;
   *(UINT32 *)(Blob->Base + Cmd->Window32EndOffset)  = Bus->Window32End;
 
-  if (Bus->Window64Base != 0) {
+  if ((Bus->PcdFlags & GCE_PCI_FLAG_MMIO64) != 0) {
     Blob->Base[Cmd->Window64PresentOffset]                       = 1;
     *(UINT64 *)(Blob->Base + Cmd->Window64BaseOffset)            = Bus->Window64Base;
     *(UINT64 *)(Blob->Base + Cmd->Window64EndOffset)             = Bus->Window64End;

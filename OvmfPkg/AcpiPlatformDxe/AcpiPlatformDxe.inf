@@ -38,6 +38,8 @@
   BaseLib
   BaseMemoryLib
   DebugLib
+  MemEncryptSevLib
+  MemEncryptTdxLib
   MemoryAllocationLib
   OrderedCollectionLib
   PcdLib
