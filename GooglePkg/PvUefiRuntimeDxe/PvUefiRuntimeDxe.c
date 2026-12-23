@@ -14,6 +14,8 @@
 #include <Library/DebugLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
+#include <Library/DxeServicesTableLib.h>
+#include <Library/PcdLib.h>
 #include <Library/PvUefiLib.h>
 #include <Guid/EventGroup.h>
 
@@ -190,7 +192,8 @@ PvUefiRuntimeDxeInitialize (
   IN EFI_SYSTEM_TABLE  *SystemTable
   )
 {
-  EFI_STATUS  Status;
+  EFI_STATUS            Status;
+  EFI_PHYSICAL_ADDRESS  SharedBase;
 
   Status = gBS->CreateEventEx (
                   EVT_NOTIFY_SIGNAL,
@@ -243,6 +246,29 @@ PvUefiRuntimeDxeInitialize (
 
   Status = PvUefiRuntimeRegister (PvUefiGetVariable);
   ASSERT_EFI_ERROR (Status);
+
+  //
+  // Map the PvUefi host-call shared page (one 4 KiB MMIO window at PcdOvmfPvUefiSharedMemBase)
+  // into the GCD as a runtime region so it stays addressable after SetVirtualAddressMap. Mirrors
+  // the image: gDS->AddMemorySpace + gDS->SetMemorySpaceAttributes, EFI_MEMORY_RUNTIME | UC.
+  //
+  SharedBase = (EFI_PHYSICAL_ADDRESS)PcdGet64 (PcdOvmfPvUefiSharedMemBase);
+  if (SharedBase != 0) {
+    Status = gDS->AddMemorySpace (
+                    EfiGcdMemoryTypeMemoryMappedIo,
+                    SharedBase,
+                    SIZE_4KB,
+                    EFI_MEMORY_RUNTIME | EFI_MEMORY_UC
+                    );
+    ASSERT_EFI_ERROR (Status);
+
+    Status = gDS->SetMemorySpaceAttributes (
+                    SharedBase,
+                    SIZE_4KB,
+                    EFI_MEMORY_RUNTIME | EFI_MEMORY_UC
+                    );
+    ASSERT_EFI_ERROR (Status);
+  }
 
   Status = gBS->InstallMultipleProtocolInterfaces (
                   &mHandle,
