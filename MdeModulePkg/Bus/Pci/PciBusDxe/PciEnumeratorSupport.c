@@ -2828,6 +2828,7 @@ ResetAllPpbBusNumber (
   UINT8                            Func;
   UINT64                           Address;
   UINT8                            SecondaryBus;
+  UINT8                            SubordinateBus;
   EFI_PCI_ROOT_BRIDGE_IO_PROTOCOL  *PciRootBridgeIo;
 
   PciRootBridgeIo = Bridge->PciRootBridgeIo;
@@ -2862,7 +2863,8 @@ ResetAllPpbBusNumber (
                                           1,
                                           &Register
                                           );
-        SecondaryBus = (UINT8)(Register >> 8);
+        SecondaryBus   = (UINT8)(Register >> 8);
+        SubordinateBus = (UINT8)(Register >> 16);
 
         if (SecondaryBus != 0) {
           ResetAllPpbBusNumber (Bridge, SecondaryBus);
@@ -2870,15 +2872,18 @@ ResetAllPpbBusNumber (
 
         //
         // Reset register 18h, 19h, 1Ah on PCI Bridge
+        // GCE: only if no subordinate bus is programmed yet (comment ours).
         //
-        Register &= 0xFF000000;
-        Status    = PciRootBridgeIo->Pci.Write (
-                                           PciRootBridgeIo,
-                                           EfiPciWidthUint32,
-                                           Address,
-                                           1,
-                                           &Register
-                                           );
+        if (SubordinateBus == 0) {
+          Register &= 0xFF000000;
+          Status    = PciRootBridgeIo->Pci.Write (
+                                             PciRootBridgeIo,
+                                             EfiPciWidthUint32,
+                                             Address,
+                                             1,
+                                             &Register
+                                             );
+        }
       }
 
       if ((Func == 0) && !IS_PCI_MULTI_FUNC (&Pci)) {

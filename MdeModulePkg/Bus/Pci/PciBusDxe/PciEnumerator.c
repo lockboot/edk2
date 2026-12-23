@@ -9,6 +9,12 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 #include "PciBus.h"
 
+// GCE (G28; prototype placement ours).
+EFI_STATUS
+EnableAllPciDevices (
+  IN EFI_PCI_HOST_BRIDGE_RESOURCE_ALLOCATION_PROTOCOL  *PciResAlloc
+  );
+
 /**
   This routine is used to enumerate entire pci bus system
   in a given platform.
@@ -625,16 +631,10 @@ PciHostBridgeDeviceAttribute (
 }
 
 /**
-  GCE: enable I/O, memory and bus-master decoding on a device and every device
-  below it (names and comments ours). Only called when the host sets
-  goog/early-pci to 1; root bridges themselves are skipped.
-  Children are visited depth first.
-
+  GCE: set I/O, memory and bus-master enable on PciIoDevice (unless it is a
+  root bridge) and, depth first, on every device below it. Names ours.
   @param PciIoDevice  The device to start from.
-
-  @retval EFI_SUCCESS  All devices enabled.
-  @retval other        Enabling a device failed.
-
+  @retval EFI_SUCCESS  All devices enabled; otherwise the first error.
 **/
 EFI_STATUS
 EnablePciDevice (

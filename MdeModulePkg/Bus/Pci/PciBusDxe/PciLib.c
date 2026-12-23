@@ -1110,6 +1110,7 @@ PciScanBus (
 
   PciRootBridgeIo = Bridge->PciRootBridgeIo;
   SecondBus       = 0;
+  // GCE: one more line here in the image, no code (placeholder, ours).
   Register        = 0;
   State           = 0;
   Attributes      = (EFI_HPC_PADDING_ATTRIBUTES)0;
@@ -1288,9 +1289,22 @@ PciScanBus (
           }
         }
 
-        Status = PciAllocateBusNumber (Bridge, *SubBusNumber, 1, SubBusNumber);
-        if (EFI_ERROR (Status)) {
-          return Status;
+        // GCE: keep a secondary bus number already programmed in the bridge
+        // (comment ours).
+        Status = PciDevice->PciIo.Pci.Read (
+                                        &PciDevice->PciIo,
+                                        EfiPciIoWidthUint8,
+                                        PCI_BRIDGE_SECONDARY_BUS_REGISTER_OFFSET,
+                                        1,
+                                        &SecondBus
+                                        );
+        if (!EFI_ERROR (Status) && (SecondBus != 0)) {
+          *SubBusNumber = SecondBus;
+        } else {
+          Status = PciAllocateBusNumber (Bridge, *SubBusNumber, 1, SubBusNumber);
+          if (EFI_ERROR (Status)) {
+            return Status;
+          }
         }
 
         SecondBus = *SubBusNumber;

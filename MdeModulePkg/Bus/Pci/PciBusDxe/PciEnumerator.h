@@ -109,14 +109,6 @@ GetMaxOptionRomSize (
   );
 
 /**
-  GCE: enable every device behind every root bridge (ours).
-**/
-EFI_STATUS
-EnableAllPciDevices (
-  IN EFI_PCI_HOST_BRIDGE_RESOURCE_ALLOCATION_PROTOCOL  *PciResAlloc
-  );
-
-/**
   Process attributes of devices on this host bridge
 
   @param PciResAlloc Protocol instance of EFI_PCI_HOST_BRIDGE_RESOURCE_ALLOCATION_PROTOCOL.
