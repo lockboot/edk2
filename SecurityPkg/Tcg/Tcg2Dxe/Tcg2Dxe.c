@@ -1197,19 +1197,6 @@ TcgDxeLogHashEvent (
   return RetStatus;
 }
 
-/**
-  GCE measured-boot policy gate (name ours; reconstructed from the image). Decide whether a
-  hash/log/extend request for (PcrIndex, EventType) should actually be measured on a confidential
-  VM. Whether the host-supplied firmware version is present (PvUefi FirmwareVersion variable)
-  selects one of two allow/deny policies, so the host and guest do not double-measure and so that
-  with no host version only a minimal set is recorded.
-
-  @param[in]  PcrIndex   The PCR the event targets.
-  @param[in]  EventType  The TCG event type.
-
-  @retval TRUE   Process (hash, extend, log) the event.
-  @retval FALSE  Skip it.
-**/
 STATIC
 BOOLEAN
 EFIAPI
