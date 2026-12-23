@@ -341,6 +341,28 @@ GetPvhMemmapEntries (
   return EFI_SUCCESS;
 }
 
+//
+// (placeholder, ours)
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
 STATIC
 UINT64
 GetHighestSystemMemoryAddressFromPvhMemmap (
@@ -941,6 +963,12 @@ QemuInitializeRamBelow1gb (
   }
 }
 
+//
+// (placeholder, ours)
+//
+//
+//
+//
 /**
   Peform Memory Detection for QEMU / KVM
 
