@@ -1840,6 +1840,95 @@ BmNotifyHostCsm (
   IoWrite32 (Port, Value);
 }
 
+//
+// (placeholder, ours)
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+
 /**
   Report status code with EFI_RETURN_STATUS_EXTENDED_DATA about LoadImage() or
   StartImage() failure.
@@ -2014,10 +2103,6 @@ EfiBootManagerBoot (
   ImageHandle       = NULL;
   RamDiskDevicePath = NULL;
   if (DevicePathType (BootOption->FilePath) != BBS_DEVICE_PATH) {
-    //
-    // GCE: with PcdCsmBoot set (fw_cfg "etc/csm-boot" == 1, see QemuFwCfgDxe), UEFI boot
-    // options are not loaded at all. BootOption->Status is left unchanged.
-    //
     if (PcdGetBool (PcdCsmBoot)) {
       Print (
         L"\nUEFI: Skipping load image.\nDescription: %s\nOptionNumber: %d.\nBoot disk must be marked as UEFI_COMPATIBLE.\n\n",
@@ -2055,9 +2140,6 @@ EfiBootManagerBoot (
     }
 
     if (EFI_ERROR (Status)) {
-      //
-      // GCE: console message for the failed load.
-      //
       DevicePathStr = ConvertDevicePathToText (BootOption->FilePath, FALSE, FALSE);
       Print (
         L"\nUEFI: Failed to load image.\nDescription: %s\nFilePath: %s\nOptionNumber: %d.\nStatus: %r.\n\n",
@@ -2104,17 +2186,8 @@ EfiBootManagerBoot (
   if ((DevicePathType (BootOption->FilePath) == BBS_DEVICE_PATH) && (DevicePathSubType (BootOption->FilePath) == BBS_BBS_DP)) {
     if (mBmLegacyBoot != NULL) {
       //
-      // GCE: legacy boot only if PcdCsmEnable is TRUE (cleared by fw_cfg "etc/disable-csm" == 1,
-      // see QemuFwCfgDxe). Otherwise tell the host, print a message and halt.
       //
-      if (PcdGetBool (PcdCsmEnable) != TRUE) {
-        DEBUG ((DEBUG_INFO, "BmBoot.c:%4d - %a() - CSM boot is disabled.\n", __LINE__, __func__));
-        BmNotifyHostCsm (GCE_CSM_NOTIFY_DISABLED);
-        BootOption->Status = EFI_UNSUPPORTED;
-        Print (L"\nUEFI boot has failed and CSM is not supported. The system will now halt. Please check if the image is a valid UEFI image.\n\n");
-        DisableInterrupts ();
-        CpuDeadLoop ();
-      } else {
+      if (PcdGetBool (PcdCsmEnable) == TRUE) {
         //
         // Write boot to OS performance data for legacy boot.
         //
@@ -2134,6 +2207,15 @@ EfiBootManagerBoot (
         DEBUG ((DEBUG_INFO, "BmBoot.c:%4d - %a() - CSM boot is not disabled. Will now CSM boot.\n", __LINE__, __func__));
         BmNotifyHostCsm (GCE_CSM_NOTIFY_BOOTING);
         mBmLegacyBoot (BootOption);
+      } else {
+        //
+        //
+        DEBUG ((DEBUG_INFO, "BmBoot.c:%4d - %a() - CSM boot is disabled.\n", __LINE__, __func__));
+        BmNotifyHostCsm (GCE_CSM_NOTIFY_DISABLED);
+        BootOption->Status = EFI_UNSUPPORTED;
+        Print (L"\nUEFI boot has failed and CSM is not supported. The system will now halt. Please check if the image is a valid UEFI image.\n\n");
+        DisableInterrupts ();
+        CpuDeadLoop ();
       }
     } else {
       BootOption->Status = EFI_UNSUPPORTED;
@@ -2143,6 +2225,12 @@ EfiBootManagerBoot (
     return;
   }
 
+  //
+  //
+  //
+  //
+  //
+  //
   //
   // Provide the image with its load options
   //
@@ -2174,7 +2262,6 @@ EfiBootManagerBoot (
   REPORT_STATUS_CODE (EFI_PROGRESS_CODE, PcdGet32 (PcdProgressCodeOsLoaderStart));
 
   //
-  // GCE: console message, host notifications and PvUefi boot log before StartImage().
   //
   DevicePathStr = ConvertDevicePathToText (BootOption->FilePath, FALSE, FALSE);
   Print (
