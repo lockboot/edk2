@@ -196,9 +196,6 @@ SevEsProtocolFailure (
 {
   MSR_SEV_ES_GHCB_REGISTER  Msr;
 
-  //
-  // Use the GHCB MSR Protocol to request termination by the hypervisor
-  //
   Msr.GhcbPhysicalAddress         = 0;
   Msr.GhcbTerminate.Function      = GHCB_INFO_TERMINATE_REQUEST;
   Msr.GhcbTerminate.ReasonCodeSet = GHCB_TERMINATE_GHCB;
@@ -211,6 +208,9 @@ SevEsProtocolFailure (
   CpuDeadLoop ();
 }
 
+//
+//
+//
 /**
  Get the hypervisor features bitmap
 

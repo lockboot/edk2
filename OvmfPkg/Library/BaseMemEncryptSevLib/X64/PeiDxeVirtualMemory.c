@@ -761,8 +761,6 @@ SetMemoryEncDec (
   // To maintain the security gurantees we must set the page to shared in the RMP
   // table before clearing the memory encryption mask from the current page table.
   //
-  // The InternalSetPageState() is used for setting the page state in the RMP table.
-  //
   if (!Mmio && (Mode == ClearCBit) && MemEncryptSevSnpIsEnabled ()) {
     if (mPscBuffer == NULL) {
       mPscBuffer = AllocateReservedPages (1);
@@ -991,6 +989,8 @@ Done:
   return Status;
 }
 
+//
+//
 /**
   This function clears memory encryption bit for the memory region specified by
   PhysicalAddress and Length from the current page table context.

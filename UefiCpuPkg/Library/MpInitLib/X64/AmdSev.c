@@ -231,6 +231,7 @@ SevSnpCreateAP (
   EFI_HOB_GUID_TYPE  *GuidHob;
   GHCB_APIC_IDS      *GhcbApicIds;
 
+  //
   ASSERT (CpuMpData->MpCpuExchangeInfo->BufferStart < 0x100000);
 
   CpuInfoInHob = (CPU_INFO_IN_HOB *)(UINTN)CpuMpData->CpuInfoInHob;
