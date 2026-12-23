@@ -11,8 +11,8 @@ UefiMain (
   )
 {
   EFI_STATUS         Status;
-  EFI_FILE_PROTOCOL  *Dir;
-  EFI_HANDLE         Device;
+  EFI_FILE_PROTOCOL  *Dir    = NULL;
+  EFI_HANDLE         Device = NULL;
   BOOLEAN            Ok;
 
   Print (L"GSetup Build: Fri Jan 10 09:00:00 2025\n");

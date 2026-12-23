@@ -49,10 +49,10 @@ AddBootOption (
     return EFI_OUT_OF_RESOURCES;
   }
 
-  *(UINT32 *)Option         = LOAD_OPTION_ACTIVE;              // Attributes
   *(UINT16 *)(Option + 4)   = (UINT16)GetDevicePathSize (Dp);  // FilePathListLength
+  *(UINT32 *)Option         = LOAD_OPTION_ACTIVE;              // Attributes
   gBS->CopyMem (Option + 6, Line, StrSize (Line));                  // Description
-  gBS->CopyMem (Option + StrLen (Line) * 2 + 8, Dp, GetDevicePathSize (Dp)); // FilePathList
+  gBS->CopyMem (Option + StrLen (Line) * 2 + 8, Dp, *(UINT16 *)(Option + 4)); // FilePathList
 
   Name = CatSPrint (NULL, L"Boot%04x", Index);
   if (Name == NULL) {
