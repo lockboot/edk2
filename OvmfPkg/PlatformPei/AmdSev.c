@@ -17,6 +17,7 @@
 #include <Library/MemEncryptSevLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/PcdLib.h>
+#include <Library/PvUefiLib.h>
 #include <Pi/PrePiHob.h>
 #include <PiPei.h>
 #include <Register/Amd/Msr.h>
@@ -165,7 +166,14 @@ AmdSevSnpInitialize (
   // Retrieve the APIC IDs if the hypervisor supports it. These will be used
   // to always start APs using SNP AP Create.
   //
-  if ((HvFeatures & GHCB_HV_FEATURES_APIC_ID_LIST) == GHCB_HV_FEATURES_APIC_ID_LIST) {
+  // GCE: only when the host also advertises it over PvUefi (negotiated
+  // feature bit 21). MpInitLib's CanUseSevSnpCreateAP () applies the same
+  // gate before it trusts the APIC IDs HOB. Without it the APs keep the
+  // INIT-SIPI-SIPI first boot.
+  //
+  if (PvUefiSnpKnownApicIdsSupported () &&
+      ((HvFeatures & GHCB_HV_FEATURES_APIC_ID_LIST) == GHCB_HV_FEATURES_APIC_ID_LIST))
+  {
     AmdSevSnpGetApicIds ();
   }
 }

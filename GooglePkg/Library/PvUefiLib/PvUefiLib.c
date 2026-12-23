@@ -281,6 +281,22 @@ PvUefiNegotiateFeatures (
   }
 }
 
+//
+// Feature bit 21 of the negotiated reg 3 word. Reconstructed from its only consumer in the
+// image, MpInitLib's CanUseSevSnpCreateAP() (CpuMpPei, CpuDxe): the host offering it is what
+// lets an SEV-SNP guest start its APs with AP Create from the GhcbApicIds HOB at first boot.
+// The function name is ours; the image does not say what the bit is called.
+//
+BOOLEAN
+EFIAPI
+PvUefiSnpKnownApicIdsSupported (
+  VOID
+  )
+{
+  PvUefiNegotiateFeatures ();
+  return (BOOLEAN)((mFeatures & BIT21) != 0);
+}
+
 UINT32
 PvUefiMaxDataSize (
   VOID

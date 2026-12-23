@@ -57,6 +57,16 @@ PvUefiQueryVariableInfo (
   );
 
 //
+// Host feature (negotiated reg 3 word, bit 21): AP Create with the hypervisor-provided APIC IDs
+// may be used for SEV-SNP AP bring-up at first boot. Name ours.
+//
+BOOLEAN
+EFIAPI
+PvUefiSnpKnownApicIdsSupported (
+  VOID
+  );
+
+//
 // Mode control (CallCode 0): sets the PvUefi operating mode on the host.
 //
 EFI_STATUS

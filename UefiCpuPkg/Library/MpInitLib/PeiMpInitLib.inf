@@ -41,6 +41,7 @@
   MdePkg/MdePkg.dec
   UefiCpuPkg/UefiCpuPkg.dec
   OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
   MdeModulePkg/MdeModulePkg.dec
 
 [LibraryClasses]
@@ -56,6 +57,7 @@
   PcdLib
   CcExitLib
   QemuFwCfgSimpleParserLib
+  PvUefiLib
   MicrocodeLib
 
 [Pcd]

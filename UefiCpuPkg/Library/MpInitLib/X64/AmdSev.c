@@ -12,6 +12,7 @@
 #include <Library/CcExitLib.h>
 #include <Register/Amd/Fam17Msr.h>
 #include <Register/Amd/Ghcb.h>
+#include <Library/PvUefiLib.h>
 
 /**
   Create an SEV-SNP AP save area (VMSA) for use in running the vCPU.
@@ -317,6 +318,14 @@ CanUseSevSnpCreateAP (
   //
   if (!CpuMpData->SevSnpIsEnabled) {
     return FALSE;
+  }
+
+  //
+  // GCE: the APIC IDs HOB is only used when the host advertises support for
+  // it over PvUefi; otherwise keep the INIT-SIPI-SIPI first boot.
+  //
+  if (!PvUefiSnpKnownApicIdsSupported ()) {
+    return (BOOLEAN)(CpuMpData->InitFlag != ApInitConfig);
   }
 
   if ((CpuMpData->InitFlag == ApInitConfig) && (GetFirstGuidHob (&gGhcbApicIdsGuid) == NULL)) {
