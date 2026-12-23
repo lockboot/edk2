@@ -381,11 +381,184 @@ PvUefiRequestInPlace (
 //
 // --- PortIO transport (the confidential runtime channel; see PvUefiCall's gate) ---
 //
+// TDG.VP.VMCALL confidential-I/O doorbell (sub_402211 in the image). The RCX register
+// mask 0xFFFFFFCC exposes the full XMM file (xmm0..15) plus the control GPRs to the VMM,
+// so one <=256-byte chunk of the request/response is moved through the guest register
+// file rather than through shared or host-visible RAM. r11 carries the channel selector
+// (0x1E), r12 the valid byte count, r13 the direction (1 = guest->host, 0 = host->guest),
+// r14 the channel port (0xAD90). On the OUT path the caller has already loaded xmm0..15;
+// on the IN path the VMM fills xmm0..15 which the caller then stores. NOTE (G33): the
+// inline asm below is a FAITHFUL reconstruction of the GHCI streaming; its exact
+// instruction encoding/framing is not yet byte-identical to the image (deferred to a G33
+// byte-exact rev). The surrounding PvUefiPortIOCall control flow is byte-exact.
+
+//
+// Stream one chunk (ByteCount <= 0x100) of the request OUT to the host: load xmm0..15
+// from Chunk, then TDCALL. Chunk must address at least 0x100 readable bytes.
+//
+STATIC
+VOID
+PvUefiStreamChunkOut (
+  IN  CONST VOID  *Chunk,
+  IN  UINT64      ByteCount
+  )
+{
+  __asm__ __volatile__ (
+    "movdqu  0x00(%0), %%xmm0  \n\t" "movdqu  0x10(%0), %%xmm1  \n\t"
+    "movdqu  0x20(%0), %%xmm2  \n\t" "movdqu  0x30(%0), %%xmm3  \n\t"
+    "movdqu  0x40(%0), %%xmm4  \n\t" "movdqu  0x50(%0), %%xmm5  \n\t"
+    "movdqu  0x60(%0), %%xmm6  \n\t" "movdqu  0x70(%0), %%xmm7  \n\t"
+    "movdqu  0x80(%0), %%xmm8  \n\t" "movdqu  0x90(%0), %%xmm9  \n\t"
+    "movdqu  0xa0(%0), %%xmm10 \n\t" "movdqu  0xb0(%0), %%xmm11 \n\t"
+    "movdqu  0xc0(%0), %%xmm12 \n\t" "movdqu  0xd0(%0), %%xmm13 \n\t"
+    "movdqu  0xe0(%0), %%xmm14 \n\t" "movdqu  0xf0(%0), %%xmm15 \n\t"
+    "xorl    %%eax, %%eax      \n\t" "movl    $0xFFFFFFCC, %%ecx \n\t"
+    "movl    $0x1E, %%r11d     \n\t" "movq    %1, %%r12         \n\t"
+    "movl    $1, %%r13d        \n\t" "movl    $0xAD90, %%r14d   \n\t"
+    ".byte 0x66,0x0f,0x01,0xcc \n\t"   /* tdcall */
+    :
+    : "r" (Chunk), "r" (ByteCount)
+    : "rax", "rcx", "rdx", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15",
+      "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7",
+      "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm14", "xmm15",
+      "cc", "memory"
+    );
+}
+
+//
+// Stream one chunk (ByteCount <= 0x100) of the response IN from the host: TDCALL, then
+// store xmm0..15 to Chunk. Chunk must address at least 0x100 writable bytes.
+//
+STATIC
+VOID
+PvUefiStreamChunkIn (
+  OUT VOID    *Chunk,
+  IN  UINT64  ByteCount
+  )
+{
+  __asm__ __volatile__ (
+    "xorl    %%eax, %%eax      \n\t" "movl    $0xFFFFFFCC, %%ecx \n\t"
+    "movl    $0x1E, %%r11d     \n\t" "movq    %1, %%r12         \n\t"
+    "xorl    %%r13d, %%r13d    \n\t" "movl    $0xAD90, %%r14d   \n\t"
+    ".byte 0x66,0x0f,0x01,0xcc \n\t"   /* tdcall */
+    "movdqu  %%xmm0,  0x00(%0) \n\t" "movdqu  %%xmm1,  0x10(%0) \n\t"
+    "movdqu  %%xmm2,  0x20(%0) \n\t" "movdqu  %%xmm3,  0x30(%0) \n\t"
+    "movdqu  %%xmm4,  0x40(%0) \n\t" "movdqu  %%xmm5,  0x50(%0) \n\t"
+    "movdqu  %%xmm6,  0x60(%0) \n\t" "movdqu  %%xmm7,  0x70(%0) \n\t"
+    "movdqu  %%xmm8,  0x80(%0) \n\t" "movdqu  %%xmm9,  0x90(%0) \n\t"
+    "movdqu  %%xmm10, 0xa0(%0) \n\t" "movdqu  %%xmm11, 0xb0(%0) \n\t"
+    "movdqu  %%xmm12, 0xc0(%0) \n\t" "movdqu  %%xmm13, 0xd0(%0) \n\t"
+    "movdqu  %%xmm14, 0xe0(%0) \n\t" "movdqu  %%xmm15, 0xf0(%0) \n\t"
+    :
+    : "r" (Chunk), "r" (ByteCount)
+    : "rax", "rcx", "rdx", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15",
+      "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7",
+      "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm14", "xmm15",
+      "cc", "memory"
+    );
+}
+
+// Stream Count dwords of the request buffer OUT, 0x40 dwords (0x100 bytes = 16 xmm) per
+// TDCALL; the final partial chunk is staged through a stack buffer so the xmm load always
+// reads a full 0x100 bytes (matching the image).
+VOID
+PvUefiStreamOut (
+  IN  CONST UINT32  *Buffer,
+  IN  UINTN         Count
+  )
+{
+  UINTN  Index;
+  UINTN  Remaining;
+  UINT8  Chunk[0x100];
+
+  for (Index = 0; Index + 0x40 <= Count; Index += 0x40) {
+    PvUefiStreamChunkOut (Buffer + Index, 0x100);
+  }
+
+  Remaining = (Count - Index) * sizeof (UINT32);
+  if (Remaining != 0) {
+    CopyMem (Chunk, Buffer + Index, Remaining);
+    PvUefiStreamChunkOut (Chunk, Remaining);
+  }
+}
+
+// Stream Count dwords of the response IN, mirroring PvUefiStreamOut.
+VOID
+PvUefiStreamIn (
+  OUT UINT32  *Buffer,
+  IN  UINTN   Count
+  )
+{
+  UINTN  Index;
+  UINTN  Remaining;
+  UINT8  Chunk[0x100];
+
+  for (Index = 0; Index + 0x40 <= Count; Index += 0x40) {
+    PvUefiStreamChunkIn (Buffer + Index, 0x100);
+  }
+
+  Remaining = (Count - Index) * sizeof (UINT32);
+  if (Remaining != 0) {
+    PvUefiStreamChunkIn (Chunk, Remaining);
+    CopyMem (Buffer + Index, Chunk, Remaining);
+  }
+}
+
+//
+// The confidential runtime transport. Hand-shake the 0xAD90 channel (status word == 1),
+// announce the payload (presence magic, a 1, and the feature-negotiated dword count), then
+// stream the request out and the response back. On SEV the payload crosses the port in the
+// clear; on TDX it is streamed through the XMM register file via TDCALL (PvUefiStreamOut/In)
+// so nothing of it is left in guest RAM. The host re-arms the channel between the two
+// halves; the guest spins on the presence magic and re-checks the status/echoed size.
+//
 VOID
 PvUefiPortIOCall (
   VOID
   )
 {
+  UINT32  *Request;
+  UINT32  Status;
+  UINT32  Size;
+  UINTN   Index;
+
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+
+  Status = PvUefiReadMagic ();
+  ASSERT (Status == 1);
+
+  PvUefiWriteMagic (PVUEFI_MAGIC);
+  PvUefiWriteMagic (1);
+
+  Size = (mFeatures & BIT17) ? 0x516C : (mFeatures & BIT16) ? 0x116C : 0xC84;
+  PvUefiWriteMagic (Size);
+
+  Request = (UINT32 *)&mRequest;
+  if (PvUefiTdxEnabled ()) {
+    PvUefiStreamOut (Request, Size);
+  } else {
+    for (Index = 0; Index < Size; Index++) {
+      PvUefiWriteMagic (Request[Index]);
+    }
+  }
+
+  while (!PvUefiIsPresent ()) {
+    CpuPause ();
+  }
+
+  Status = PvUefiReadMagic ();
+  ASSERT (Status == 1);
+  Status = PvUefiReadMagic ();
+  ASSERT (Status == Size);
+
+  if (PvUefiTdxEnabled ()) {
+    PvUefiStreamIn (Request, Size);
+    return;
+  }
+
+  for (Index = 0; Index < Size; Index++) {
+    Request[Index] = PvUefiReadMagic ();
+  }
 }
 
 //
