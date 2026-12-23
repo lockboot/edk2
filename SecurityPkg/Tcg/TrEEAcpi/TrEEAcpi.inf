@@ -1,9 +1,12 @@
 ## @file
-#  Binary stand-in for a GCE module that has no source in this tree (PATCHES.md F4).
+#  GCE TrEEAcpi: publishes the TPM2 ACPI tables for a TPM2.0 DTPM instance.
 #
-#  The referenced files are extracted at build time from the published GCE image by
-#  research/goog-edk2/tools/extract-blobs.py and are not committed. Replace this INF with
-#  the reconstructed source module once it exists.
+#  Reconstructed (semantic) from the published GCE TDX firmware, which shipped
+#  this module only as a binary (PATCHES.md F4/G6). TrEE-era ancestor of
+#  SecurityPkg/Tcg/Tcg2Acpi. Replaces the former binary-stand-in INF.
+#
+#  Copyright (c) 2024, Google LLC. All rights reserved.<BR>
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
 ##
 
 [Defines]
@@ -12,8 +15,35 @@
   FILE_GUID                      = 162E53E0-6597-40D9-96D1-8D13F0F656E4
   MODULE_TYPE                    = DXE_DRIVER
   VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = InitializeTcgAcpi
 
-[Binaries.X64]
-  PE32|TrEEAcpi.efi|*
-  DXE_DEPEX|TrEEAcpi.depex|*
-  ASL|TrEEAcpi.aml|*
+[Sources]
+  TrEEAcpi.c
+  TrEEAcpi.asl
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  SecurityPkg/SecurityPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DxeServicesLib
+  PcdLib
+  TpmMeasurementLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Guids]
+  gEfiTpmDeviceInstanceTpm20DtpmGuid            ## PRODUCES           ## GUID
+
+[Protocols]
+  gEfiAcpiTableProtocolGuid                     ## CONSUMES
+
+[Pcd]
+  gEfiSecurityPkgTokenSpaceGuid.PcdTpmInstanceGuid   ## CONSUMES
+
+[Depex]
+  gEfiAcpiTableProtocolGuid

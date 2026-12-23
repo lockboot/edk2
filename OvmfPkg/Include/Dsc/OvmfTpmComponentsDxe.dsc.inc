@@ -14,6 +14,13 @@
       NULL|SecurityPkg/Library/HashInstanceLibSha512/HashInstanceLibSha512.inf
   }
   SecurityPkg/Tcg/Tcg2Config/Tcg2ConfigDxe.inf
+!if $(GCE_BLOBS) == TRUE
+  #
+  # Reconstructed GCE TrEEAcpi (replaces the F4/G6 binary stand-in; publishes the
+  # TPM2 ACPI tables). Built from source instead of injected as a binary.
+  #
+  SecurityPkg/Tcg/TrEEAcpi/TrEEAcpi.inf
+!endif
 !if $(TPM1_ENABLE) == TRUE
   SecurityPkg/Tcg/TcgDxe/TcgDxe.inf {
     <LibraryClasses>
