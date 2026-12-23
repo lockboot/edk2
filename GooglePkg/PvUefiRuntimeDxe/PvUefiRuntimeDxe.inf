@@ -55,6 +55,7 @@
 
 [FixedPcd]
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase    ## CONSUMES
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiRuntimeCommitEnable  ## CONSUMES
 
 [Depex]
   # BaseTools requires a [Depex] section for a DXE_RUNTIME_DRIVER. TRUE here is AND'ed with the library

@@ -143,6 +143,10 @@ PvUefiRuntimeCommit (
     return EFI_WRITE_PROTECTED;
   }
 
+  if (!PcdGetBool (PcdOvmfPvUefiRuntimeCommitEnable)) {
+    return EFI_WRITE_PROTECTED;
+  }
+
   mStateC8 = TRUE;
   return EFI_SUCCESS;
 }
