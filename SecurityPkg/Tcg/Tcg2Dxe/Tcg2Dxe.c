@@ -1212,6 +1212,7 @@ TcgDxeLogHashEvent (
 **/
 STATIC
 BOOLEAN
+EFIAPI
 ShouldProcessHashExtendEvent (
   IN UINT32  PcrIndex,
   IN UINT32  EventType
