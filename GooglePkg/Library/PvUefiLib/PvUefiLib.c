@@ -1,13 +1,8 @@
 /** @file
   PvUefiLib: guest side of GCE's paravirtual UEFI host-call interface (reconstructed from the
-  published GCE TDX firmware; no vendor source). Guest end of a host-call channel used in place of
-  an in-guest variable store -- UEFI variable r/w, mode, locked-variable registration, Authenticode.
-
-  Overview, the two-instance (#ifdef PVUEFI_INSTANCE_CRYPT) build, the 0xAD80 transport, the request
-  block, and the SOURCE-LINE MAP are in research/goog-edk2/tools/pvuefi-recon.md. This file's source
-  layout is FITTED to the image's DEBUG/ASSERT __LINE__ anchors (clang emits __LINE__ as a .text
-  literal), so function source lines are load-bearing: do not reflow, renumber, or reorder functions
-  without re-running the build-diff.
+  published GCE TDX firmware; no vendor source). Two-instance build, 0xAD80 transport, request
+  block, and the SOURCE-LINE MAP: see research/goog-edk2/tools/pvuefi-recon.md. Source layout is
+  FITTED to the image's __LINE__ anchors -- load-bearing; do not reflow, renumber, or reorder.
 **/
 
 #include <Uefi.h>
@@ -108,17 +103,9 @@ typedef struct {
   } u;
 } PVUEFI_REQUEST_V1;
 
-// Module state.
-//
-// The request block is bracketed by a 4 KiB guard page on each side (inferred from the image's
-// .data layout: in every PvUefiLib consumer mRequest sits with exactly 0x1000 unreferenced bytes
-// before and after it, +0x2000 total). PVUEFI_REQUEST_V1 is not page-aligned, so rounding its
-// address out to page boundaries - as a confidential guest must when it exposes the block to the
-// host (SEV C-bit clear / TDX MapGPA) - would otherwise also expose the adjacent globals. The
-// guards keep mRequest's rounded page range private to the request block. The three live in one
-// struct (referenced via Request) so the guards survive -gc-sections; mRequest is the middle
-// member. Purpose inferred from layout; the guards are unreferenced in the surviving image code.
-//
+// Module state. mRequest is bracketed by a 4 KiB guard page each side (image .data layout, +0x2000;
+// purpose inferred: isolates mRequest's page-rounded range when it is exposed to the host). One
+// struct so the guards survive -gc-sections; mRequest is the middle member. See recon.md.
 struct {
   UINT8                GuardBefore[SIZE_4KB];
   PVUEFI_REQUEST_V1    Request;
@@ -131,14 +118,12 @@ VOID               *mRequestSharedVA;  // fixed shared-region VA
 UINT32             mFeatures;          // negotiated feature word (reg 3)
 BOOLEAN            mPvUefiTdxChecked;
 BOOLEAN            mPvUefiTdxEnabled;
-
 // TRUE after SetVirtualAddressMap (then runtime streams via PvUefiPortIOCall); set by the DXE runtime SVAM handler. recon.md.
 BOOLEAN            mPvUefiGoneVirtual;
 
 // Firmware-info cache (lazy); struct so Tcg2Dxe reads VersionPresent at Info+0x80 (image bss layout). recon.md.
 typedef struct { CHAR16 Info[0x40]; BOOLEAN VersionPresent; BOOLEAN Reserved81; BOOLEAN Initialized; } PVUEFI_FIRMWARE_INFO;
 PVUEFI_FIRMWARE_INFO  mFirmwareInfo;  // Info +0x00; VersionPresent +0x80; Initialized +0x82; returns &Info
-
 // Vendor GUID of the host-provided "FirmwareVersion" UEFI variable (UINT32 version word).
 STATIC CONST EFI_GUID  mPvUefiFirmwareVersionGuid = {
   0xA2858E46, 0xA37F, 0x456A, { 0x8C, 0x79, 0x0C, 0x1F, 0xE4, 0x8B, 0xEA, 0xAE }
