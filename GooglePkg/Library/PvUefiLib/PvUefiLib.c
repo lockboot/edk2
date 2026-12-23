@@ -276,14 +276,8 @@ PvUefiTdxEnabled (
 }
 
 // TRUE after SetVirtualAddressMap. In the image this is UefiRuntimeLib's EfiGoneVirtual(), which only
-// the DXE-runtime PvUefiLib instance can link; kept internal here for portability (see mPvUefiGoneVirtual).
-// noinline: the image calls the predicate out-of-line; without it clang inlines this trivial body into
-// PvUefiRequestInPlace / PvUefiCall and the branch structure no longer matches.
-BOOLEAN
-PvUefiGoneVirtual (
-  VOID
-  ) __attribute__ ((noinline));
-
+// the DXE-runtime instance can link; kept internal here (see mPvUefiGoneVirtual). No noinline: clang
+// matches the image per consumer -- inlined in PvUefiPei, kept out-of-line in the runtime instance.
 BOOLEAN
 PvUefiGoneVirtual (
   VOID
