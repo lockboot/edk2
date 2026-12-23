@@ -1229,4 +1229,6 @@
       # Only this DXE_RUNTIME_DRIVER gets the flag-reading copy; boot-time consumers use the default
       # instance (FALSE). Same PvUefiLib.c, -DPVUEFI_INSTANCE_RUNTIME. See tools/pvuefi-recon.md.
       PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiRuntimeLib.inf
+    <PcdsFixedAtBuild>
+      gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase|0x0
   }
