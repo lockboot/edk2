@@ -166,6 +166,7 @@
 [LibraryClasses]
   # GCE PvUefi host-call library (reconstructed). Peer owns final link-order placement.
   PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiLib.inf
+  PciCrsWhitelistLib|GooglePkg/Library/PciCrsWhitelistLib/PciCrsWhitelistLib.inf
   PcdLib|MdePkg/Library/BasePcdLibNull/BasePcdLibNull.inf
   TimerLib|OvmfPkg/Library/AcpiTimerLib/BaseAcpiTimerLib.inf
   ResetSystemLib|OvmfPkg/Library/ResetSystemLib/BaseResetSystemLib.inf

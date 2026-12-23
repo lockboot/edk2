@@ -1,0 +1,40 @@
+## @file
+#  PciCrsWhitelistLib: GCE PCI _CRS firmware data (MMIO windows + host whitelist).
+#
+#  Reconstructed (semantic) from the published GCE firmware. Reads the PCI MMIO
+#  window PCDs and the optional fw_cfg file "etc/pci-crs-whitelist" into a
+#  PCI_CRS_FIRMWARE_DATA structure shared by GCE's QemuFwCfgAcpiPlatform and
+#  PciHostBridgeDxe.
+#
+#  Copyright (c) 2024, Google LLC. All rights reserved.<BR>
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PciCrsWhitelistLib
+  FILE_GUID                      = 4C1B9E62-7A3D-4F18-9B20-6E2A5C7F0D31
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = PciCrsWhitelistLib
+
+[Sources]
+  PciCrsWhitelistLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
+
+[LibraryClasses]
+  BaseMemoryLib
+  DebugLib
+  PcdLib
+  QemuFwCfgLib
+
+[Pcd]
+  gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio32Base
+  gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio32Size
+  gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64Base
+  gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64Size
+  gUefiOvmfPkgTokenSpaceGuid.PcdPciMmio64GoogFlag

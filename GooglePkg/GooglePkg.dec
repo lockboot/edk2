@@ -19,6 +19,10 @@
   #                  Secure Boot crypto, firmware info, telemetry) over I/O ports 0xAD80+4*Reg.
   PvUefiLib|Include/Library/PvUefiLib.h
 
+  ##  @libraryclass  GCE PCI _CRS firmware data: PCI MMIO windows plus the host PCI
+  #                  resource whitelist read from fw_cfg "etc/pci-crs-whitelist".
+  PciCrsWhitelistLib|Include/Library/PciCrsWhitelistLib.h
+
 [Protocols]
   ## GCE PvUefi variable-lock protocol (one method: RegisterLockedVariable). Names are ours;
   #  the published image only exposes the GUID values. Produced by PvUefiRuntimeDxe.
