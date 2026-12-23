@@ -40,6 +40,7 @@
 [Packages]
   MdePkg/MdePkg.dec
   UefiCpuPkg/UefiCpuPkg.dec
+  OvmfPkg/OvmfPkg.dec
   MdeModulePkg/MdeModulePkg.dec
 
 [LibraryClasses]
@@ -54,6 +55,7 @@
   PeiServicesLib
   PcdLib
   CcExitLib
+  QemuFwCfgSimpleParserLib
   MicrocodeLib
 
 [Pcd]

@@ -12,6 +12,7 @@
 #include <Library/CcExitLib.h>
 #include <Register/Amd/Fam17Msr.h>
 #include <Register/Amd/Ghcb.h>
+#include <Library/QemuFwCfgSimpleParserLib.h>
 
 EFI_GUID  mCpuInitMpLibHobGuid = CPU_INIT_MP_LIB_HOB_GUID;
 
@@ -495,6 +496,24 @@ GetProcessorNumber (
 }
 
 /**
+  Detect whether the processor supports x2APIC mode
+  (CPUID.01H:ECX[21]).
+
+  @retval TRUE    x2APIC mode is supported.
+  @retval FALSE   x2APIC mode is not supported.
+**/
+BOOLEAN
+IsX2ApicSupport (
+  VOID
+  )
+{
+  CPUID_VERSION_INFO_ECX  VersionInfoEcx;
+
+  AsmCpuid (CPUID_VERSION_INFO, NULL, NULL, &VersionInfoEcx.Uint32, NULL);
+  return (VersionInfoEcx.Bits.x2APIC == 1) ? TRUE : FALSE;
+}
+
+/**
   This function will get CPU count in the system.
 
   @param[in] CpuMpData        Pointer to PEI CPU MP Data
@@ -526,20 +545,28 @@ CollectProcessorCount (
   //
   // Enable x2APIC mode if
   //  1. Number of CPU is greater than 255; or
-  //  2. There are any logical processors reporting an Initial APIC ID of 255 or greater.
+  //  2. There are any logical processors reporting an Initial APIC ID of 255 or greater; or
+  //  3. The host asks for it through fw_cfg "etc/x2apic".
+  // None of these applies if the processor does not support x2APIC.
   //
   X2Apic = FALSE;
-  if (CpuMpData->CpuCount > 255) {
-    //
-    // If there are more than 255 processor found, force to enable X2APIC
-    //
-    X2Apic = TRUE;
-  } else {
-    CpuInfoInHob = (CPU_INFO_IN_HOB *)(UINTN)CpuMpData->CpuInfoInHob;
-    for (Index = 0; Index < CpuMpData->CpuCount; Index++) {
-      if (CpuInfoInHob[Index].InitialApicId >= 0xFF) {
-        X2Apic = TRUE;
-        break;
+  if (IsX2ApicSupport ()) {
+    if (EFI_ERROR (QemuFwCfgParseBool ("etc/x2apic", &X2Apic))) {
+      X2Apic = FALSE;
+    }
+
+    if (CpuMpData->CpuCount > 255) {
+      //
+      // If there are more than 255 processor found, force to enable X2APIC
+      //
+      X2Apic = TRUE;
+    } else {
+      CpuInfoInHob = (CPU_INFO_IN_HOB *)(UINTN)CpuMpData->CpuInfoInHob;
+      for (Index = 0; Index < CpuMpData->CpuCount; Index++) {
+        if (CpuInfoInHob[Index].InitialApicId >= 0xFF) {
+          X2Apic = TRUE;
+          break;
+        }
       }
     }
   }
@@ -567,6 +594,8 @@ CollectProcessorCount (
     for (Index = 0; Index < CpuMpData->CpuCount; Index++) {
       SetApState (&CpuMpData->CpuData[Index], CpuStateIdle);
     }
+  } else {
+    DEBUG ((DEBUG_INFO, "x2APIC mode not enabled\n"));
   }
 
   DEBUG ((DEBUG_INFO, "APIC MODE is %d\n", GetApicMode ()));
