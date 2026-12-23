@@ -69,7 +69,9 @@
   gEfiCertSha224Guid
 
 [BuildOptions]
-  # PvUefiGoneVirtual is out-of-line in every instance. The base (boot-time) instance treats the
-  # call as never-at-runtime (FALSE); only the runtime instance (PvUefiRuntimeLib.inf) consults the
-  # OS-virtual flag via EfiGoneVirtual (). Macro keeps the body one physical line (__LINE__ anchors).
-  *_*_*_CC_FLAGS = -DPVUEFI_GONE_VIRTUAL=0
+  # PvUefiGoneVirtual is out-of-line in every instance. The base instance reads the module global
+  # mPvUefiGoneVirtual (external, never written in a boot-time module: runtime-FALSE but NOT a
+  # compile-time constant, so the confidential && PvUefiGoneVirtual () doorbell branches survive DCE
+  # as in the image); only the runtime instance (PvUefiRuntimeLib.inf) consults EfiGoneVirtual ().
+  # Macro keeps the body one physical line (__LINE__ anchors).
+  *_*_*_CC_FLAGS = -DPVUEFI_GONE_VIRTUAL=mPvUefiGoneVirtual
