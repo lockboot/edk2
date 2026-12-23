@@ -1988,6 +1988,41 @@ InternalVmgExitHandleVc (
   return VcRet;
 }
 
+//
+// Placeholder (ours): image-proven padding, not reconstructed code.
+//
+// Google's CcExitLib/CcExitVcHandler.c in the GCE TDX image is 35 source
+// lines longer at this point than upstream edk2 together with the backports
+// already carried here (the CVE-2024-25742 #VC instruction-emulation
+// hardening, SVSM discovery support, and the MSR register-filter fix all
+// appear above this block). Those extra lines sit immediately before
+// VmgExitIssueAssert and, in the image, shift its DebugAssert __LINE__ from
+// 2009 to 2044.
+//
+// The contents of those 35 lines are not known. No module reconstructed
+// here carries any code from them. This was verified across every module
+// that links CcExitLib: the two that link this #VC-dispatcher region
+// (SecMain and BootScriptExecutorDxe) are byte-exact here and report zero
+// unattributed target code, and the remaining consumers do not link
+// CcExitHandleVc / VmgExitIssueAssert at all. The lines are therefore
+// either code that every module garbage-collects, or plain text: comments,
+// a longer file header, or a disabled block. Their meaning is unknown to
+// this reconstruction.
+//
+// This code-free block, of the size the image proves, reproduces only the
+// __LINE__ shift. It emits nothing, so it is binary-neutral in every
+// module, and it makes BootScriptExecutorDxe byte-identical to the image.
+// If Google's CcExitLib source becomes available, replace this block with
+// the real lines.
+//
+// Security note: this placeholder asserts only the line COUNT of the
+// image's addition, proven by the DebugAssert __LINE__ immediate changing
+// from 0x7d9 to 0x7fc in the image's BootScriptExecutorDxe. It makes no
+// claim about what those lines do; their contents in the image are not
+// visible here and are not reproduced. A reviewer must not read this block
+// as evidence about the behaviour of the image's #VC handler, nor assume
+// the padded lines are inert in the image itself.
+//
 /**
   Routine to allow ASSERT from within #VC.
 
