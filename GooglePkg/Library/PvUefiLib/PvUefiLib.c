@@ -1085,56 +1085,56 @@ PvUefiSetMode (
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
+// (placeholder, ours: image comment gap before the Secure Boot crypto block; byte-identity padding)
 
-//
-// --- Firmware info (measured boot) ---
-//
-// Returns a cached CHAR16 string describing the guest firmware. On first call it reads the
-// host-provided "FirmwareVersion" UEFI variable (a UINT32 version word) and formats
-// "GCE Virtual Firmware v%u"; an absent variable yields an empty string. Tcg2 reads this
-// string and extends it into a PCR, so the exact text is part of the measured-boot record.
-//
-CHAR16 *
-PvUefiGetFirmwareInfo (
-  )
-{
-  EFI_STATUS  Status;
-  UINTN       DataSize;
-  UINT32      Version;
 
-  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
 
-  if (!mFirmwareInfo.Initialized) {
-    DataSize = sizeof (Version);
-    Status   = PvUefiGetVariable (
-                 L"FirmwareVersion",
-                 (EFI_GUID *)&mPvUefiFirmwareVersionGuid,
-                 NULL,
-                 &DataSize,
-                 &Version
-                 );
-    if (EFI_ERROR (Status)) {
-      if (Status != EFI_NOT_FOUND) {
-        ASSERT_EFI_ERROR (Status);
-      }
 
-      Version = 0;
-    }
 
-    ASSERT (DataSize == sizeof (Version));
 
-    mFirmwareInfo.VersionPresent = (BOOLEAN)(Version != 0);
-    if (Version == 0) {
-      UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"", Version);
-    } else {
-      UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"GCE Virtual Firmware v%u", Version);
-    }
 
-    mFirmwareInfo.Initialized = TRUE;
-  }
 
-  return mFirmwareInfo.Info;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //
 // --- Shared-page staging (confidential guests) ---
@@ -1389,4 +1389,49 @@ PvUefiLogModuleLoadEvent (
   PvUefiCall ();
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
+}
+STATIC
+VOID
+PvUefiInitFirmwareInfo (
+  VOID
+  )
+{
+  EFI_STATUS  Status;
+  UINTN       DataSize;
+  UINT32      Version;
+
+  if (!mFirmwareInfo.Initialized) {
+    DataSize = sizeof (Version);
+    Status   = PvUefiGetVariable (
+                 L"FirmwareVersion",
+                 (EFI_GUID *)&mPvUefiFirmwareVersionGuid,
+                 NULL,
+                 &DataSize,
+                 &Version
+                 );
+    if (EFI_ERROR (Status)) {
+      if (Status != EFI_NOT_FOUND) {
+        ASSERT_EFI_ERROR (Status);
+      }
+      Version = 0;
+    }
+    ASSERT (DataSize == sizeof (Version));
+    mFirmwareInfo.VersionPresent = (BOOLEAN)(Version != 0);
+    if (Version == 0) {
+      UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"", Version);
+    } else {
+      UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"GCE Virtual Firmware v%u", Version);
+    }
+
+    mFirmwareInfo.Initialized = TRUE;
+  }
+}
+
+CHAR16 *
+PvUefiGetFirmwareInfo (
+  )
+{
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+  PvUefiInitFirmwareInfo ();
+  return mFirmwareInfo.Info;
 }
