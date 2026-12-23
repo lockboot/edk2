@@ -53,6 +53,7 @@
 
 [LibraryClasses]
   BaseMemoryLib
+  PvUefiLib
   PeCoffGetEntryPointLib
   ReportStatusCodeLib
   PeiServicesLib

@@ -329,6 +329,13 @@
   CcProbeLib|OvmfPkg/Library/CcProbeLib/SecPeiCcProbeLib.inf
 
 [LibraryClasses.common.PEI_CORE]
+  MemEncryptSevLib|OvmfPkg/Library/BaseMemEncryptSevLib/PeiMemEncryptSevLib.inf
+  # GCE G25: PeiCore pulls AmdSvsmLib only transitively via CcExitLib (U51). The image's PeiCore
+  # has no AmdSvsm (SVSM-presence) code: PeiCore never runs the #VC handler (SEC does), so the SVSM
+  # path is unreachable here. Linking the real AmdSvsmLib adds only unreferenced AutoGen
+  # declarations -- PeiCore AutoGen then overshoots the image by 10 lines; the Null instance
+  # matches. Same scoping as G47 for the DXE consumers that pull AmdSvsmLib only via CcExitLib.
+  AmdSvsmLib|UefiCpuPkg/Library/AmdSvsmLibNull/AmdSvsmLibNull.inf
   HobLib|MdePkg/Library/PeiHobLib/PeiHobLib.inf
   PeiServicesTablePointerLib|MdePkg/Library/PeiServicesTablePointerLibIdt/PeiServicesTablePointerLibIdt.inf
   PeiServicesLib|MdePkg/Library/PeiServicesLib/PeiServicesLib.inf

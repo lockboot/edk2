@@ -14,7 +14,7 @@
   FILE_GUID                      = 15d9a694-3d2a-4184-9672-ba55c3070e07
   MODULE_TYPE                    = BASE
   VERSION_STRING                 = 1.0
-  LIBRARY_CLASS                  = MemEncryptSevLib|PEIM
+  LIBRARY_CLASS                  = MemEncryptSevLib|PEIM PEI_CORE
 
 #
 # The following information is for reference only and not required by the build
