@@ -888,11 +888,11 @@ PlatformAddressWidthInitialization (
   }
 
   PlatformAddressWidthFromCpuid (PlatformInfoHob, TRUE);
-  if (PlatformInfoHob->PhysMemAddressWidth != 0) {
-    // physical address width is known
-    PlatformDynamicMmioWindow (PlatformInfoHob);
-    return;
-  }
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
 
   //
   // physical address width is NOT known
