@@ -1,40 +1,13 @@
 /** @file
-  PvUefiLib: guest side of GCE's paravirtual UEFI host-call interface.
+  PvUefiLib: guest side of GCE's paravirtual UEFI host-call interface (reconstructed from the
+  published GCE TDX firmware; no vendor source). Guest end of a host-call channel used in place of
+  an in-guest variable store -- UEFI variable r/w, mode, locked-variable registration, Authenticode.
 
-  Reconstructed from the published GCE TDX firmware (no vendor source). See
-  research/goog-edk2/tools/pvuefi-recon.md for the per-function decode log and the
-  byte-match method. PvUefiLib is the guest end of a host-call channel GCE's
-  confidential-VM firmware uses in place of an in-guest variable store: UEFI variable
-  reads/writes, mode transitions, locked-variable registration and Authenticode
-  checks are marshalled into a shared request block and serviced by the hypervisor.
-
-  Two instances, one file
-  -----------------------
-  This single translation unit builds as two library instances. In the image PvUefiGoneVirtual
-  and the request-placement/doorbell path are byte-identical across module types, so they are
-  shared verbatim; the only variation is the Secure Boot crypto block, wrapped in #ifdef
-  PVUEFI_INSTANCE_CRYPT (set via that INF's [BuildOptions] -D; __LINE__ stays put because #ifdef
-  does not renumber physical lines, and it stays one object per instance as in the image):
-    - default (PvUefiLib.inf, BASE): crypto out, no MemEncryptTdxLib. Every consumer uses it
-      (PEI, DXE_CORE, DXE driver/runtime, app), including PvUefiRuntimeDxe.
-    - CRYPT (PvUefiCryptLib.inf): adds host-delegated Authenticode/PKCS7/X509 (MemEncryptTdxLib); SecurityStubDxe only.
-
-  Transport
-  ---------
-  A register block of 32-bit I/O ports at PVUEFI_IO_BASE (0xAD80), 0xAD80 + 4*Reg:
-  Reg 0 = doorbell/status (write request PA to kick; read low 2 bits, 2 = busy),
-  Reg 3 = feature word (BIT16/BIT17 select payload and request-block size), Reg 4
-  (0xAD90) = presence magic (0x1C2198CB) / PortIO channel. Under TDX the IoLib routes
-  each access through #VE so the host observes every doorbell and poll.
-
-  Request block / layout note
-  ---------------------------
-  PVUEFI_REQUEST_V1 (exactly 0x145b0 bytes) is a fixed shared global (0x10-byte header
-  + per-call union); on SEV/TDX it is copied to PcdOvmfPvUefiSharedMemBase and back.
-  Functions are reconstructed body-first to be instruction-exact; the source-line
-  layout is then tuned so each DEBUG/ASSERT __LINE__ immediate matches the image (clang
-  emits __LINE__ as a literal .text operand). Comment blocks and spacing are therefore
-  load-bearing -- do not reflow or renumber (incl. #ifdef additions) without re-diffing.
+  Overview, the two-instance (#ifdef PVUEFI_INSTANCE_CRYPT) build, the 0xAD80 transport, the request
+  block, and the SOURCE-LINE MAP are in research/goog-edk2/tools/pvuefi-recon.md. This file's source
+  layout is FITTED to the image's DEBUG/ASSERT __LINE__ anchors (clang emits __LINE__ as a .text
+  literal), so function source lines are load-bearing: do not reflow, renumber, or reorder functions
+  without re-running the build-diff.
 **/
 
 #include <Uefi.h>
@@ -48,17 +21,12 @@
 #include <Library/PcdLib.h>
 #include <Library/PrintLib.h>
 
-//
-// PvUefi register block: 32-bit I/O ports at 0xAD80 + 4*Reg. Reg 0 = doorbell/status,
-// Reg 3 = feature word, Reg 4 (port 0xAD90) = presence magic / PortIO channel.
-//
+// PvUefi register block: I/O ports at 0xAD80 + 4*Reg (recon.md).
 #define PVUEFI_IO_BASE     0xAD80
 #define PVUEFI_MAGIC_PORT  0xAD90
 #define PVUEFI_MAGIC       0x1C2198CB
 
-//
-// Host-call selector (PVUEFI_REQUEST_HEADER.Call). Values confirmed from the callers.
-//
+// Host-call selector (PVUEFI_REQUEST_HEADER.Call).
 typedef enum {
   PvUefiCallSetMode                = 0,
   PvUefiCallGetVariable            = 1,
@@ -73,9 +41,7 @@ typedef enum {
   PvUefiCallRegisterLockedVariable = 0xc
 } PVUEFI_CALL;
 
-//
 // Request block shared with the host. Exactly 0x145b0 bytes.
-//
 typedef struct {
   UINT32    Version;
   UINT32    Call;
@@ -106,10 +72,7 @@ typedef struct {
     struct {
       UINT64      Mode;
     } SetMode;
-    //
-    // Secure Boot crypto arms. Buffer fields hold physical addresses the host reads directly
-    // (staged into shared pages on a confidential guest). Sizes are UINTN.
-    //
+    // Secure Boot crypto arms: buffer fields are PAs the host reads (staged to shared pages); sizes UINTN.
     struct {
       VOID        *AuthData;      // +0x10
       UINTN       DataSize;       // +0x18
@@ -145,9 +108,7 @@ typedef struct {
   } u;
 } PVUEFI_REQUEST_V1;
 
-//
 // Module state.
-//
 PVUEFI_REQUEST_V1  mRequest;
 UINT64             mRequestPa;         // in-place request PA (defaults to &mRequest)
 UINT64             mRequestSharedPA;   // fixed shared-region PA (PcdOvmfPvUefiSharedMemBase)
@@ -156,18 +117,10 @@ UINT32             mFeatures;          // negotiated feature word (reg 3)
 BOOLEAN            mPvUefiTdxChecked;
 BOOLEAN            mPvUefiTdxEnabled;
 
-// Set TRUE once the firmware has gone virtual (post-SetVirtualAddressMap). After that the
-// boot-services doorbell/shared-alloc path is unusable, so a confidential guest streams the
-// request through PvUefiPortIOCall instead. In the image this is UefiRuntimeLib's EfiGoneVirtual()
-// flag; kept PvUefiLib-internal here so the library stays portable across PEI/DXE/runtime/app module
-// types (UefiRuntimeLib is DXE_RUNTIME-only). The DXE runtime consumer sets it from its SVAM handler.
+// TRUE after SetVirtualAddressMap (then runtime streams via PvUefiPortIOCall); set by the DXE runtime SVAM handler. recon.md.
 BOOLEAN            mPvUefiGoneVirtual;
 
-//
-// Firmware-info cache: the "GCE Virtual Firmware v%u" string Tcg2 measures (filled lazily). One
-// struct so Tcg2Dxe's host-call policy gate (ShouldProcessHashExtendEvent) can read VersionPresent
-// at Info+0x80 off PvUefiGetFirmwareInfo()'s return, matching the image's bss layout:
-// Reserved81 (+0x81) is the byte the image keeps between VersionPresent and Initialized.
+// Firmware-info cache (lazy); struct so Tcg2Dxe reads VersionPresent at Info+0x80 (image bss layout). recon.md.
 typedef struct { CHAR16 Info[0x40]; BOOLEAN VersionPresent; BOOLEAN Reserved81; BOOLEAN Initialized; } PVUEFI_FIRMWARE_INFO;
 PVUEFI_FIRMWARE_INFO  mFirmwareInfo;  // Info +0x00; VersionPresent +0x80; Initialized +0x82; returns &Info
 
@@ -176,20 +129,11 @@ STATIC CONST EFI_GUID  mPvUefiFirmwareVersionGuid = {
   0xA2858E46, 0xA37F, 0x456A, { 0x8C, 0x79, 0x0C, 0x1F, 0xE4, 0x8B, 0xEA, 0xAE }
 };
 
-//
-// Forward declarations.
-//
-// The runtime confidential transport: on a SEV/TDX guest, once the firmware has gone virtual
-// (post-SetVirtualAddressMap) the boot-services doorbell path is unavailable, so PvUefiCall streams
-// the request through the PortIO/magic channel instead. See PvUefiCall's EfiGoneVirtual() gate.
-VOID
-PvUefiPortIOCall (
-  VOID
-  );
+// Forward decl: PvUefiPortIOCall is the runtime confidential transport (see PvUefiCall's gate; recon.md).
+VOID  PvUefiPortIOCall (VOID);
 
 //
 // --- Transport primitives (reg block) ---
-//
 VOID
 PvUefiWrite (
   UINT32  Reg,
