@@ -8,6 +8,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 #include "DxeMain.h"
 #include "Image.h"
+#include <Library/PvUefiLib.h>   // GCE: host module-load telemetry (PvUefiLogModuleLoadEvent)
 
 //
 // Module Globals
@@ -817,64 +818,74 @@ CoreLoadPeImage (
   }
 
   //
-  // Print the load address and the PDB file name if it is available
+  // Print the load address and the PDB file name, and report the loaded module to the host.
   //
-
-  DEBUG_CODE_BEGIN ();
-
-  UINTN  Index;
-  UINTN  StartIndex;
-  CHAR8  EfiFileName[256];
-
-  DEBUG ((
-    DEBUG_INFO | DEBUG_LOAD,
-    "Loading driver at 0x%11p EntryPoint=0x%11p ",
-    (VOID *)(UINTN)Image->ImageContext.ImageAddress,
-    FUNCTION_ENTRY_POINT (Image->ImageContext.EntryPoint)
-    ));
-
+  // GCE's DxeCore reports each image it loads (that carries a module name) -- name plus image base --
+  // to the hypervisor over PvUefi (CallCode 5), giving the host a provenance record of firmware
+  // modules. The module name is the PE/COFF PDB path, trimmed and with .pdb replaced by .efi; its
+  // derivation is hoisted out of the DEBUG_CODE it originally lived in so the name is available for the
+  // host call in RELEASE builds too (the DEBUG prints here self-compile-out in RELEASE).
   //
-  // Print Module Name by Pdb file path.
-  // Windows and Unix style file path are all trimmed correctly.
-  //
-  if (Image->ImageContext.PdbPointer != NULL) {
-    StartIndex = 0;
-    for (Index = 0; Image->ImageContext.PdbPointer[Index] != 0; Index++) {
-      if ((Image->ImageContext.PdbPointer[Index] == '\\') || (Image->ImageContext.PdbPointer[Index] == '/')) {
-        StartIndex = Index + 1;
-      }
-    }
+  {
+    UINTN  Index;
+    UINTN  StartIndex;
+    CHAR8  EfiFileName[256];
+
+    DEBUG ((
+      DEBUG_INFO | DEBUG_LOAD,
+      "Loading driver at 0x%11p EntryPoint=0x%11p ",
+      (VOID *)(UINTN)Image->ImageContext.ImageAddress,
+      FUNCTION_ENTRY_POINT (Image->ImageContext.EntryPoint)
+      ));
 
     //
-    // Copy the PDB file name to our temporary string, and replace .pdb with .efi
-    // The PDB file name is limited in the range of 0~255.
-    // If the length is bigger than 255, trim the redudant characters to avoid overflow in array boundary.
+    // Print the module name, and report the loaded module to the host, by the Pdb file path.
+    // Windows and Unix style file path are all trimmed correctly.
     //
-    for (Index = 0; Index < sizeof (EfiFileName) - 4; Index++) {
-      EfiFileName[Index] = Image->ImageContext.PdbPointer[Index + StartIndex];
-      if (EfiFileName[Index] == 0) {
-        EfiFileName[Index] = '.';
+    if (Image->ImageContext.PdbPointer != NULL) {
+      StartIndex = 0;
+      for (Index = 0; Image->ImageContext.PdbPointer[Index] != 0; Index++) {
+        if ((Image->ImageContext.PdbPointer[Index] == '\\') || (Image->ImageContext.PdbPointer[Index] == '/')) {
+          StartIndex = Index + 1;
+        }
       }
 
-      if (EfiFileName[Index] == '.') {
-        EfiFileName[Index + 1] = 'e';
-        EfiFileName[Index + 2] = 'f';
-        EfiFileName[Index + 3] = 'i';
-        EfiFileName[Index + 4] = 0;
-        break;
+      //
+      // Copy the PDB file name to our temporary string, and replace .pdb with .efi
+      // The PDB file name is limited in the range of 0~255.
+      // If the length is bigger than 255, trim the redudant characters to avoid overflow in array boundary.
+      //
+      for (Index = 0; Index < sizeof (EfiFileName) - 4; Index++) {
+        EfiFileName[Index] = Image->ImageContext.PdbPointer[Index + StartIndex];
+        if (EfiFileName[Index] == 0) {
+          EfiFileName[Index] = '.';
+        }
+
+        if (EfiFileName[Index] == '.') {
+          EfiFileName[Index + 1] = 'e';
+          EfiFileName[Index + 2] = 'f';
+          EfiFileName[Index + 3] = 'i';
+          EfiFileName[Index + 4] = 0;
+          break;
+        }
       }
+
+      if (Index == sizeof (EfiFileName) - 4) {
+        EfiFileName[Index] = 0;
+      }
+
+      DEBUG ((DEBUG_INFO | DEBUG_LOAD, "%a", EfiFileName));   // &Image->ImageContext.PdbPointer[StartIndex]));
+
+      //
+      // GCE: report the loaded module (name + image base) to the host over PvUefi (CallCode 5), so the
+      // hypervisor keeps a provenance record of every image DxeCore loads. Done only when a module name
+      // is available (PdbPointer present), matching the image.
+      //
+      PvUefiLogModuleLoadEvent (EfiFileName, Image->ImageContext.ImageAddress);
     }
 
-    if (Index == sizeof (EfiFileName) - 4) {
-      EfiFileName[Index] = 0;
-    }
-
-    DEBUG ((DEBUG_INFO | DEBUG_LOAD, "%a", EfiFileName));   // &Image->ImageContext.PdbPointer[StartIndex]));
+    DEBUG ((DEBUG_INFO | DEBUG_LOAD, "\n"));
   }
-
-  DEBUG ((DEBUG_INFO | DEBUG_LOAD, "\n"));
-
-  DEBUG_CODE_END ();
 
   return EFI_SUCCESS;
 

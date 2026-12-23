@@ -71,6 +71,7 @@
 [Packages]
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
+  GooglePkg/GooglePkg.dec
 
 [LibraryClasses]
   BaseMemoryLib
@@ -94,6 +95,7 @@
   DebugAgentLib
   CpuExceptionHandlerLib
   PcdLib
+  PvUefiLib
 
 [Guids]
   gEfiEventMemoryMapChangeGuid                  ## PRODUCES             ## Event
