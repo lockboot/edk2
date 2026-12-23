@@ -129,11 +129,15 @@ PlatformMemMapInitialization (
   IN OUT EFI_HOB_PLATFORM_INFO  *PlatformInfoHob
   )
 {
-  UINT64  PciIoBase;
-  UINT64  PciIoSize;
-  UINT64  PciExBarBase;
-  UINT32  PciBase;
-  UINT32  PciSize;
+  UINT64                PciIoBase;
+  UINT64                PciIoSize;
+  UINT64                PciExBarBase;
+  UINT32                PciBase;
+  UINT32                PciSize;
+  FIRMWARE_CONFIG_ITEM  FwCfgItem;
+  UINTN                 FwCfgSize;
+  RETURN_STATUS         FwCfgStatus;
+  UINT64                MmcfgReservation;
 
   PciIoBase = 0xC000;
   PciIoSize = 0x4000;
@@ -166,6 +170,30 @@ PlatformMemMapInitialization (
   } else {
     ASSERT (PlatformInfoHob->LowMemory <= PlatformInfoHob->Uc32Base);
     PciBase = PlatformInfoHob->Uc32Base;
+
+    //
+    // GCE reconstruction (not upstream): the QEMU fw_cfg item "etc/mmcfg_mem_reservation",
+    // when the host sets it to 1, asks the firmware to move the 32-bit PCI MMIO aperture base
+    // up by 256 MiB so the PCIe MMCFG window has reserved room below it. The host thereby
+    // influences the guest physical memory layout through this (unmeasured) fw_cfg item.
+    //
+    FwCfgStatus = QemuFwCfgFindFile ("etc/mmcfg_mem_reservation", &FwCfgItem, &FwCfgSize);
+    if (!RETURN_ERROR (FwCfgStatus)) {
+      QemuFwCfgSelectItem (FwCfgItem);
+      QemuFwCfgReadBytes (sizeof (MmcfgReservation), &MmcfgReservation);
+      if (MmcfgReservation == 1) {
+        DEBUG ((DEBUG_INFO, "Adjusting PciBase for PCIe MMCFG support!\n"));
+        ASSERT (PlatformInfoHob->LowMemory <= PciBase);
+        ASSERT (PciBase <= 0xFEC00000 - SIZE_256MB);
+        //
+        // Reserve the 256 MiB the aperture is moved past (the PCIe MMCFG window) from the OS,
+        // the companion to the bump below, mirroring the image's flag-gated reservation.
+        //
+        PlatformAddReservedMemoryBaseSizeHob (PciBase, SIZE_256MB, FALSE);
+        BuildMemoryAllocationHob (PciBase, SIZE_256MB, EfiReservedMemoryType);
+        PciBase += SIZE_256MB;
+      }
+    }
   }
 
   //
