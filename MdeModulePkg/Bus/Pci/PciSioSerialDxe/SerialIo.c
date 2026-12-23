@@ -8,6 +8,9 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 #include "Serial.h"
 
+//
+// GCE: three lines with no code in the image before line 550; placeholder (ours).
+
 /**
   Skip the optional Controller device path node and return the
   pointer to the next device path node.
@@ -1180,6 +1183,9 @@ SerialWrite (
                        NULL
                        )
               );
+
+  // GCE: wait ten times the computed transmit time (comment ours).
+  Timeout *= 10;
 
   for (Index = 0; Index < *BufferSize; Index++) {
     SerialFifoAdd (&SerialDevice->Transmit, CharBuffer[Index]);
