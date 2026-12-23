@@ -44,6 +44,28 @@
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize
 
+[Guids]
+  # AutoGen __LINE__ count fillers (placeholder, ours); see commit message.
+  gEfiVT100PlusGuid
+  gEfiVT100Guid
+  gEfiPcAnsiGuid
+  gEfiVTUTF8Guid
+  gEfiUartDevicePathGuid
+  gEfiSasDevicePathGuid
+  gEfiPartTypeLegacyMbrGuid
+  gEfiPartTypeSystemPartGuid
+  gEfiPartTypeUnusedGuid
+  gEfiDebugImageInfoTableGuid
+  gEfiAcpiTableGuid
+  gEfiSmbiosTableGuid
+  gEfiMpsTableGuid
+  gEfiAuthenticationChapLocalGuid
+  gEfiAuthenticationChapRadiusGuid
+  gEfiFileSystemVolumeLabelInfoIdGuid
+  gEfiFileSystemInfoGuid
+  gBootObjectAuthorizationParmsetGuid
+  gEfiPlatformToDriverConfigurationClpGuid
+
 [BuildOptions]
   # Select the crypto instance of the shared PvUefiLib.c translation unit. PVUEFI_GONE_VIRTUAL reads
   # the external global mPvUefiGoneVirtual (runtime-FALSE but not a compile-time constant) so the
