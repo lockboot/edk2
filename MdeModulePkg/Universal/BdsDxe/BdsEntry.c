@@ -18,11 +18,6 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Library/VariablePolicyHelperLib.h>
 #include <Library/IoLib.h>
 #include <Library/PvUefiLib.h>
-
-//
-// GCE: the host-notify I/O port, defined in UefiBootManagerLib (BmBoot.c). On the final
-// unable-to-boot path BdsEntry reports the failure to the host before dead-looping.
-//
 extern UINT16  GceHostNotifyPort;
 
 #define SET_BOOT_OPTION_SUPPORT_KEY_COUNT(a, c)  { \
@@ -663,6 +658,52 @@ BdsFormalizeEfiGlobalVariable (
   //
   BdsFormalizeOSIndicationVariable ();
 }
+
+//
+// (placeholder, ours) line-count padding; see PATCHES G24 / commit message.
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
 
 /**
 
