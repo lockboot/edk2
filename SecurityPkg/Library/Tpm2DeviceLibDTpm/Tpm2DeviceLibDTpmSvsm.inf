@@ -48,6 +48,7 @@
   MdePkg/MdePkg.dec
   SecurityPkg/SecurityPkg.dec
   UefiCpuPkg/UefiCpuPkg.dec
+  OvmfPkg/OvmfPkg.dec
 
 [LibraryClasses]
   BaseLib
@@ -57,6 +58,7 @@
   DebugLib
   PcdLib
   AmdSvsmLib
+  MemEncryptSevLib
 
 [Pcd]
   gEfiSecurityPkgTokenSpaceGuid.PcdTpmBaseAddress            ## CONSUMES
