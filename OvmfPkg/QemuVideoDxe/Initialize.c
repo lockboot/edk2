@@ -202,7 +202,7 @@ QemuVideoCirrusModeSetup (
 ///
 /// Table of supported video modes
 ///
-STATIC QEMU_VIDEO_BOCHS_MODES  QemuVideoBochsModes[] = {
+QEMU_VIDEO_BOCHS_MODES  QemuVideoBochsModes[] = {
   { 640,  480  },
   { 800,  480  },
   { 800,  600  },
