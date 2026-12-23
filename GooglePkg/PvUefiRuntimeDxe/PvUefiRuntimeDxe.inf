@@ -1,9 +1,11 @@
 ## @file
-#  Binary stand-in for a GCE module that has no source in this tree (PATCHES.md F4).
+#  PvUefiRuntimeDxe: GCE's host-backed UEFI variable provider.
 #
-#  The referenced files are extracted at build time from the published GCE image by
-#  research/goog-edk2/tools/extract-blobs.py and are not committed. Replace this INF with
-#  the reconstructed source module once it exists.
+#  Reconstructed from the published GCE TDX firmware (replaces the F4 binary stand-in).
+#  Overrides gRT GetVariable/SetVariable/GetNextVariableName/QueryVariableInfo with the
+#  PvUefiLib host-call implementations, installs the Variable + VariableWrite arch
+#  protocols, publishes two GCE PvUefi protocols, and converts its runtime pointers on
+#  SetVirtualAddressMap. See research/goog-edk2/tools/pvuefi-recon.md.
 ##
 
 [Defines]
@@ -12,7 +14,48 @@
   FILE_GUID                      = 4CF92BEA-7BC3-4537-AF26-16C5D6AC71BB
   MODULE_TYPE                    = DXE_RUNTIME_DRIVER
   VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = PvUefiRuntimeDxeInitialize
 
-[Binaries.X64]
-  PE32|PvUefiRuntimeDxe.efi|*
-  DXE_DEPEX|PvUefiRuntimeDxe.depex|*
+[Sources]
+  PvUefiRuntimeDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
+
+[LibraryClasses]
+  # Order per the peer's funcorder/liborder analysis (reaches 19/22 target lib positions). Hard
+  # constraints: UefiDriverEntryPoint last, PvUefiLib right before it, UefiRuntimeLib then
+  # DxeServicesTableLib ahead of those (reproduces the target .text tail).
+  DebugLib
+  BaseLib
+  BaseMemoryLib
+  PcdLib
+  UefiRuntimeServicesTableLib
+  HobLib
+  UefiBootServicesTableLib
+  UefiRuntimeLib
+  DxeServicesTableLib
+  DevicePathLib
+  PvUefiLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiVariableArchProtocolGuid         ## PRODUCES
+  gEfiVariableWriteArchProtocolGuid    ## PRODUCES
+  gPvUefiVariableLockProtocolGuid      ## PRODUCES
+  gPvUefiRuntimeProtocolGuid           ## PRODUCES
+
+[Guids]
+  gEfiEventReadyToBootGuid             ## CONSUMES ## Event
+  gEfiEventExitBootServicesGuid        ## CONSUMES ## Event
+  gEfiEventVirtualAddressChangeGuid    ## CONSUMES ## Event
+
+[Depex]
+  # BaseTools requires a [Depex] section for a DXE_RUNTIME_DRIVER. TRUE here is AND'ed with the library
+  # depexes (DxePcdLib: gEfiPcdProtocolGuid; UefiDevicePathLibDevicePathProtocol: gEfiDevicePathUtilities-
+  # ProtocolGuid) and "TRUE AND X" folds to X -> the .depex matches the image. (Same as upstream
+  # VariableRuntimeDxe.inf.)
+  TRUE

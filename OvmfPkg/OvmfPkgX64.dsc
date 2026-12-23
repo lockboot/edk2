@@ -1173,3 +1173,9 @@
   # Reconstructed GCE GSetup provisioning application (replaces the F4 binary stand-in).
   #
   GooglePkg/Application/GSetup/GSetup.inf
+
+  #
+  # Reconstructed GCE PvUefiRuntimeDxe host-backed variable provider (G23; replaces the F4
+  # binary stand-in; consumes PvUefiLib as a library class).
+  #
+  GooglePkg/PvUefiRuntimeDxe/PvUefiRuntimeDxe.inf
