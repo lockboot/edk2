@@ -198,6 +198,21 @@ AllocatePageTableMemory (
   return Buffer;
 }
 
+//
+// On a GCE TDX guest the firmware drives the private/shared transition of guest
+// memory itself rather than deferring the accept step to the host:
+//
+//  - A MapGPA hypercall may be answered with TDVMCALL_STATUS_RETRY
+//    (TDG.VP.VMCALL "retry", status value 1), which asks the guest to reissue
+//    the same request. Reissue it up to MAX_RETRIES_PER_PAGE times so that a
+//    host that keeps returning "retry" cannot wedge the guest in this path.
+//
+//  - When reclaiming shared pages back to private, accept them directly through
+//    TdxLib (TdAcceptPages) instead of the EDKII_MEMORY_ACCEPT_PROTOCOL.
+//
+#define MAX_RETRIES_PER_PAGE   3
+#define TDVMCALL_STATUS_RETRY  1
+
 /**
   Split 2M page to 4K.
 
@@ -532,10 +547,9 @@ SetOrClearSharedBit (
   IN           UINT64              Length
   )
 {
-  UINT64                        AddressEncMask;
-  UINT64                        TdStatus;
-  EFI_STATUS                    Status;
-  EDKII_MEMORY_ACCEPT_PROTOCOL  *MemoryAcceptProtocol;
+  UINT64  AddressEncMask;
+  UINT64  TdStatus;
+  UINT64  RetryCount;
 
   AddressEncMask = GetMemEncryptionAddressMask ();
 
@@ -550,7 +564,10 @@ SetOrClearSharedBit (
     PhysicalAddress   &= ~AddressEncMask;
   }
 
-  TdStatus = TdVmCall (TDVMCALL_MAPGPA, PhysicalAddress, Length, 0, 0, NULL);
+  RetryCount = 0;
+  do {
+    TdStatus = TdVmCall (TDVMCALL_MAPGPA, PhysicalAddress, Length, 0, 0, NULL);
+  } while ((TdStatus == TDVMCALL_STATUS_RETRY) && (RetryCount++ < MAX_RETRIES_PER_PAGE));
   if (TdStatus != 0) {
     DEBUG ((DEBUG_ERROR, "%a: TdVmcall(MAPGPA) failed with %llx\n", __FUNCTION__, TdStatus));
     ASSERT (FALSE);
@@ -558,33 +575,22 @@ SetOrClearSharedBit (
   }
 
   //
-  // If changing shared to private, must accept-page again
+  // If changing shared to private, the pages must be accepted again before the
+  // guest may touch them. Accept them directly through TdxLib rather than the
+  // EDKII_MEMORY_ACCEPT_PROTOCOL.
   //
   if (Mode == ClearSharedBit) {
-    Status = gBS->LocateProtocol (&gEdkiiMemoryAcceptProtocolGuid, NULL, (VOID **)&MemoryAcceptProtocol);
-    if (EFI_ERROR (Status)) {
-      DEBUG ((DEBUG_ERROR, "%a: Failed to locate MemoryAcceptProtocol with %r\n", __FUNCTION__, Status));
-      ASSERT (FALSE);
-      return Status;
-    }
-
-    Status = MemoryAcceptProtocol->AcceptMemory (MemoryAcceptProtocol, PhysicalAddress, Length);
-    if (EFI_ERROR (Status)) {
-      DEBUG ((DEBUG_ERROR, "%a: Failed to AcceptMemory with %r\n", __FUNCTION__, Status));
-      ASSERT (FALSE);
-      return Status;
-    }
+    TdAcceptPages (PhysicalAddress, Length / EFI_PAGE_SIZE, EFI_PAGE_SIZE);
   }
 
   DEBUG ((
     DEBUG_VERBOSE,
-    "%a:%a: pte=0x%Lx AddressEncMask=0x%Lx Mode=0x%x MapGPA Status=0x%x\n",
+    "%a:%a: pte=0x%Lx AddressEncMask=0x%Lx Mode=0x%x MapGPA\n",
     gEfiCallerBaseName,
     __FUNCTION__,
     *PageTablePointer,
     AddressEncMask,
-    Mode,
-    Status
+    Mode
     ));
 
   return EFI_SUCCESS;
