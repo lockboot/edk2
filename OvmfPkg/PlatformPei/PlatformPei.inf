@@ -40,6 +40,7 @@
   SecurityPkg/SecurityPkg.dec
   UefiCpuPkg/UefiCpuPkg.dec
   OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
 
 [Guids]
   gEfiMemoryTypeInformationGuid
@@ -65,6 +66,7 @@
   PcdLib
   CcExitLib
   PlatformInitLib
+  PvUefiLib
 
 [Pcd]
   gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiRequestBase           ## SOMETIMES_PRODUCES (GCE B7)

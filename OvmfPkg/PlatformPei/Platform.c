@@ -37,6 +37,7 @@
 #include <IndustryStandard/Q35MchIch9.h>
 #include <IndustryStandard/QemuCpuHotplug.h>
 #include <Library/MemEncryptSevLib.h>
+#include <Library/PvUefiLib.h>
 #include <OvmfPlatforms.h>
 
 #include "Platform.h"
@@ -397,6 +398,13 @@ InitializePlatform (
 
   IntelTdxInitialize ();
   InstallFeatureControlCallback (PlatformInfoHob);
+
+  //
+  // GCE: tell the host the firmware has reached the end of PEI platform init (PvUefi mode 1) over
+  // the paravirtual UEFI interface. (GCE also injects SP800-155 measured-boot events here from
+  // fw_cfg via PlatformId.c -- TODO, a separate coverage step.)
+  //
+  PvUefiSetMode (1);
 
   return EFI_SUCCESS;
 }
