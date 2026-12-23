@@ -171,10 +171,10 @@ ReadDirectory (
 **/
 EFI_STATUS
 GetFileInfo (
-  IN     EFI_FILE_PROTOCOL  *File,
-  IN OUT UINTN              *BufferSize,
+  OUT    BOOLEAN            *IsDir,
   IN OUT EFI_FILE_INFO      **Buffer,
-  OUT    BOOLEAN            *IsDir
+  IN OUT UINTN              *BufferSize,
+  IN     EFI_FILE_PROTOCOL  *File
   )
 {
   EFI_STATUS  Status;
@@ -278,7 +278,7 @@ ReadFileToNewBuffer (
     return InfoStatus;
   }
 
-  InfoStatus = GetFileInfo (File, &InfoSize, &Info, &IsDir);
+  InfoStatus = GetFileInfo (&IsDir, &Info, &InfoSize, File);
   if (IsDir || EFI_ERROR (InfoStatus)) {
     DEBUG ((DEBUG_INFO, "%a: Unable to get info for file: %r, IsDir:%d\n", __func__, InfoStatus, IsDir));
     if (EFI_ERROR (InfoStatus)) {
@@ -361,7 +361,7 @@ OpenFile (
       return Status;
     }
   } else {
-    Status = GetFileInfo (*File, InfoSize, Info, IsDir);
+    Status = GetFileInfo (IsDir, Info, InfoSize, *File);
     if (!EFI_ERROR (Status)) {
       return Status;
     }
@@ -696,7 +696,7 @@ BuildCsvTargetPath (
   Path     = NULL;
   Failed   = TRUE;
 
-  Status = GetFileInfo (CsvDir, &InfoSize, &Info, &IsDir);
+  Status = GetFileInfo (&IsDir, &Info, &InfoSize, CsvDir);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_INFO, "Unable to get Dir Info\n"));
   } else {
@@ -775,7 +775,7 @@ CompareCsvTargetToBootLoader (
     goto Done;
   }
 
-  ReadStatus = GetFileInfo (BootLoader, &LoaderInfoSize, &LoaderInfo, &LoaderIsDir);
+  ReadStatus = GetFileInfo (&LoaderIsDir, &LoaderInfo, &LoaderInfoSize, BootLoader);
   if (EFI_ERROR (ReadStatus)) {
     DEBUG ((DEBUG_WARN, "Unable to get loader info %r\n", ReadStatus));
     Status = ReadStatus;
