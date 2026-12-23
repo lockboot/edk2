@@ -162,6 +162,7 @@ AllowUnacceptedMemory (
   IN  OVMF_SEV_MEMORY_ACCEPTANCE_PROTOCOL  *This
   )
 {
+  PvUefiLogBootInfo (3, 0);
   mAcceptAllMemoryAtEBS = FALSE;
   return EFI_SUCCESS;
 }
@@ -383,11 +384,6 @@ AmdSevDxeEntryPoint (
                   &mSnpBootDxeTable
                   );
   }
-
-  //
-  // GCE: report a boot-progress milestone (code 3) to the host over the paravirtual UEFI interface.
-  //
-  PvUefiLogBootInfo (3, 0);
 
   return EFI_SUCCESS;
 }
