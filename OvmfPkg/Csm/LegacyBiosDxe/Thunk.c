@@ -59,7 +59,7 @@ LegacyBiosInt86 (
   )
 {
   UINT16  Segment;
-  UINT16  Offset;
+  UINT16  Offset;  UINT32  *Ivt;
 
   Regs->X.Flags.Reserved1 = 1;
   Regs->X.Flags.Reserved2 = 0;
@@ -69,7 +69,7 @@ LegacyBiosInt86 (
   Regs->X.Flags.NT        = 0;
   Regs->X.Flags.IF        = 0;
   Regs->X.Flags.TF        = 0;
-  Regs->X.Flags.CF        = 0;
+  Regs->X.Flags.CF        = 0;  Ivt = mLegacyInterruptVectorTable;
   //
   // The base address of legacy interrupt vector table is 0.
   // We use this base address to get the legacy interrupt handler.
@@ -77,8 +77,8 @@ LegacyBiosInt86 (
   // (placeholder, ours: aligns __LINE__ of the ACCESS_PAGE0_CODE ASSERTs and
   // the macro's expansion below to the image)
   ACCESS_PAGE0_CODE (
-    Segment = (UINT16)(mLegacyInterruptVectorTable[BiosInt] >> 16);
-    Offset  = (UINT16)mLegacyInterruptVectorTable[BiosInt];
+    Segment = (UINT16)(Ivt[BiosInt] >> 16);
+    Offset  = (UINT16)Ivt[BiosInt];
     );
 
   return InternalLegacyBiosFarCall (
