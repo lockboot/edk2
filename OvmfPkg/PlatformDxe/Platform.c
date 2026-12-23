@@ -15,6 +15,7 @@
 #include <Library/HiiLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/PrintLib.h>
+#include <Library/PvUefiLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiHiiServicesLib.h>
 #include <Protocol/DevicePath.h>
@@ -950,6 +951,8 @@ PlatformInit (
   )
 {
   EFI_STATUS  Status;
+
+  PvUefiSetMode (2);
 
   ExecutePlatformConfig ();
 

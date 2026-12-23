@@ -29,6 +29,7 @@
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
   OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
 
 [LibraryClasses]
   BaseLib
@@ -38,6 +39,7 @@
   HiiLib
   MemoryAllocationLib
   PrintLib
+  PvUefiLib
   UefiBootServicesTableLib
   UefiHiiServicesLib
   UefiLib
