@@ -155,6 +155,7 @@ PlatformGetLowMemoryCB (
   UINT64  Candidate;
 
   if (E820Entry->Type != EfiAcpiAddressRangeMemory) {
+    DEBUG ((DEBUG_INFO, "No etc/e820 table exposed by hypervisor.\n", __FUNCTION__));
     return;
   }
 
@@ -465,6 +466,7 @@ PlatformGetFirstNonAddress (
   Status                           = PlatformScanE820 (PlatformGetFirstNonAddressCB, PlatformInfoHob);
   if (EFI_ERROR (Status)) {
     PlatformInfoHob->FirstNonAddress = BASE_4GB + PlatformGetSystemMemorySizeAbove4gb ();
+    DEBUG ((DEBUG_INFO, "%a: PlatformScanE820 returned error, adjusting FirstNonAddress\n", __FUNCTION__));
   }
 
   //
