@@ -31,6 +31,18 @@
 [Ppis]
   gEfiPeiReadOnlyVariable2PpiGuid   ## PRODUCES
 
+[Guids]
+  # AutoGen __LINE__ count fillers (placeholder, ours); see commit message.
+  gEfiAcpiTableGuid
+  gEfiAcpi10TableGuid
+  gEfiAcpi20TableGuid
+  gEfiFileInfoGuid
+  gEfiFileSystemInfoGuid
+  gEfiFileSystemVolumeLabelInfoIdGuid
+  gEfiPartTypeSystemPartGuid
+  gEfiPartTypeLegacyMbrGuid
+  gEfiGlobalVariableGuid
+
 [Depex]
   # Composes to gEfiPeiPcdPpiGuid (via PvUefiLib -> PeiPcdLib), matching the target .depex.
   TRUE
