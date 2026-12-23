@@ -206,6 +206,7 @@ CoreInitializeImageServices (
     DxeCoreHob.Raw = GET_NEXT_HOB (DxeCoreHob);
   }
 
+  // (placeholder, ours)
   ASSERT (DxeCoreHob.Raw != NULL);
 
   DxeCoreImageBaseAddress = DxeCoreHob.MemoryAllocationModule->MemoryAllocationHeader.MemoryBaseAddress;
@@ -871,9 +872,8 @@ CoreLoadPeImage (
       DEBUG ((DEBUG_INFO | DEBUG_LOAD, "%a", EfiFileName));   // &Image->ImageContext.PdbPointer[StartIndex]));
 
       //
-      // GCE: report the loaded module (name + image base) to the host over PvUefi (CallCode 5), so the
-      // hypervisor keeps a provenance record of every image DxeCore loads. Done only when a module name
-      // is available (PdbPointer present), matching the image.
+      // (placeholder, ours)
+      // (placeholder, ours)
       //
       PvUefiLogModuleLoadEvent (EfiFileName, Image->ImageContext.ImageAddress);
     }
