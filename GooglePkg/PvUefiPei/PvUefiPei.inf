@@ -1,9 +1,9 @@
 ## @file
-#  Binary stand-in for a GCE module that has no source in this tree (PATCHES.md F4).
+#  PvUefiPei: publishes the PEI Read-Only Variable2 PPI, backed by PvUefiLib host calls.
 #
-#  The referenced files are extracted at build time from the published GCE image by
-#  research/goog-edk2/tools/extract-blobs.py and are not committed. Replace this INF with
-#  the reconstructed source module once it exists.
+#  Reconstructed from the published GCE TDX firmware (replaces the F4 binary stand-in). PEI-phase
+#  variable reads are serviced by the hypervisor through the PvUefi host-call interface.
+#  See research/goog-edk2/tools/pvuefi-recon.md.
 ##
 
 [Defines]
@@ -12,7 +12,25 @@
   FILE_GUID                      = B1517C78-F518-42E5-B270-F4B1F402E53C
   MODULE_TYPE                    = PEIM
   VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = PvUefiPeiEntryPoint
 
-[Binaries.X64]
-  PE32|PvUefiPei.efi|*
-  PEI_DEPEX|PvUefiPei.depex|*
+[Sources]
+  PvUefiPei.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
+
+[LibraryClasses]
+  PeimEntryPoint
+  PeiServicesLib
+  DebugLib
+  PvUefiLib
+
+[Ppis]
+  gEfiPeiReadOnlyVariable2PpiGuid   ## PRODUCES
+
+[Depex]
+  # Composes to gEfiPeiPcdPpiGuid (via PvUefiLib -> PeiPcdLib), matching the target .depex.
+  TRUE

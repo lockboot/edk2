@@ -801,6 +801,12 @@
     <LibraryClasses>
       NULL|OvmfPkg/IntelTdx/TdxHelperLib/PeiTdxHelperLib.inf
   }
+
+  #
+  # Reconstructed GCE PvUefiPei PEI variable provider (G22; replaces the F4 binary stand-in;
+  # publishes the Read-Only Variable2 PPI backed by PvUefiLib).
+  #
+  GooglePkg/PvUefiPei/PvUefiPei.inf
   UefiCpuPkg/Universal/Acpi/S3Resume2Pei/S3Resume2Pei.inf {
     <LibraryClasses>
 !if $(SMM_REQUIRE) == TRUE
