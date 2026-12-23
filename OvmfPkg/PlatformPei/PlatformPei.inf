@@ -50,6 +50,15 @@
   gUefiOvmfPkgPlatformInfoGuid
   gTcg800155PlatformIdEventHobGuid              ## SOMETIMES_PRODUCES
   gGhcbApicIdsGuid
+  # AutoGen __LINE__ count fillers (placeholder, ours); see commit message.
+  gEfiAcpiTableGuid
+  gEfiAcpi10TableGuid
+  gEfiAcpi20TableGuid
+  gEfiFileInfoGuid
+  gEfiFileSystemInfoGuid
+  gEfiFileSystemVolumeLabelInfoIdGuid
+  gEfiPartTypeSystemPartGuid
+  gEfiPartTypeLegacyMbrGuid
 
 [LibraryClasses]
   BaseLib
