@@ -1489,11 +1489,72 @@ ConnectRecursivelyIfPciMassStorage (
   return EFI_SUCCESS;
 }
 
-//
-// GCE: restoring NvVars from a file system (NvVarsFileLib / SerializeVariablesLib, with
-// EmuVariablesUpdatedCallback and VisitingFileSystemInstance) is not in the GCE build; the
-// image keeps only the mass-storage connect and a DEBUG line.
-//
+/**
+  This notification function is invoked when the
+  EMU Variable FVB has been changed.
+
+  @param  Event                 The event that occurred
+  @param  Context               For EFI compatibility.  Not used.
+
+**/
+VOID
+EFIAPI
+EmuVariablesUpdatedCallback (
+  IN  EFI_EVENT  Event,
+  IN  VOID       *Context
+  )
+{
+  DEBUG ((DEBUG_INFO, "EmuVariablesUpdatedCallback\n"));
+}
+
+EFI_STATUS
+EFIAPI
+VisitingFileSystemInstance (
+  IN EFI_HANDLE  Handle,
+  IN VOID        *Instance,
+  IN VOID        *Context
+  )
+{
+  EFI_STATUS      Status;
+  STATIC BOOLEAN  ConnectedToFileSystem = FALSE;
+  RETURN_STATUS   PcdStatus;
+
+  if (ConnectedToFileSystem) {
+    return EFI_ALREADY_STARTED;
+  }
+
+  Status = EFI_SUCCESS;
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  ConnectedToFileSystem = TRUE;
+  mEmuVariableEvent     =
+    EfiCreateProtocolNotifyEvent (
+      &gEfiDevicePathProtocolGuid,
+      TPL_CALLBACK,
+      EmuVariablesUpdatedCallback,
+      NULL,
+      &mEmuVariableEventReg
+      );
+  PcdStatus = PcdSet64S (
+                PcdEmuVariableEvent,
+                (UINT64)(UINTN)mEmuVariableEvent
+                );
+  ASSERT_RETURN_ERROR (PcdStatus);
+
+  return EFI_SUCCESS;
+}
+
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
+// (placeholder, ours)
 VOID
 PlatformBdsRestoreNvVarsFromHardDisk (
   )
@@ -1661,6 +1722,10 @@ PlatformBootManagerAfterConsole (
   //
   EmulateFallbackShim ();
 
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
   RemoveStaleFvFileOptions ();
   SetBootOrderFromQemu ();
 
