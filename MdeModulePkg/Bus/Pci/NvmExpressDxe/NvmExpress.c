@@ -719,6 +719,80 @@ ProcessAsyncTaskList (
 }
 
 /**
+  Check whether a Google Compute Engine NVMe controller has been flagged by the
+  host as a disk that must not be used for boot.
+
+  GCE NVMe controllers advertise a vendor-specific PCI capability (ID 0x09).
+  When the dword at offset +4 of that capability is >= 5 and bit 0 of the dword
+  at offset +8 is set, the firmware should not drive this disk during boot.
+
+  @param[in]  PciIo   PCI I/O protocol instance for the candidate controller.
+  @param[in]  CapPtr  Offset of the first entry of the PCI capability list.
+
+  @retval TRUE   The controller is marked as a non-boot disk.
+  @retval FALSE  Not marked, or the capability list could not be read.
+
+**/
+BOOLEAN
+NvmeIsNonBootDisk (
+  IN EFI_PCI_IO_PROTOCOL  *PciIo,
+  IN UINT8                CapPtr
+  )
+{
+  EFI_STATUS  Status;
+  UINT8       CapHeader[2];
+  UINT32      CapDword1;
+  UINT32      CapDword2;
+
+  //
+  // Mask the reserved low two bits; a zero offset terminates the list.
+  //
+  while ((CapPtr &= 0xFC) != 0) {
+    Status = PciIo->Pci.Read (
+                          PciIo,
+                          EfiPciIoWidthUint16,
+                          CapPtr,
+                          1,
+                          CapHeader
+                          );
+    if (EFI_ERROR (Status)) {
+      return FALSE;
+    }
+
+    if (CapHeader[0] == 0x09) {
+      Status = PciIo->Pci.Read (
+                            PciIo,
+                            EfiPciIoWidthUint32,
+                            CapPtr + 4,
+                            1,
+                            &CapDword1
+                            );
+      if (EFI_ERROR (Status)) {
+        return FALSE;
+      }
+
+      Status = PciIo->Pci.Read (
+                            PciIo,
+                            EfiPciIoWidthUint32,
+                            CapPtr + 8,
+                            1,
+                            &CapDword2
+                            );
+      if (EFI_ERROR (Status)) {
+        return FALSE;
+      }
+
+      if ((CapDword1 >= 5) && ((CapDword2 & BIT0) != 0)) {
+        return TRUE;
+      }
+    }
+    CapPtr = CapHeader[1];
+  }
+
+  return FALSE;
+}
+
+/**
   Tests to see if this driver supports a given controller. If a child device is provided,
   it further tests to see if this driver supports creating a handle for the specified child device.
 
@@ -773,6 +847,7 @@ NvmExpressDriverBindingSupported (
   EFI_DEVICE_PATH_PROTOCOL  *ParentDevicePath;
   EFI_PCI_IO_PROTOCOL       *PciIo;
   UINT8                     ClassCode[3];
+  PCI_TYPE00                Pci;
 
   //
   // Check whether device path is valid
@@ -866,6 +941,27 @@ NvmExpressDriverBindingSupported (
   //
   if ((ClassCode[0] != PCI_IF_NVMHCI) || (ClassCode[1] != PCI_CLASS_MASS_STORAGE_NVM) || (ClassCode[2] != PCI_CLASS_MASS_STORAGE)) {
     Status = EFI_UNSUPPORTED;
+  } else {
+    //
+    // On Google Compute Engine, Google NVMe controllers (vendor ID 0x1AE0) can
+    // be flagged by the host as non-boot disks; refuse to support those.
+    //
+    Status = PciIo->Pci.Read (
+                          PciIo,
+                          EfiPciIoWidthUint32,
+                          0,
+                          sizeof (Pci) / sizeof (UINT32),
+                          &Pci
+                          );
+    if (!EFI_ERROR (Status) &&
+        (Pci.Hdr.VendorId == 0x1AE0) &&
+        ((Pci.Hdr.Status & EFI_PCI_STATUS_CAPABILITY) != 0))
+    {
+      if (NvmeIsNonBootDisk (PciIo, Pci.Device.CapabilityPtr)) {
+        DEBUG ((DEBUG_VERBOSE, " == Skipping NVMe disk that is not a boot disk\n"));
+        Status = EFI_UNSUPPORTED;
+      }
+    }
   }
 
 Done:
