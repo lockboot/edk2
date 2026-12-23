@@ -246,10 +246,10 @@ GetFileInfo (
 **/
 EFI_STATUS
 ReadFileToNewBuffer (
-  IN  EFI_FILE_PROTOCOL  *File,
-  OUT VOID               **Buffer,
+  IN  UINTN              MaxSize,
   OUT UINTN              *BufferSize,
-  IN  UINTN              MaxSize
+  OUT VOID               **Buffer,
+  IN  EFI_FILE_PROTOCOL  *File
   )
 {
   EFI_STATUS     Status;
@@ -261,12 +261,12 @@ ReadFileToNewBuffer (
   VOID           *Data;
 
   Status = EFI_INVALID_PARAMETER;
-  if ((BufferSize == NULL) || (Buffer == NULL)) {
+  if ((Buffer == NULL) || (BufferSize == NULL)) {
     return Status;
   }
 
-  *BufferSize = 0;
   *Buffer     = NULL;
+  *BufferSize = 0;
   Info        = NULL;
   InfoSize    = 0;
   IsDir       = TRUE;
@@ -792,14 +792,14 @@ CompareCsvTargetToBootLoader (
     goto Done;
   }
 
-  ReadStatus = ReadFileToNewBuffer (Shim, &ShimData, &ShimDataSize, FALLBACK_COMPARE_SIZE);
+  ReadStatus = ReadFileToNewBuffer (FALLBACK_COMPARE_SIZE, &ShimDataSize, &ShimData, Shim);
   if (EFI_ERROR (ReadStatus)) {
     DEBUG ((DEBUG_WARN, "Unable to read shim %r\n", ReadStatus));
     Status = ReadStatus;
     goto Done;
   }
 
-  ReadStatus = ReadFileToNewBuffer (BootLoader, &LoaderData, &LoaderDataSize, FALLBACK_COMPARE_SIZE);
+  ReadStatus = ReadFileToNewBuffer (FALLBACK_COMPARE_SIZE, &LoaderDataSize, &LoaderData, BootLoader);
   if (EFI_ERROR (ReadStatus)) {
     DEBUG ((DEBUG_WARN, "Unable to read loader %r\n", ReadStatus));
     Status = ReadStatus;
@@ -1002,7 +1002,7 @@ ProcessCsv (
 
   Csv     = NULL;
   CsvSize = 0;
-  Status  = ReadFileToNewBuffer (CsvFile, &Csv, &CsvSize, MAX_UINT32);
+  Status  = ReadFileToNewBuffer (MAX_UINT32, &CsvSize, &Csv, CsvFile);
   if (EFI_ERROR (Status) || (Csv == NULL) || (CsvSize == 0)) {
     if (!EFI_ERROR (Status)) {
       Status = EFI_INVALID_PARAMETER;
