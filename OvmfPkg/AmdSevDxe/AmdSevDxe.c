@@ -328,22 +328,6 @@ AmdSevDxeEntryPoint (
     }
   }
 
-  //
-  // Register an EndOfDxe callback to publish the SEV live-migration variable
-  // (only effective on SEV guests; this whole entry point is gated on SEV).
-  //
-  Status = gBS->CreateEventEx (
-                  EVT_NOTIFY_SIGNAL,
-                  TPL_CALLBACK,
-                  AmdSevDxeOnEndOfDxe,
-                  NULL,
-                  &gEfiEndOfDxeEventGroupGuid,
-                  &Event
-                  );
-  if (EFI_ERROR (Status)) {
-    DEBUG ((DEBUG_ERROR, "%a: CreateEventEx(): %r\n", __func__, Status));
-  }
-
   if (MemEncryptSevSnpIsEnabled ()) {
     //
     // Memory acceptance began being required in SEV-SNP, so install the
@@ -383,6 +367,22 @@ AmdSevDxeEntryPoint (
                   &gConfidentialComputingSevSnpBlobGuid,
                   &mSnpBootDxeTable
                   );
+  }
+
+  //
+  // Register an EndOfDxe callback to publish the SEV live-migration variable
+  // (only effective on SEV guests; this whole entry point is gated on SEV).
+  //
+  Status = gBS->CreateEventEx (
+                  EVT_NOTIFY_SIGNAL,
+                  TPL_CALLBACK,
+                  AmdSevDxeOnEndOfDxe,
+                  NULL,
+                  &gEfiEndOfDxeEventGroupGuid,
+                  &Event
+                  );
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "%a: CreateEventEx(): %r\n", __func__, Status));
   }
 
   return EFI_SUCCESS;
