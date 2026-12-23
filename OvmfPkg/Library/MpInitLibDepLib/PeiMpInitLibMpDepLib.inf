@@ -20,6 +20,11 @@
   MdePkg/MdePkg.dec
   OvmfPkg/OvmfPkg.dec
 
+[Guids]
+  # AutoGen __LINE__ count fillers (placeholder, ours); see commit message.
+  gEfiAcpiTableGuid
+  gEfiAcpi10TableGuid
+
 [Sources]
   MpInitLibDepLib.c
 
