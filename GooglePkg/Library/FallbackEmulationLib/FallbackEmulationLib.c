@@ -339,12 +339,12 @@ Done:
 **/
 EFI_STATUS
 OpenFile (
-  IN     EFI_FILE_PROTOCOL  *Dir,
-  OUT    EFI_FILE_PROTOCOL  **File,
-  IN     CHAR16             *FileName,
   IN OUT UINTN              *InfoSize,
+  IN     CHAR16             *FileName,
   IN OUT EFI_FILE_INFO      **Info,
-  OUT    BOOLEAN            *IsDir
+  OUT    BOOLEAN            *IsDir,
+  OUT    EFI_FILE_PROTOCOL  **File,
+  IN     EFI_FILE_PROTOCOL  *Dir
   )
 {
   EFI_STATUS  Status;
@@ -454,7 +454,7 @@ FindBootCsvWithinDirectory (
 
     Csv    = NULL;
     IsDir  = TRUE;
-    Status = OpenFile (Dir, &Csv, Info->FileName, BufferSize, Buffer, &IsDir);
+    Status = OpenFile (BufferSize, Info->FileName, Buffer, &IsDir, &Csv, Dir);
     if (EFI_ERROR (Status) || (Csv == NULL)) {
       //
       // (sic) The image passes the EFI_FILE_INFO pointer, not its FileName, for %s here and below.
@@ -528,7 +528,7 @@ FindBootCsvDirectory (
     //
     // Name points into *Buffer, which OpenFile() reuses for the subdirectory's own info.
     //
-    Status = OpenFile (EfiDir, &SubDir, Name, BufferSize, Buffer, &IsDir);
+    Status = OpenFile (BufferSize, Name, Buffer, &IsDir, &SubDir, EfiDir);
     if (EFI_ERROR (Status) || (SubDir == NULL)) {
       DEBUG ((DEBUG_WARN, "%a: Open EFI file failed: %r\n", __func__, Status));
       return Status;
@@ -599,7 +599,7 @@ GetBootInfo (
 
   *Found = FALSE;
   IsDir  = TRUE;
-  Status = OpenFile (Root, &EfiDir, L"EFI", &InfoSize, &Info, &IsDir);
+  Status = OpenFile (&InfoSize, L"EFI", &Info, &IsDir, &EfiDir, Root);
   if (EFI_ERROR (Status) || (EfiDir == NULL) || !IsDir) {
     DEBUG ((DEBUG_INFO, "%a: Open EFI directory failed: %r\n", __func__, Status));
     Status = EFI_SUCCESS;
@@ -619,7 +619,7 @@ GetBootInfo (
     goto Done;
   }
 
-  Status = OpenFile (Root, &BootLoader, FALLBACK_BOOT_LOADER, &InfoSize, &Info, &IsDir);
+  Status = OpenFile (&InfoSize, FALLBACK_BOOT_LOADER, &Info, &IsDir, &BootLoader, Root);
   if (EFI_ERROR (Status) || IsDir) {
     DEBUG ((DEBUG_WARN, "%a: Unable to find bootloader: %r, IsDir:%d\n", __func__, Status, IsDir));
     goto Done;
@@ -629,7 +629,7 @@ GetBootInfo (
   // As in the image: the FBX64.EFI handle is only an existence check and is never closed.
   //
   IsDir  = TRUE;
-  Status = OpenFile (Root, &Fallback, FALLBACK_FALLBACK_LOADER, &InfoSize, &Info, &IsDir);
+  Status = OpenFile (&InfoSize, FALLBACK_FALLBACK_LOADER, &Info, &IsDir, &Fallback, Root);
   if (EFI_ERROR (Status) || IsDir) {
     DEBUG ((DEBUG_WARN, "%a: Unable to find fallback: %r, IsDir:%d\n", __func__, Status, IsDir));
     goto Done;
@@ -765,7 +765,7 @@ CompareCsvTargetToBootLoader (
   LoaderData     = NULL;
   IsDir          = TRUE;
 
-  OpenStatus = OpenFile (CsvDir, &Shim, FileName, &ShimInfoSize, &ShimInfo, &IsDir);
+  OpenStatus = OpenFile (&ShimInfoSize, FileName, &ShimInfo, &IsDir, &Shim, CsvDir);
   if (IsDir || (Shim == NULL) || EFI_ERROR (OpenStatus)) {
     if (EFI_ERROR (OpenStatus)) {
       Status = OpenStatus;
