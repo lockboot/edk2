@@ -1203,6 +1203,8 @@ PvUefiPkcs7GetSigners (
   StackIn = *StackLength;
   CertIn  = *CertLength;
 
+// (placeholder, ours: Pkcs7 guard comment; byte-identity padding)
+
   if ((CertStack == NULL) != (TrustedCert == NULL)) {
     DEBUG ((
       DEBUG_ERROR,
@@ -1210,6 +1212,31 @@ PvUefiPkcs7GetSigners (
       ));
     ASSERT (FALSE);
   }
+
+// (placeholder, ours: image Pkcs7 marshalling comments; byte-identity padding)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   PvUefiInitRequest (PvUefiCallPkcs7GetSigners);
 
