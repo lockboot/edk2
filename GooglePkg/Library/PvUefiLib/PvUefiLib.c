@@ -931,6 +931,10 @@ PvUefiSetVariable (
   IN  VOID      *Data
   )
 {
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
+
   DEBUG ((
     DEBUG_VARIABLE,
     "PvUefi: SetVariable(%s, %g, %x, %d)\n",
@@ -953,6 +957,10 @@ PvUefiSetVariable (
   CopyMem (mRequest.u.GetVariable.Data, Data, DataSize);
 
   PvUefiCall ();
+
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
+  }
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
