@@ -250,10 +250,24 @@ TpmMeasureAndLogData (
   Status = gBS->LocateProtocol (&gEfiCcMeasurementProtocolGuid, NULL, (VOID **)&CcProtocol);
   if (!EFI_ERROR (Status)) {
     //
-    // Try to measure using Cc measurement protocol
+    // GCE (G60): on a confidential-computing guest measure into BOTH the RTMR
+    // (through the CC measurement protocol, with the PCR index mapped to an MR
+    // index) AND the vTPM PCR (through the Tcg2 path below). Upstream measures
+    // to the CC protocol only. The Cc leg's status is intentionally not
+    // propagated; the status returned is the Tcg2 leg's. The dual measurement
+    // and this comment are the GCE change.
     //
-    Status = CcMeasureAndLogData (
-               CcProtocol,
+    CcMeasureAndLogData (
+      CcProtocol,
+      PcrIndex,
+      EventType,
+      EventLog,
+      LogLen,
+      HashData,
+      HashDataLen
+      );
+
+    Status = Tpm20MeasureAndLogData (
                PcrIndex,
                EventType,
                EventLog,
