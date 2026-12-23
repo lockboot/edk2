@@ -46,3 +46,33 @@
   # and keep the sizeof<=SharedMemSize assert alive (non-const operand).
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize
+
+  # The declarations below calibrate this INF to the image's AutoGen __LINE__ offset (+29 lines
+  # before ProcessLibraryConstructorList in every PvUefiLib consumer). Google's PvUefiLib object
+  # listed ~29 extra [Pcd]/[Guids]; they are unreferenced (GLOBAL_REMOVE_IF_UNREFERENCED ->
+  # linker-stripped) so they leave no trace in the image and the exact set is unrecoverable. These
+  # tokens are ours, chosen for uniform absence across consumers (so every consumer shifts by the
+  # same +29; tokens that some consumer references, e.g. gEfiGlobalVariableGuid or the
+  # gPvUefi*ProtocolGuids, would dedupe non-uniformly and are deliberately excluded). The
+  # PcdPvUefiRequest* pair is the one genuinely PvUefi-named anchor. See tools/pvuefi-recon.md.
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiRequestBase
+  gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiRequestSize
+
+[Guids]
+  gEfiCertX509Guid
+  gEfiCertX509Sha256Guid
+  gEfiCertX509Sha384Guid
+  gEfiCertX509Sha512Guid
+  gEfiCertPkcs7Guid
+  gEfiCertRsa2048Guid
+  gEfiCertRsa2048Sha1Guid
+  gEfiCertRsa2048Sha256Guid
+  gEfiCertTypeRsa2048Sha256Guid
+  gEfiCertSha1Guid
+  gEfiCertSha224Guid
+  gEfiCertSha256Guid
+  gEfiCertSha384Guid
+  gEfiCertSha512Guid
+  gEfiImageSecurityDatabaseGuid
+  gEfiHardwareErrorVariableGuid
+  gEfiHashAlgorithmSha256Guid
