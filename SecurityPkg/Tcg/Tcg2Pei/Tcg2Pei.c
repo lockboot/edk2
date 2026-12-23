@@ -40,6 +40,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Library/ReportStatusCodeLib.h>
 #include <Library/ResetSystemLib.h>
 #include <Library/PrintLib.h>
+#include <Library/PvUefiLib.h>   // GCE: PvUefiGetFirmwareInfo for the CRTM version measurement
 
 #define PERF_ID_TCG2_PEI  0x3080
 
@@ -522,23 +523,29 @@ MeasureCRTMVersion (
   )
 {
   TCG_PCR_EVENT_HDR  TcgEventHdr;
+  CHAR16             *FirmwareInfo;
 
   //
-  // Use FirmwareVersion string to represent CRTM version.
-  // OEMs should get real CRTM version string and measure it.
+  // GCE: use the host-supplied firmware-version string ("GCE Virtual Firmware v%u", built from the
+  // FirmwareVersion UEFI variable) as the CRTM version, in place of the static PcdFirmwareVersionString.
+  // PvUefiGetFirmwareInfo caches it, so one call feeds the size and both data pointers below. This
+  // string is extended into PCR0 as EV_S_CRTM_VERSION, so the host firmware version is part of the
+  // measured-boot record. SECURITY-RELEVANT: the measured value comes from the (host-controlled) PvUefi
+  // FirmwareVersion variable.
   //
+  FirmwareInfo = PvUefiGetFirmwareInfo ();
 
   TcgEventHdr.PCRIndex  = 0;
   TcgEventHdr.EventType = EV_S_CRTM_VERSION;
-  TcgEventHdr.EventSize = (UINT32)StrSize ((CHAR16 *)PcdGetPtr (PcdFirmwareVersionString));
+  TcgEventHdr.EventSize = (UINT32)StrSize (FirmwareInfo);
 
   return HashLogExtendEvent (
            &mEdkiiTcgPpi,
            0,
-           (UINT8 *)PcdGetPtr (PcdFirmwareVersionString),
+           (UINT8 *)FirmwareInfo,
            TcgEventHdr.EventSize,
            &TcgEventHdr,
-           (UINT8 *)PcdGetPtr (PcdFirmwareVersionString)
+           (UINT8 *)FirmwareInfo
            );
 }
 
