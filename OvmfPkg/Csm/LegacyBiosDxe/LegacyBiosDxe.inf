@@ -64,6 +64,8 @@
   PcdLib
   ReportStatusCodeLib
   DebugAgentLib
+  MemEncryptSevLib
+  MemEncryptTdxLib
 
 [LibraryClasses.IA32]
   IoLib

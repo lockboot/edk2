@@ -9,6 +9,14 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 #include "LegacyBiosInterface.h"
 
+//
+// GCE: the legacy interrupt vector table at physical address 0, read through a
+// global pointer so the compiler cannot treat the access as a NULL pointer
+// dereference (clang otherwise drops the rest of LegacyBiosInt86). Name and
+// comment ours.
+//
+UINT32  *mLegacyInterruptVectorTable = NULL;
+
 THUNK_CONTEXT  mThunkContext;
 
 /**
@@ -67,8 +75,8 @@ LegacyBiosInt86 (
   // We use this base address to get the legacy interrupt handler.
   //
   ACCESS_PAGE0_CODE (
-    Segment = (UINT16)(((UINT32 *)0)[BiosInt] >> 16);
-    Offset  = (UINT16)((UINT32 *)0)[BiosInt];
+    Segment = (UINT16)(mLegacyInterruptVectorTable[BiosInt] >> 16);
+    Offset  = (UINT16)mLegacyInterruptVectorTable[BiosInt];
     );
 
   return InternalLegacyBiosFarCall (

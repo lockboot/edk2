@@ -851,6 +851,13 @@ LegacyBiosInstall (
   }
 
   //
+  // GCE: no CSM in an SEV or TDX guest (comment ours).
+  //
+  if (MemEncryptSevIsEnabled () || MemEncryptTdxIsEnabled ()) {
+    return EFI_INCOMPATIBLE_VERSION;
+  }
+
+  //
   // When UEFI Secure Boot is enabled, CSM module will not start any more.
   //
   SecureBoot = NULL;
