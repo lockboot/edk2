@@ -196,6 +196,8 @@ EnableExecuteDisableBit (
   @param StackSize    Size of stack.
   @param GhcbBase     Base address of GHCB pages.
   @param GhcbSize     Size of GHCB area.
+  @param PvUefiBase   Base address of the GCE PvUefi request area (ours).
+  @param PvUefiSize   Size of the GCE PvUefi request area (ours).
 
   @retval TRUE      Page table should be split.
   @retval FALSE     Page table should not be split.
@@ -207,7 +209,9 @@ ToSplitPageTable (
   IN EFI_PHYSICAL_ADDRESS  StackBase,
   IN UINTN                 StackSize,
   IN EFI_PHYSICAL_ADDRESS  GhcbBase,
-  IN UINTN                 GhcbSize
+  IN UINTN                 GhcbSize,
+  IN EFI_PHYSICAL_ADDRESS  PvUefiBase,
+  IN UINTN                 PvUefiSize
   )
 {
   if (IsNullDetectionEnabled () && (Address == 0)) {
@@ -228,6 +232,12 @@ ToSplitPageTable (
 
   if (GhcbBase != 0) {
     if ((Address < GhcbBase + GhcbSize) && ((Address + Size) > GhcbBase)) {
+      return TRUE;
+    }
+  }
+
+  if (PvUefiBase != 0) {
+    if ((Address < PvUefiBase + PvUefiSize) && ((Address + Size) > PvUefiBase)) {
       return TRUE;
     }
   }
@@ -349,8 +359,10 @@ AllocatePageTableMemory (
   @param[in]      StackSize             Stack size.
   @param[in]      GhcbBase              GHCB page area base address.
   @param[in]      GhcbSize              GHCB page area size.
+  @param[in]      PvUefiBase, PvUefiSize  GCE PvUefi request area (ours).
 
 **/
+STATIC
 VOID
 Split2MPageTo4K (
   IN EFI_PHYSICAL_ADDRESS  PhysicalAddress,
@@ -358,18 +370,27 @@ Split2MPageTo4K (
   IN EFI_PHYSICAL_ADDRESS  StackBase,
   IN UINTN                 StackSize,
   IN EFI_PHYSICAL_ADDRESS  GhcbBase,
-  IN UINTN                 GhcbSize
+  IN UINTN                 GhcbSize,
+  IN EFI_PHYSICAL_ADDRESS  PvUefiBase,
+  IN UINTN                 PvUefiSize
   )
 {
   EFI_PHYSICAL_ADDRESS  PhysicalAddress4K;
   UINTN                 IndexOfPageTableEntries;
   PAGE_TABLE_4K_ENTRY   *PageTableEntry;
   UINT64                AddressEncMask;
+  UINT64                SharedMask;
 
   //
   // Make sure AddressEncMask is contained to smallest supported address field
   //
   AddressEncMask = PcdGet64 (PcdPteMemoryEncryptionAddressOrMask) & PAGING_1G_ADDRESS_MASK_64;
+
+  if (AddressEncMask != 0) {
+    SharedMask = 0;
+  } else {
+    SharedMask = PcdGet64 (PcdTdxSharedBitMask) & PAGING_1G_ADDRESS_MASK_64;
+  }
 
   PageTableEntry = AllocatePageTableMemory (1);
   ASSERT (PageTableEntry != NULL);
@@ -392,10 +413,15 @@ Split2MPageTo4K (
     // unencrypted page while the per-CPU variable page needs to be
     // mapped encrypted. These pages alternate in assignment.
     //
-    if (  (GhcbBase == 0)
-       || (PhysicalAddress4K < GhcbBase)
-       || (PhysicalAddress4K >= GhcbBase + GhcbSize)
-       || (((PhysicalAddress4K - GhcbBase) & SIZE_4KB) != 0))
+    if (  (PvUefiBase != 0)
+       && (PhysicalAddress4K >= PvUefiBase)
+       && (PhysicalAddress4K < PvUefiBase + PvUefiSize))
+    {
+      PageTableEntry->Uint64 |= SharedMask;
+    } else if (  (GhcbBase == 0)
+              || (PhysicalAddress4K < GhcbBase)
+              || (PhysicalAddress4K >= GhcbBase + GhcbSize)
+              || (((PhysicalAddress4K - GhcbBase) & SIZE_4KB) != 0))
     {
       PageTableEntry->Uint64 |= AddressEncMask;
     }
@@ -431,6 +457,8 @@ Split2MPageTo4K (
   @param[in]      StackSize             Stack size.
   @param[in]      GhcbBase              GHCB page area base address.
   @param[in]      GhcbSize              GHCB page area size.
+  @param[in]      PvUefiBase            GCE PvUefi request area base address (ours).
+  @param[in]      PvUefiSize            GCE PvUefi request area size (ours).
 
 **/
 VOID
@@ -440,7 +468,9 @@ Split1GPageTo2M (
   IN EFI_PHYSICAL_ADDRESS  StackBase,
   IN UINTN                 StackSize,
   IN EFI_PHYSICAL_ADDRESS  GhcbBase,
-  IN UINTN                 GhcbSize
+  IN UINTN                 GhcbSize,
+  IN EFI_PHYSICAL_ADDRESS  PvUefiBase,
+  IN UINTN                 PvUefiSize
   )
 {
   EFI_PHYSICAL_ADDRESS  PhysicalAddress2M;
@@ -463,11 +493,11 @@ Split1GPageTo2M (
 
   PhysicalAddress2M = PhysicalAddress;
   for (IndexOfPageDirectoryEntries = 0; IndexOfPageDirectoryEntries < 512; IndexOfPageDirectoryEntries++, PageDirectoryEntry++, PhysicalAddress2M += SIZE_2MB) {
-    if (ToSplitPageTable (PhysicalAddress2M, SIZE_2MB, StackBase, StackSize, GhcbBase, GhcbSize)) {
+    if (ToSplitPageTable (PhysicalAddress2M, SIZE_2MB, StackBase, StackSize, GhcbBase, GhcbSize, PvUefiBase, PvUefiSize)) {
       //
       // Need to split this 2M page that covers NULL or stack range.
       //
-      Split2MPageTo4K (PhysicalAddress2M, (UINT64 *)PageDirectoryEntry, StackBase, StackSize, GhcbBase, GhcbSize);
+      Split2MPageTo4K (PhysicalAddress2M, (UINT64 *)PageDirectoryEntry, StackBase, StackSize, GhcbBase, GhcbSize, PvUefiBase, PvUefiSize);
     } else {
       //
       // Fill in the Page Directory entries
@@ -673,7 +703,9 @@ CreateIdentityMappingPageTables (
   IN EFI_PHYSICAL_ADDRESS  StackBase,
   IN UINTN                 StackSize,
   IN EFI_PHYSICAL_ADDRESS  GhcbBase,
-  IN UINTN                 GhcbSize
+  IN UINTN                 GhcbSize,
+  IN EFI_PHYSICAL_ADDRESS  PvUefiBase,
+  IN UINTN                 PvUefiSize
   )
 {
   UINT32                                       RegEax;
@@ -871,8 +903,8 @@ CreateIdentityMappingPageTables (
         PageDirectory1GEntry = (VOID *)PageDirectoryPointerEntry;
 
         for (IndexOfPageDirectoryEntries = 0; IndexOfPageDirectoryEntries < 512; IndexOfPageDirectoryEntries++, PageDirectory1GEntry++, PageAddress += SIZE_1GB) {
-          if (ToSplitPageTable (PageAddress, SIZE_1GB, StackBase, StackSize, GhcbBase, GhcbSize)) {
-            Split1GPageTo2M (PageAddress, (UINT64 *)PageDirectory1GEntry, StackBase, StackSize, GhcbBase, GhcbSize);
+          if (ToSplitPageTable (PageAddress, SIZE_1GB, StackBase, StackSize, GhcbBase, GhcbSize, PvUefiBase, PvUefiSize)) {
+            Split1GPageTo2M (PageAddress, (UINT64 *)PageDirectory1GEntry, StackBase, StackSize, GhcbBase, GhcbSize, PvUefiBase, PvUefiSize);
           } else {
             //
             // Fill in the Page Directory entries
@@ -903,11 +935,11 @@ CreateIdentityMappingPageTables (
           PageDirectoryPointerEntry->Bits.Present   = 1;
 
           for (IndexOfPageDirectoryEntries = 0; IndexOfPageDirectoryEntries < 512; IndexOfPageDirectoryEntries++, PageDirectoryEntry++, PageAddress += SIZE_2MB) {
-            if (ToSplitPageTable (PageAddress, SIZE_2MB, StackBase, StackSize, GhcbBase, GhcbSize)) {
+            if (ToSplitPageTable (PageAddress, SIZE_2MB, StackBase, StackSize, GhcbBase, GhcbSize, PvUefiBase, PvUefiSize)) {
               //
               // Need to split this 2M page that covers NULL or stack range.
               //
-              Split2MPageTo4K (PageAddress, (UINT64 *)PageDirectoryEntry, StackBase, StackSize, GhcbBase, GhcbSize);
+              Split2MPageTo4K (PageAddress, (UINT64 *)PageDirectoryEntry, StackBase, StackSize, GhcbBase, GhcbSize, PvUefiBase, PvUefiSize);
             } else {
               //
               // Fill in the Page Directory entries

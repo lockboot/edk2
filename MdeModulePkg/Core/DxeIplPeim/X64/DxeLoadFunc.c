@@ -35,6 +35,8 @@ HandOffToDxeCore (
   EFI_PEI_VECTOR_HANDOFF_INFO_PPI  *VectorHandoffInfoPpi;
   VOID                             *GhcbBase;
   UINTN                            GhcbSize;
+  UINT64                           PvUefiBase;
+  UINT64                           PvUefiSize;
 
   //
   // Clear page 0 and mark it as allocated if NULL pointer detection is enabled.
@@ -88,6 +90,12 @@ HandOffToDxeCore (
   GhcbBase = (VOID *)PcdGet64 (PcdGhcbBase);
   GhcbSize = PcdGet64 (PcdGhcbSize);
 
+  //
+  // GCE: the PvUefi request area set by PlatformPei (comment ours).
+  //
+  PvUefiBase = PcdGet64 (PcdPvUefiRequestBase);
+  PvUefiSize = PcdGet64 (PcdPvUefiRequestSize);
+
   PageTables = 0;
   if (FeaturePcdGet (PcdDxeIplBuildPageTables)) {
     //
@@ -97,7 +105,9 @@ HandOffToDxeCore (
                    (EFI_PHYSICAL_ADDRESS)(UINTN)BaseOfStack,
                    STACK_SIZE,
                    (EFI_PHYSICAL_ADDRESS)(UINTN)GhcbBase,
-                   GhcbSize
+                   GhcbSize,
+                   PvUefiBase,
+                   PvUefiSize
                    );
   } else {
     //

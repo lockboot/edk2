@@ -193,26 +193,6 @@ EnableExecuteDisableBit (
   VOID
   );
 
-/**
-  Split 2M page to 4K.
-
-  @param[in]      PhysicalAddress       Start physical address the 2M page covered.
-  @param[in, out] PageEntry2M           Pointer to 2M page entry.
-  @param[in]      StackBase             Stack base address.
-  @param[in]      StackSize             Stack size.
-  @param[in]      GhcbBase              GHCB page area base address.
-  @param[in]      GhcbSize              GHCB page area size.
-
-**/
-VOID
-Split2MPageTo4K (
-  IN EFI_PHYSICAL_ADDRESS  PhysicalAddress,
-  IN OUT UINT64            *PageEntry2M,
-  IN EFI_PHYSICAL_ADDRESS  StackBase,
-  IN UINTN                 StackSize,
-  IN EFI_PHYSICAL_ADDRESS  GhcbBase,
-  IN UINTN                 GhcbSize
-  );
 
 /**
   Allocates and fills in the Page Directory and Page Table Entries to
@@ -222,6 +202,8 @@ Split2MPageTo4K (
   @param[in] StackSize  Stack size.
   @param[in] GhcbBase   GHCB page area base address.
   @param[in] GhcbSize   GHCB page area size.
+  @param[in] PvUefiBase GCE PvUefi request area base address (ours).
+  @param[in] PvUefiSize GCE PvUefi request area size (ours).
 
   @return The address of 4 level page map.
 
@@ -231,7 +213,9 @@ CreateIdentityMappingPageTables (
   IN EFI_PHYSICAL_ADDRESS  StackBase,
   IN UINTN                 StackSize,
   IN EFI_PHYSICAL_ADDRESS  GhcbBase,
-  IN UINTN                 GhcbkSize
+  IN UINTN                 GhcbkSize,
+  IN EFI_PHYSICAL_ADDRESS  PvUefiBase,
+  IN UINTN                 PvUefiSize
   );
 
 /**

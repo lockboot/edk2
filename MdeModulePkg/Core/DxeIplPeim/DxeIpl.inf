@@ -115,6 +115,7 @@
 [Pcd.IA32,Pcd.X64]
   gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiRequestBase      ## SOMETIMES_CONSUMES (GCE B7)
   gEfiMdeModulePkgTokenSpaceGuid.PcdPvUefiRequestSize      ## SOMETIMES_CONSUMES (GCE B7)
+  gEfiMdeModulePkgTokenSpaceGuid.PcdTdxSharedBitMask       ## SOMETIMES_CONSUMES (GCE)
   gEfiMdeModulePkgTokenSpaceGuid.PcdUse1GPageTable                      ## SOMETIMES_CONSUMES
   gEfiMdeModulePkgTokenSpaceGuid.PcdPteMemoryEncryptionAddressOrMask    ## CONSUMES
   gEfiMdeModulePkgTokenSpaceGuid.PcdNullPointerDetectionPropertyMask    ## CONSUMES
