@@ -31,8 +31,8 @@
   BaseLib
   BaseMemoryLib
   DebugLib
-  MemEncryptSevLib
   IoLib
+  MemEncryptSevLib
   MemoryAllocationLib
   PcdLib
   PrintLib
