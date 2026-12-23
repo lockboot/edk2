@@ -42,7 +42,6 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Library/PrintLib.h>
 #include <Library/PvUefiLib.h>   // GCE: PvUefiGetFirmwareInfo for the CRTM version measurement
 #include <Library/MemEncryptSevLib.h> // GCE: CC-type for the NonHostInfo PCR0 event
-
 #define PERF_ID_TCG2_PEI  0x3080
 
 typedef struct {
@@ -436,19 +435,6 @@ LogHashEvent (
   return RetStatus;
 }
 
-/**
-  GCE measured-boot policy gate (name ours; reconstructed from the image). Decide whether a
-  hash/log/extend request for (PcrIndex, EventType) should actually be measured on a confidential
-  VM. Whether the host-supplied firmware version is present (PvUefi FirmwareVersion variable)
-  selects one of two allow/deny policies. Same policy as the DXE gate (G46), so the host PvUefi
-  firmware info gates PEI measurements too, not only DXE ones.
-
-  @param[in]  PcrIndex   The PCR the event targets.
-  @param[in]  EventType  The TCG event type.
-
-  @retval TRUE   Process (hash, extend, log) the event.
-  @retval FALSE  Skip it.
-**/
 BOOLEAN
 EFIAPI
 ShouldProcessHashExtendEvent (
@@ -462,12 +448,10 @@ ShouldProcessHashExtendEvent (
     PcrIndex,
     EventType
     ));
-
   if (*((UINT8 *)PvUefiGetFirmwareInfo () + 0x80) != 0) {
     return (BOOLEAN)((PcrIndex != 0) ||
                      ((EventType != EV_EFI_PLATFORM_FIRMWARE_BLOB) && (EventType != EV_POST_CODE)));
   }
-
   return (BOOLEAN)((EventType == EV_EFI_GPT_EVENT) ||
                    (PcrIndex > 6) ||
                    ((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0)) ||
@@ -556,71 +540,6 @@ HashLogExtendEvent (
   }
 
   return Status;
-}
-
-//
-// GCE "non-host info" event (name ours; reconstructed from the image). A 0x20-byte record
-// extended into PCR0 as EV_NONHOST_INFO: the ASCII tag "GCE NonHostInfo" then a one-byte
-// confidential-computing type code (SEV-SNP=4, SEV-ES=2, SEV=1, Intel TDX=3, none=0) and zero
-// padding. It records in the measured log which memory-encryption technology the guest booted on.
-//
-typedef struct {
-  CHAR8    Signature[16];
-  UINT8    CcType;
-  UINT8    Reserved[15];
-} GCE_NONHOST_INFO;
-
-// Non-static so clang keeps it out-of-line (single caller), matching the image.
-VOID
-BuildNonHostInfo (
-  OUT GCE_NONHOST_INFO  *Info
-  )
-{
-  UINT8  CcType;
-
-  if (MemEncryptSevSnpIsEnabled ()) {
-    CcType = 4;
-  } else if (MemEncryptSevEsIsEnabled ()) {
-    CcType = 2;
-  } else if (MemEncryptSevIsEnabled ()) {
-    CcType = 1;
-  } else {
-    CcType = TdIsEnabled () ? 3 : 0;
-  }
-
-  CopyMem (Info->Signature, "GCE NonHostInfo", sizeof (Info->Signature));
-  Info->CcType = CcType;
-  ZeroMem (Info->Reserved, sizeof (Info->Reserved));
-}
-
-/**
-  Measure the GCE non-host-info record into PCR0 as EV_NONHOST_INFO, recording the guest's
-  confidential-computing technology in the measured log. Non-static (out-of-line) to match the image.
-
-  @retval EFI_SUCCESS  Operation completed successfully.
-**/
-EFI_STATUS
-MeasureNonHostInfo (
-  VOID
-  )
-{
-  GCE_NONHOST_INFO   NonHostInfo;
-  TCG_PCR_EVENT_HDR  TcgEventHdr;
-
-  BuildNonHostInfo (&NonHostInfo);
-
-  TcgEventHdr.PCRIndex  = 0;
-  TcgEventHdr.EventType = EV_NONHOST_INFO;
-  TcgEventHdr.EventSize = sizeof (NonHostInfo);
-
-  return HashLogExtendEvent (
-           &mEdkiiTcgPpi,
-           0,
-           (UINT8 *)&NonHostInfo,
-           sizeof (NonHostInfo),
-           &TcgEventHdr,
-           (UINT8 *)&NonHostInfo
-           );
 }
 
 /**
@@ -1064,6 +983,11 @@ FirmwareVolumeInfoPpiNotifyCallback (
   return MeasureFvImage ((EFI_PHYSICAL_ADDRESS)(UINTN)Fv->FvInfo, Fv->FvInfoSize);
 }
 
+EFI_STATUS
+MeasureNonHostInfo (
+  VOID
+  );
+
 /**
   Do measurement after memory is ready.
 
@@ -1288,4 +1212,69 @@ Done:
   ASSERT_EFI_ERROR (Status2);
 
   return Status;
+}
+
+//
+// GCE "non-host info" event (name ours; reconstructed from the image). A 0x20-byte record
+// extended into PCR0 as EV_NONHOST_INFO: the ASCII tag "GCE NonHostInfo" then a one-byte
+// confidential-computing type code (SEV-SNP=4, SEV-ES=2, SEV=1, Intel TDX=3, none=0) and zero
+// padding. It records in the measured log which memory-encryption technology the guest booted on.
+//
+typedef struct {
+  CHAR8    Signature[16];
+  UINT8    CcType;
+  UINT8    Reserved[15];
+} GCE_NONHOST_INFO;
+
+// Non-static so clang keeps it out-of-line (single caller), matching the image.
+VOID
+BuildNonHostInfo (
+  OUT GCE_NONHOST_INFO  *Info
+  )
+{
+  UINT8  CcType;
+
+  if (MemEncryptSevSnpIsEnabled ()) {
+    CcType = 4;
+  } else if (MemEncryptSevEsIsEnabled ()) {
+    CcType = 2;
+  } else if (MemEncryptSevIsEnabled ()) {
+    CcType = 1;
+  } else {
+    CcType = TdIsEnabled () ? 3 : 0;
+  }
+
+  CopyMem (Info->Signature, "GCE NonHostInfo", sizeof (Info->Signature));
+  Info->CcType = CcType;
+  ZeroMem (Info->Reserved, sizeof (Info->Reserved));
+}
+
+/**
+  Measure the GCE non-host-info record into PCR0 as EV_NONHOST_INFO, recording the guest's
+  confidential-computing technology in the measured log. Non-static (out-of-line) to match the image.
+
+  @retval EFI_SUCCESS  Operation completed successfully.
+**/
+EFI_STATUS
+MeasureNonHostInfo (
+  VOID
+  )
+{
+  GCE_NONHOST_INFO   NonHostInfo;
+  TCG_PCR_EVENT_HDR  TcgEventHdr;
+
+  BuildNonHostInfo (&NonHostInfo);
+
+  TcgEventHdr.PCRIndex  = 0;
+  TcgEventHdr.EventType = EV_NONHOST_INFO;
+  TcgEventHdr.EventSize = sizeof (NonHostInfo);
+
+  return HashLogExtendEvent (
+           &mEdkiiTcgPpi,
+           0,
+           (UINT8 *)&NonHostInfo,
+           sizeof (NonHostInfo),
+           &TcgEventHdr,
+           (UINT8 *)&NonHostInfo
+           );
 }
