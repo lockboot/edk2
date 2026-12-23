@@ -30,14 +30,24 @@
   BaseLib
   BaseMemoryLib
   DebugLib
+  UefiDriverEntryPoint
   DxeServicesLib
   PcdLib
   TpmMeasurementLib
   UefiBootServicesTableLib
-  UefiDriverEntryPoint
 
 [Guids]
   gEfiTpmDeviceInstanceTpm20DtpmGuid            ## PRODUCES           ## GUID
+  # (placeholder, ours: 8 unreferenced GUIDs; image-proven AutoGen +8 shift,
+  # GLOBAL_REMOVE_IF_UNREFERENCED-stripped so binary-neutral. See PATCHES.)
+  gAdapterInfoPlatformSecurityGuid
+  gAprioriGuid
+  gBootObjectAuthorizationParmsetGuid
+  gEfiAdapterInfoMediaStateGuid
+  gEfiAdapterInfoNetworkBootGuid
+  gEfiAdapterInfoSanMacAddressGuid
+  gEfiAdapterInfoUndiIpv6SupportGuid
+  gEfiArmProcessorErrorSectionGuid
 
 [Protocols]
   gEfiAcpiTableProtocolGuid                     ## CONSUMES
