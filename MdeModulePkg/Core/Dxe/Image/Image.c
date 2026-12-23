@@ -820,13 +820,13 @@ CoreLoadPeImage (
   //
   // Print the load address and the PDB file name, and report the loaded module to the host.
   //
-  // GCE's DxeCore reports each image it loads (that carries a module name) -- name plus image base --
-  // to the hypervisor over PvUefi (CallCode 5), giving the host a provenance record of firmware
-  // modules. The module name is the PE/COFF PDB path, trimmed and with .pdb replaced by .efi; its
-  // derivation is hoisted out of the DEBUG_CODE it originally lived in so the name is available for the
-  // host call in RELEASE builds too (the DEBUG prints here self-compile-out in RELEASE).
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
   //
-  {
+  DEBUG_CODE_BEGIN ();
     UINTN  Index;
     UINTN  StartIndex;
     CHAR8  EfiFileName[256];
@@ -885,7 +885,7 @@ CoreLoadPeImage (
     }
 
     DEBUG ((DEBUG_INFO | DEBUG_LOAD, "\n"));
-  }
+  DEBUG_CODE_END ();
 
   return EFI_SUCCESS;
 
