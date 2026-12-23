@@ -21,6 +21,38 @@
 #include <WorkArea.h>
 #include <ConfidentialComputingGuestAttr.h>
 
+//
+// (placeholder, ours) Google's OvmfPkg/Library/PlatformInitLib/IntelTdx.c carries 32
+// more lines at this point than upstream edk2-stable202302, so this file's one ASSERT,
+// in BuildResourceDescriptorHobForUnacceptedMemory below, sits at image line 75 where
+// ours is at line 43 (tools/linemap.py: single assert, built 43 -> target 75, +32; the
+// DebugAssert line immediate is push $0x4b = 75). Upstream's assert is at line 43 too, so
+// this is a Google insertion, not a post-202302 revision.
+//
+// The inserted lines compile to nothing: a DEBUG build preserves ASSERT __FILE__/__LINE__
+// but not code-free lines, so their exact content is not recoverable from the firmware
+// image. This block only recreates the image's __LINE__ offset so the one ASSERT below
+// matches byte-for-byte. The count (32) is image-proven from that immediate and confirmed
+// by linemap, which groups by owning object (OvmfPkg/PlatformPei/IntelTdx.c is a different
+// file of the same basename; its asserts already match and are not affected by this count).
+//
+// The two functions after the ASSERT -- TransferTdxHobList and PlatformTdxPublishRamRegions
+// -- carry no ASSERT, and DEBUG() does not embed __LINE__, so no other line-dependent byte
+// in the linked image depends on this placeholder; it shifts only the single ResourceType
+// assert to its image line. Keeping the block above the first function keeps every function
+// in the file shifted uniformly, matching how the image lays this file out.
+//
+// Reviewers may replace this block with Google's real source if their IntelTdx.c is ever
+// published, provided the 32-line count is preserved so the ASSERT stays byte-exact. See
+// research/goog-edk2/PATCHES.md (G54) for the 2 TiB lazy-accept behaviour this file carries
+// and the analysis of this layout.
+//
+//
+//
+//
+//
+//
+//
 #define GCE_RESOURCE_ATTRIBUTE_SEC_ACCEPT  BIT28
 
 /**
