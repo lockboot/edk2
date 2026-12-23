@@ -350,9 +350,7 @@ QemuVideoBochsEdid (
 
   *XRes = Private->Edid[56] | ((Private->Edid[58] & 0xf0) << 4);
   *YRes = Private->Edid[59] | ((Private->Edid[61] & 0xf0) << 4);
-  DEBUG ((
-    DEBUG_INFO,
-    "%a: default resolution: %dx%d\n",
+  DEBUG ((DEBUG_INFO, "%a: default resolution: %dx%d\n",
     __FUNCTION__,
     *XRes,
     *YRes

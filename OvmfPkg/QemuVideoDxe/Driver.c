@@ -485,9 +485,9 @@ QemuVideoControllerDriverStart (
  #if defined MDE_CPU_IA32 || defined MDE_CPU_X64
   if ((Private->Variant == QEMU_VIDEO_BOCHS_MMIO) ||
       (Private->Variant == QEMU_VIDEO_BOCHS) ||
-      (Private->Variant == QEMU_VIDEO_GOOGLE_VGA) ||
-      (Private->Variant == QEMU_VIDEO_GOOGLE_GRAPHICS_ARRAY))
-  {
+      (Private->Variant == QEMU_VIDEO_GOOGLE_VGA))
+      // GOOGLE_GRAPHICS_ARRAY excluded: the image installs the VBE shim only
+  {   // for the VGA-compatible variants. (line kept to preserve ASSERT __LINE__.)
     InstallVbeShim (Card->Name, Private->GraphicsOutput.Mode->FrameBufferBase);
   }
 
@@ -583,7 +583,6 @@ QemuVideoControllerDriverStop (
            );
     return EFI_SUCCESS;
   }
-
   //
   // free all resources for whose access we need the child handle, because the
   // child handle is going away
