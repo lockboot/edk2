@@ -1016,3 +1016,58 @@ PvUefiX509GetTbsCert (
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
+
+//
+// --- GCE boot-flow calls used by UefiBootManagerLib / FallbackEmulationLib (names ours) ---
+//
+// Appended at the end of the file on purpose: the __LINE__ layout above is load-bearing for
+// byte-identity of the other functions (see the file header). In the image PvUefiLogBootInfo sits
+// before PvUefiInitRequest and the feature query after PvUefiSetMode; their own __LINE__ values
+// therefore differ from the image (semantic reconstruction).
+//
+#define PVUEFI_CALL_LOG_BOOT_INFO          0xb    // host-call selector (ours: name)
+#define PVUEFI_FEATURE_FALLBACK_EMULATION  BIT18  // host-offered feature bit in reg 3 (ours: name)
+
+/**
+  Report a boot-manager event to the host (CallCode 0xb). EfiBootManagerBoot() calls it with
+  (1, LoadImage status) after LoadImage() and with (2, 0) just before StartImage().
+**/
+EFI_STATUS
+EFIAPI
+PvUefiLogBootInfo (
+  IN  UINT32      Event,
+  IN  EFI_STATUS  Status
+  )
+{
+  UINT64  *Args;
+
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+
+  PvUefiInitRequest (PVUEFI_CALL_LOG_BOOT_INFO);
+
+  Args    = (UINT64 *)mRequest.u.Raw;
+  Args[0] = Event;
+  Args[1] = (UINT64)Status;
+
+  PvUefiCall ();
+
+  return (EFI_STATUS)mRequest.Header.RequestSize;
+}
+
+/**
+  EFI_SUCCESS if the host offers the fallback-shim emulation feature (feature word BIT18, read
+  from the host and negotiated on every call), EFI_UNSUPPORTED otherwise.
+**/
+EFI_STATUS
+EFIAPI
+PvUefiQueryFallbackEmulation (
+  VOID
+  )
+{
+  PvUefiNegotiateFeatures ();
+  if ((mFeatures & PVUEFI_FEATURE_FALLBACK_EMULATION) != 0) {
+    return EFI_SUCCESS;
+  }
+
+  return EFI_UNSUPPORTED;
+}

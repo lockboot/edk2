@@ -9,6 +9,9 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 
 #include "InternalBm.h"
+#include <Library/IoLib.h>     // GCE: host notification port
+#include <Library/PvUefiLib.h> // GCE: PvUefiLogBootInfo
+#include <Library/PcdLib.h>    // GCE: PcdCsmBoot / PcdCsmEnable
 
 EFI_RAM_DISK_PROTOCOL  *mRamDisk = NULL;
 
@@ -1748,6 +1751,70 @@ BmIsBootManagerMenuFilePath (
   return FALSE;
 }
 
+//
+// GCE: boot-progress notifications to the host on I/O port 0x504, the port GCE's DebugLib also
+// uses to report ASSERTs (G1). Each helper does nothing unless a 32-bit read of the port returns
+// non-zero. Command values are from the image; their meaning on the host side is not known.
+// Names are ours.
+//
+#define GCE_HOST_NOTIFY_PORT          0x504
+#define GCE_HOST_NOTIFY_START_IMAGE   5     // sent before StartImage(); then waits for the host
+#define GCE_HOST_NOTIFY_START_IMAGE2  8     // sent right after it
+#define GCE_HOST_NOTIFY_CSM           9     // followed by a GCE_CSM_NOTIFY_* value
+#define GCE_CSM_NOTIFY_BOOTING        1     // legacy (CSM) boot is about to start
+#define GCE_CSM_NOTIFY_DISABLED       2     // legacy boot refused; the firmware halts
+
+/**
+  GCE: tell the host a UEFI image is about to be started, then spin until the port reads
+  back non-zero.
+**/
+VOID
+BmNotifyHostStartImage (
+  VOID
+  )
+{
+  if (IoRead32 (GCE_HOST_NOTIFY_PORT) == 0) {
+    return;
+  }
+
+  IoWrite32 (GCE_HOST_NOTIFY_PORT, GCE_HOST_NOTIFY_START_IMAGE);
+  while (IoRead32 (GCE_HOST_NOTIFY_PORT) == 0) {
+  }
+}
+
+/**
+  GCE: second start-image notification (command 8).
+**/
+VOID
+BmNotifyHostStartImage2 (
+  VOID
+  )
+{
+  if (IoRead32 (GCE_HOST_NOTIFY_PORT) == 0) {
+    return;
+  }
+
+  IoWrite32 (GCE_HOST_NOTIFY_PORT, GCE_HOST_NOTIFY_START_IMAGE2);
+}
+
+/**
+  GCE: report the legacy (CSM) boot decision to the host.
+
+  @param[in] Value  GCE_CSM_NOTIFY_BOOTING or GCE_CSM_NOTIFY_DISABLED.
+**/
+VOID
+BmNotifyHostCsm (
+  IN UINT32  Value
+  )
+{
+  if (IoRead32 (GCE_HOST_NOTIFY_PORT) == 0) {
+    return;
+  }
+
+  IoWrite32 (GCE_HOST_NOTIFY_PORT, GCE_HOST_NOTIFY_CSM);
+  IoWrite32 (GCE_HOST_NOTIFY_PORT, Value);
+}
+
 /**
   Report status code with EFI_RETURN_STATUS_EXTENDED_DATA about LoadImage() or
   StartImage() failure.
@@ -1831,6 +1898,7 @@ EfiBootManagerBoot (
   UINTN                      FileSize;
   EFI_BOOT_LOGO_PROTOCOL     *BootLogo;
   EFI_EVENT                  LegacyBootEvent;
+  CHAR16                     *DevicePathStr;
 
   if (BootOption == NULL) {
     return;
@@ -1921,6 +1989,19 @@ EfiBootManagerBoot (
   ImageHandle       = NULL;
   RamDiskDevicePath = NULL;
   if (DevicePathType (BootOption->FilePath) != BBS_DEVICE_PATH) {
+    //
+    // GCE: with PcdCsmBoot set (fw_cfg "etc/csm-boot" == 1, see QemuFwCfgDxe), UEFI boot
+    // options are not loaded at all. BootOption->Status is left unchanged.
+    //
+    if (PcdGetBool (PcdCsmBoot)) {
+      Print (
+        L"\nUEFI: Skipping load image.\nDescription: %s\nOptionNumber: %d.\nBoot disk must be marked as UEFI_COMPATIBLE.\n\n",
+        (BootOption->Description != NULL) ? BootOption->Description : L"Unknown",
+        BootOption->OptionNumber
+        );
+      return;
+    }
+
     Status   = EFI_NOT_FOUND;
     FilePath = NULL;
     EfiBootManagerConnectDevicePath (BootOption->FilePath, NULL);
@@ -1937,6 +2018,7 @@ EfiBootManagerBoot (
                       FileSize,
                       &ImageHandle
                       );
+      PvUefiLogBootInfo (1, Status); // GCE: report the LoadImage() result to the host
     }
 
     if (FileBuffer != NULL) {
@@ -1948,6 +2030,21 @@ EfiBootManagerBoot (
     }
 
     if (EFI_ERROR (Status)) {
+      //
+      // GCE: console message for the failed load.
+      //
+      DevicePathStr = ConvertDevicePathToText (BootOption->FilePath, FALSE, FALSE);
+      Print (
+        L"\nUEFI: Failed to load image.\nDescription: %s\nFilePath: %s\nOptionNumber: %d.\nStatus: %r.\n\n",
+        (BootOption->Description != NULL) ? BootOption->Description : L"Unknown",
+        (DevicePathStr != NULL) ? DevicePathStr : L"Unknown",
+        BootOption->OptionNumber,
+        Status
+        );
+      if (DevicePathStr != NULL) {
+        FreePool (DevicePathStr);
+      }
+
       //
       // With EFI_SECURITY_VIOLATION retval, the Image was loaded and an ImageHandle was created
       // with a valid EFI_LOADED_IMAGE_PROTOCOL, but the image can not be started right now.
@@ -1982,22 +2079,37 @@ EfiBootManagerBoot (
   if ((DevicePathType (BootOption->FilePath) == BBS_DEVICE_PATH) && (DevicePathSubType (BootOption->FilePath) == BBS_BBS_DP)) {
     if (mBmLegacyBoot != NULL) {
       //
-      // Write boot to OS performance data for legacy boot.
+      // GCE: legacy boot only if PcdCsmEnable is TRUE (cleared by fw_cfg "etc/disable-csm" == 1,
+      // see QemuFwCfgDxe). Otherwise tell the host, print a message and halt.
       //
-      PERF_CODE (
+      if (PcdGetBool (PcdCsmEnable) != TRUE) {
+        DEBUG ((DEBUG_INFO, "BmBoot.c:%4d - %a() - CSM boot is disabled.\n", __LINE__, __func__));
+        BmNotifyHostCsm (GCE_CSM_NOTIFY_DISABLED);
+        BootOption->Status = EFI_UNSUPPORTED;
+        Print (L"\nUEFI boot has failed and CSM is not supported. The system will now halt. Please check if the image is a valid UEFI image.\n\n");
+        DisableInterrupts ();
+        CpuDeadLoop ();
+      } else {
         //
-        // Create an event to be signalled when Legacy Boot occurs to write performance data.
+        // Write boot to OS performance data for legacy boot.
         //
-        Status = EfiCreateEventLegacyBootEx (
-                   TPL_NOTIFY,
-                   BmEndOfBdsPerfCode,
-                   NULL,
-                   &LegacyBootEvent
-                   );
-        ASSERT_EFI_ERROR (Status);
-        );
+        PERF_CODE (
+          //
+          // Create an event to be signalled when Legacy Boot occurs to write performance data.
+          //
+          Status = EfiCreateEventLegacyBootEx (
+                     TPL_NOTIFY,
+                     BmEndOfBdsPerfCode,
+                     NULL,
+                     &LegacyBootEvent
+                     );
+          ASSERT_EFI_ERROR (Status);
+          );
 
-      mBmLegacyBoot (BootOption);
+        DEBUG ((DEBUG_INFO, "BmBoot.c:%4d - %a() - CSM boot is not disabled. Will now CSM boot.\n", __LINE__, __func__));
+        BmNotifyHostCsm (GCE_CSM_NOTIFY_BOOTING);
+        mBmLegacyBoot (BootOption);
+      }
     } else {
       BootOption->Status = EFI_UNSUPPORTED;
     }
@@ -2036,9 +2148,49 @@ EfiBootManagerBoot (
 
   REPORT_STATUS_CODE (EFI_PROGRESS_CODE, PcdGet32 (PcdProgressCodeOsLoaderStart));
 
+  //
+  // GCE: console message, host notifications and PvUefi boot log before StartImage().
+  //
+  DevicePathStr = ConvertDevicePathToText (BootOption->FilePath, FALSE, FALSE);
+  Print (
+    L"\nUEFI: Attempting to start image.\nDescription: %s\nFilePath: %s\nOptionNumber: %d.\n\n",
+    (BootOption->Description != NULL) ? BootOption->Description : L"Unknown",
+    (DevicePathStr != NULL) ? DevicePathStr : L"Unknown",
+    BootOption->OptionNumber
+    );
+  BmNotifyHostStartImage ();
+  BmNotifyHostStartImage2 ();
+  if (DevicePathStr != NULL) {
+    FreePool (DevicePathStr);
+  }
+
+  PvUefiLogBootInfo (2, EFI_SUCCESS);
+
   Status = gBS->StartImage (ImageHandle, &BootOption->ExitDataSize, &BootOption->ExitData);
   DEBUG ((DEBUG_INFO | DEBUG_LOAD, "Image Return Status = %r\n", Status));
   BootOption->Status = Status;
+
+  //
+  // GCE: console message for a failed start. As in the image, the failure status code and the
+  // BdsAttempt perf end are then reported a second time by the upstream code below.
+  //
+  if (EFI_ERROR (Status)) {
+    DevicePathStr = ConvertDevicePathToText (BootOption->FilePath, FALSE, FALSE);
+    Print (
+      L"\nUEFI: Failed to start image.\nDescription: %s\nFilePath: %s\nOptionNumber: %d.\nStatus: %r.\n\n",
+      (BootOption->Description != NULL) ? BootOption->Description : L"Unknown",
+      (DevicePathStr != NULL) ? DevicePathStr : L"Unknown",
+      BootOption->OptionNumber,
+      Status
+      );
+    if (DevicePathStr != NULL) {
+      FreePool (DevicePathStr);
+    }
+
+    BmReportLoadFailure (EFI_SW_DXE_BS_EC_BOOT_OPTION_FAILED, Status);
+  }
+
+  PERF_END_EX (gImageHandle, "BdsAttempt", NULL, 0, (UINT32)OptionNumber);
 
   //
   // Destroy the RAM disk
@@ -2176,6 +2328,7 @@ BmEnumerateBootOptions (
   UINTN                         Removable;
   UINTN                         Index;
   CHAR16                        *Description;
+  EFI_DEVICE_PATH_PROTOCOL      *LoadFileDevicePath;
 
   ASSERT (BootOptionCount != NULL);
 
@@ -2313,6 +2466,47 @@ BmEnumerateBootOptions (
       continue;
     }
 
+    //
+    // GCE: do not auto-create boot options for network (PXE/HTTP) LoadFile instances, i.e.
+    // LoadFile handles whose device path contains a MAC address node.
+    //
+    if (!EFI_ERROR (
+           gBS->OpenProtocol (
+                  Handles[Index],
+                  &gEfiLoadFileProtocolGuid,
+                  NULL,
+                  gImageHandle,
+                  Handles[Index],
+                  EFI_OPEN_PROTOCOL_TEST_PROTOCOL
+                  )
+           ))
+    {
+      LoadFileDevicePath = NULL;
+      Status             = gBS->OpenProtocol (
+                                  Handles[Index],
+                                  &gEfiDevicePathProtocolGuid,
+                                  (VOID **)&LoadFileDevicePath,
+                                  gImageHandle,
+                                  Handles[Index],
+                                  EFI_OPEN_PROTOCOL_GET_PROTOCOL
+                                  );
+      if (!EFI_ERROR (Status) && (LoadFileDevicePath != NULL)) {
+        while (!IsDevicePathEnd (LoadFileDevicePath)) {
+          if ((DevicePathType (LoadFileDevicePath) == MESSAGING_DEVICE_PATH) &&
+              (DevicePathSubType (LoadFileDevicePath) == MSG_MAC_ADDR_DP))
+          {
+            break;
+          }
+
+          LoadFileDevicePath = NextDevicePathNode (LoadFileDevicePath);
+        }
+
+        if (!IsDevicePathEnd (LoadFileDevicePath)) {
+          continue;
+        }
+      }
+    }
+
     Description = BmGetBootDescription (Handles[Index]);
     BootOptions = ReallocatePool (
                     sizeof (EFI_BOOT_MANAGER_LOAD_OPTION) * (*BootOptionCount),
@@ -2363,10 +2557,16 @@ EfiBootManagerRefreshAllBootOption (
   EDKII_PLATFORM_BOOT_MANAGER_PROTOCOL  *PlatformBootManager;
 
   //
-  // Optionally refresh the legacy boot option
+  // GCE: with PcdCsmBoot set only the legacy boot options are refreshed.
   //
-  if (mBmRefreshLegacyBootOption != NULL) {
-    mBmRefreshLegacyBootOption ();
+  if (PcdGetBool (PcdCsmBoot)) {
+    if (mBmRefreshLegacyBootOption != NULL) {
+      mBmRefreshLegacyBootOption ();
+      return;
+    }
+
+    ASSERT (FALSE);
+    return;
   }
 
   BootOptions = BmEnumerateBootOptions (&BootOptionCount);
@@ -2440,6 +2640,13 @@ EfiBootManagerRefreshAllBootOption (
       // Try best to add the boot options so continue upon failure.
       //
     }
+  }
+
+  //
+  // GCE: the legacy boot options are refreshed last (upstream does it first).
+  //
+  if (mBmRefreshLegacyBootOption != NULL) {
+    mBmRefreshLegacyBootOption ();
   }
 
   EfiBootManagerFreeLoadOptions (BootOptions, BootOptionCount);

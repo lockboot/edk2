@@ -122,8 +122,26 @@ PvUefiAuthenticodeVerify (
   );
 
 //
+// GCE boot-manager hooks (names ours). PvUefiLogBootInfo reports boot events to the host
+// (CallCode 0xb); PvUefiQueryFallbackEmulation returns EFI_SUCCESS if the host offers the
+// fallback-shim emulation feature (feature word BIT18), else EFI_UNSUPPORTED.
+//
+EFI_STATUS
+EFIAPI
+PvUefiLogBootInfo (
+  IN  UINT32      Event,
+  IN  EFI_STATUS  Status
+  );
+
+EFI_STATUS
+EFIAPI
+PvUefiQueryFallbackEmulation (
+  VOID
+  );
+
+//
 // TODO (derive from binary): PvUefiGetFirmwareInfo (asserts 1414/1418, DataSize==sizeof(FirmwareVersion)),
-// PvUefiLogBootInfo, PvUefiLogModuleLoadEvent, PvUefiSetMode, PvUefiKernelPageTablesEnabled,
+// PvUefiLogModuleLoadEvent, PvUefiSetMode, PvUefiKernelPageTablesEnabled,
 // PvUefiGoneVirtual, and the low-level PvUefiRead/PvUefiWrite/PvUefiCall transport (likely internal
 // to PvUefiLib.c, not exported here).
 //

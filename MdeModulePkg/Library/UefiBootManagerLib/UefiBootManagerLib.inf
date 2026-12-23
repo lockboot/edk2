@@ -65,6 +65,7 @@
   SortLib
   VariablePolicyHelperLib
   PvUefiLib
+  IoLib                                         # GCE: host notification port 0x504
 
 [Guids]
   ## SOMETIMES_CONSUMES ## SystemTable (The identifier of memory type information type in system table)
