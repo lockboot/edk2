@@ -164,12 +164,12 @@ BOOLEAN            mPvUefiTdxEnabled;
 BOOLEAN            mPvUefiGoneVirtual;
 
 //
-// Firmware-info cache (PvUefiGetFirmwareInfo): the "GCE Virtual Firmware v%u" string that
-// the measured-boot code (Tcg2) reads once and measures. Filled lazily on first call.
-//
-CHAR16             mFirmwareInfo[0x40];      // 64 CHAR16 = 0x80 bytes
-BOOLEAN            mFirmwareInfoInitialized;
-BOOLEAN            mFirmwareVersionPresent;
+// Firmware-info cache: the "GCE Virtual Firmware v%u" string Tcg2 measures (filled lazily). One
+// struct so Tcg2Dxe's host-call policy gate (ShouldProcessHashExtendEvent) can read VersionPresent
+// at Info+0x80 off PvUefiGetFirmwareInfo()'s return, matching the image's bss layout:
+// Reserved81 (+0x81) is the byte the image keeps between VersionPresent and Initialized.
+typedef struct { CHAR16 Info[0x40]; BOOLEAN VersionPresent; BOOLEAN Reserved81; BOOLEAN Initialized; } PVUEFI_FIRMWARE_INFO;
+PVUEFI_FIRMWARE_INFO  mFirmwareInfo;  // Info +0x00; VersionPresent +0x80; Initialized +0x82; returns &Info
 
 // Vendor GUID of the host-provided "FirmwareVersion" UEFI variable (UINT32 version word).
 STATIC CONST EFI_GUID  mPvUefiFirmwareVersionGuid = {
@@ -719,7 +719,7 @@ PvUefiGetFirmwareInfo (
 
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
 
-  if (!mFirmwareInfoInitialized) {
+  if (!mFirmwareInfo.Initialized) {
     DataSize = sizeof (Version);
     Status   = PvUefiGetVariable (
                  L"FirmwareVersion",
@@ -738,17 +738,17 @@ PvUefiGetFirmwareInfo (
 
     ASSERT (DataSize == sizeof (Version));
 
-    mFirmwareVersionPresent = (BOOLEAN)(Version != 0);
+    mFirmwareInfo.VersionPresent = (BOOLEAN)(Version != 0);
     if (Version == 0) {
-      UnicodeSPrint (mFirmwareInfo, sizeof (mFirmwareInfo), L"", Version);
+      UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"", Version);
     } else {
-      UnicodeSPrint (mFirmwareInfo, sizeof (mFirmwareInfo), L"GCE Virtual Firmware v%u", Version);
+      UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"GCE Virtual Firmware v%u", Version);
     }
 
-    mFirmwareInfoInitialized = TRUE;
+    mFirmwareInfo.Initialized = TRUE;
   }
 
-  return mFirmwareInfo;
+  return mFirmwareInfo.Info;
 }
 
 //
