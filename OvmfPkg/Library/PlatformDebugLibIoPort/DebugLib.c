@@ -303,6 +303,36 @@ PlatformDebugLibReportAssert (
   }
 }
 
+//
+// (placeholder, ours)
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
 /**
   Fills a target buffer with PcdDebugClearMemoryValue, and returns the target buffer.
 
