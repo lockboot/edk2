@@ -38,6 +38,31 @@ typedef struct {
                                            // part of ACPI tables.
 } BLOB;
 
+//
+// GCE extends the QEMU loader command set with vendor-specific commands (high
+// bit set so they never collide with upstream QEMU_LOADER_COMMAND_TYPE values).
+// They are carried in the same 128-byte QEMU_LOADER_ENTRY; each command body
+// overlays the Command union. Reconstructed (semantic) from the shipped image.
+//
+#define QEMU_LOADER_CMD_GCE_ADD_PCI_HOLES        0x80000001
+#define QEMU_LOADER_CMD_GCE_COMPARE_ONLY         0x80000002
+#define QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE1  0x80000003
+#define QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE2  0x80000004
+#define QEMU_LOADER_CMD_GCE_DUMP_BYTES           0x80000005
+
+#pragma pack (1)
+//
+// QEMU_LOADER_CMD_GCE_DUMP_BYTES: hex-dump Length bytes starting at Offset in
+// the blob named File to the debug log. Diagnostic only; it does not modify any
+// blob or ACPI table.
+//
+typedef struct {
+  UINT8     File[QEMU_LOADER_FNAME_SIZE]; // NUL-terminated
+  UINT32    Length;
+  UINT32    Offset;
+} GCE_LOADER_DUMP_BYTES;
+#pragma pack ()
+
 /**
   Compare a standalone key against a user structure containing an embedded key.
 
@@ -1074,6 +1099,72 @@ RollbackSeenPointer:
 }
 
 /**
+  Process a QEMU_LOADER_CMD_GCE_DUMP_BYTES command (GCE extension).
+
+  Hex-dumps Length bytes starting at Offset in the blob named by DumpBytes->File
+  to the debug log. This is a diagnostic aid only; it modifies nothing. A
+  malformed file name or a reference to an unknown blob is an error; a request
+  whose [Offset, Offset+Length) range falls outside the blob is ignored.
+
+  @param[in] DumpBytes  The command to process.
+  @param[in] Tracker    The ordered collection of blobs under processing.
+
+  @retval EFI_SUCCESS         The command was processed (or harmlessly ignored).
+  @retval EFI_PROTOCOL_ERROR  The command was malformed.
+**/
+STATIC
+EFI_STATUS
+ProcessCmdDumpBytes (
+  IN CONST GCE_LOADER_DUMP_BYTES  *DumpBytes,
+  IN CONST ORDERED_COLLECTION     *Tracker
+  )
+{
+  ORDERED_COLLECTION_ENTRY  *TrackerEntry;
+  BLOB                      *Blob;
+  CHAR8                     Signature[5];
+  UINT32                    Index;
+
+  if (DumpBytes->File[QEMU_LOADER_FNAME_SIZE - 1] != '\0') {
+    DEBUG ((DEBUG_ERROR, "%a: malformed file name\n", __FUNCTION__));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  TrackerEntry = OrderedCollectionFind (Tracker, DumpBytes->File);
+  if (TrackerEntry == NULL) {
+    DEBUG ((
+      DEBUG_ERROR,
+      "%a: invalid blob reference \"%a\"\n",
+      __FUNCTION__,
+      DumpBytes->File
+      ));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  Blob = OrderedCollectionUserStruct (TrackerEntry);
+
+  if ((DumpBytes->Offset > Blob->Size) ||
+      (Blob->Size - DumpBytes->Offset < DumpBytes->Length))
+  {
+    return EFI_SUCCESS;
+  }
+
+  //
+  // Treat the first four bytes of the region as a printable signature.
+  //
+  CopyMem (Signature, Blob->Base + DumpBytes->Offset, sizeof (UINT32));
+  Signature[sizeof (UINT32)] = '\0';
+
+  DEBUG ((DEBUG_INFO, "ACPI: Dumping %a\n", Signature));
+  DEBUG ((DEBUG_INFO, "Begin Dump Bytes\n"));
+  for (Index = 0; Index < DumpBytes->Length; ++Index) {
+    DEBUG ((DEBUG_INFO, "%08X", Blob->Base[DumpBytes->Offset + Index]));
+  }
+
+  DEBUG ((DEBUG_INFO, "End Dump Bytes\n"));
+  return EFI_SUCCESS;
+}
+
+/**
   Download, process, and install ACPI table data from the QEMU loader
   interface.
 
@@ -1230,6 +1321,13 @@ InstallQemuFwCfgTables (
           WritePointerSubsetEnd = LoaderEntry + 1;
         }
 
+        break;
+
+      case QEMU_LOADER_CMD_GCE_DUMP_BYTES:
+        Status = ProcessCmdDumpBytes (
+                   (CONST GCE_LOADER_DUMP_BYTES *)&LoaderEntry->Command,
+                   Tracker
+                   );
         break;
 
       default:
