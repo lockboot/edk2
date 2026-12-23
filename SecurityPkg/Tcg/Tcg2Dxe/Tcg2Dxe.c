@@ -1206,6 +1206,7 @@ ShouldProcessHashExtendEvent (
   )
 {
   BOOLEAN  CrtmOnPcr0;
+  BOOLEAN  Result;
 
   DEBUG ((
     DEBUG_INFO,
@@ -1214,26 +1215,17 @@ ShouldProcessHashExtendEvent (
     EventType
     ));
 
-  if (*((UINT8 *)PvUefiGetFirmwareInfo () + 0x80) != 0) {
-    return (BOOLEAN)((PcrIndex != 0) ||
-                     ((EventType != EV_EFI_PLATFORM_FIRMWARE_BLOB) && (EventType != EV_POST_CODE)));
+  if (*((UINT8 *)PvUefiGetFirmwareInfo () + 0x80) == 0) {
+    CrtmOnPcr0 = (BOOLEAN)((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0));
+    Result     = TRUE;
+    if ((EventType != EV_EFI_GPT_EVENT) && (PcrIndex <= 6) && !CrtmOnPcr0) {
+      Result = (BOOLEAN)((EventType == EV_EFI_BOOT_SERVICES_APPLICATION) && (PcrIndex == 4));
+    }
+  } else {
+    Result = (BOOLEAN)(((EventType != EV_POST_CODE) && (EventType != EV_EFI_PLATFORM_FIRMWARE_BLOB)) || (PcrIndex != 0));
   }
 
-  CrtmOnPcr0 = (BOOLEAN)((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0));
-
-  if (EventType == EV_EFI_GPT_EVENT) {
-    return TRUE;
-  }
-
-  if (PcrIndex > 6) {
-    return TRUE;
-  }
-
-  if (CrtmOnPcr0) {
-    return TRUE;
-  }
-
-  return (BOOLEAN)((EventType == EV_EFI_BOOT_SERVICES_APPLICATION) && (PcrIndex == 4));
+  return Result;
 }
 
 /**
