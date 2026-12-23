@@ -68,6 +68,19 @@
   gEfiTpmDeviceInstanceNoneGuid                                        ## SOMETIMES_PRODUCES     ## GUID       # TPM device identifier
   gEfiTpmDeviceInstanceTpm12Guid                                       ## SOMETIMES_PRODUCES     ## GUID       # TPM device identifier
   gEdkiiMigratedFvInfoGuid                                             ## SOMETIMES_CONSUMES     ## HOB
+  # AutoGen __LINE__ count fillers (placeholder, ours); see commit message.
+  gEfiAcpiTableGuid
+  gEfiAcpi10TableGuid
+  gEfiAcpi20TableGuid
+  gEfiFileInfoGuid
+  gEfiFileSystemInfoGuid
+  gEfiFileSystemVolumeLabelInfoIdGuid
+  gEfiPartTypeSystemPartGuid
+  gEfiPartTypeLegacyMbrGuid
+  gEfiDebugImageInfoTableGuid
+  gEfiMemoryTypeInformationGuid
+  gEfiCapsuleVendorGuid
+  gEfiEventReadyToBootGuid
 
 [Ppis]
   gEfiPeiFirmwareVolumeInfoPpiGuid                                     ## SOMETIMES_CONSUMES     ## NOTIFY
