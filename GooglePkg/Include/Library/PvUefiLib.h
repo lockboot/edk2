@@ -80,9 +80,7 @@ PvUefiSetMode (
 // built on first call from the host-provided "FirmwareVersion" variable. Tcg2 measures it.
 //
 CHAR16 *
-EFIAPI
 PvUefiGetFirmwareInfo (
-  VOID
   );
 
 //

@@ -799,9 +799,7 @@ PvUefiSetMode (
 // string and extends it into a PCR, so the exact text is part of the measured-boot record.
 //
 CHAR16 *
-EFIAPI
 PvUefiGetFirmwareInfo (
-  VOID
   )
 {
   EFI_STATUS  Status;
