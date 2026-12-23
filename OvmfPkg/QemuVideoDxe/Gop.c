@@ -184,6 +184,8 @@ Routine Description:
       break;
     case QEMU_VIDEO_BOCHS_MMIO:
     case QEMU_VIDEO_BOCHS:
+    case QEMU_VIDEO_GOOGLE_VGA:
+    case QEMU_VIDEO_GOOGLE_GRAPHICS_ARRAY:
       InitializeBochsGraphicsMode (Private, ModeData);
       break;
     default:

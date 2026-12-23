@@ -257,13 +257,17 @@ QemuVideoBochsAddMode (
   QEMU_VIDEO_MODE_DATA  *ModeData = Private->ModeData + Private->MaxMode;
   UINTN                 RequiredFbSize;
 
-  RequiredFbSize = (UINTN)Width * Height * 4;
+  //
+  // GCE: Bochs modes are 24 bits per pixel (comment ours).
+  //
+  RequiredFbSize = (UINTN)Width * Height * 3;
   if (RequiredFbSize > AvailableFbSize) {
     DEBUG ((
       DEBUG_INFO,
-      "Skipping Bochs Mode %dx%d, 32-bit (not enough vram)\n",
+      "Skipping Bochs Mode %dx%d, %d-bit (not enough vram)\n",
       Width,
-      Height
+      Height,
+      24
       ));
     return;
   }
@@ -271,7 +275,7 @@ QemuVideoBochsAddMode (
   ModeData->InternalModeIndex    = (UINT32)Private->MaxMode;
   ModeData->HorizontalResolution = Width;
   ModeData->VerticalResolution   = Height;
-  ModeData->ColorDepth           = 32;
+  ModeData->ColorDepth           = 24;
   DEBUG ((
     DEBUG_INFO,
     "Adding Bochs Internal Mode %d: %dx%d, %d-bit\n",

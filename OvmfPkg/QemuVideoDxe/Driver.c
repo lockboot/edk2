@@ -65,6 +65,18 @@ QEMU_VIDEO_CARD  gQemuVideoCardList[] = {
     L"QEMU VirtIO VGA"
   },{
     PCI_CLASS_DISPLAY_VGA,
+    0x1ae0,
+    0xa001,
+    QEMU_VIDEO_GOOGLE_VGA,
+    L"Google VGA Device"
+  },{
+    PCI_CLASS_DISPLAY_VGA,
+    0x1ae0,
+    0xa002,
+    QEMU_VIDEO_GOOGLE_GRAPHICS_ARRAY,
+    L"Google Graphics Array"
+  },{
+    PCI_CLASS_DISPLAY_VGA,
     0x15ad,
     0x0405,
     QEMU_VIDEO_VMWARE_SVGA,
@@ -357,7 +369,9 @@ QemuVideoControllerDriverStart (
   // Check if accessing the bochs interface works.
   //
   if ((Private->Variant == QEMU_VIDEO_BOCHS_MMIO) ||
-      (Private->Variant == QEMU_VIDEO_BOCHS))
+      (Private->Variant == QEMU_VIDEO_BOCHS) ||
+      (Private->Variant == QEMU_VIDEO_GOOGLE_VGA) ||
+      (Private->Variant == QEMU_VIDEO_GOOGLE_GRAPHICS_ARRAY))
   {
     UINT16  BochsId;
     BochsId = BochsRead (Private, VBE_DISPI_INDEX_ID);
@@ -421,6 +435,8 @@ QemuVideoControllerDriverStart (
       break;
     case QEMU_VIDEO_BOCHS_MMIO:
     case QEMU_VIDEO_BOCHS:
+    case QEMU_VIDEO_GOOGLE_VGA:
+    case QEMU_VIDEO_GOOGLE_GRAPHICS_ARRAY:
       Status = QemuVideoBochsModeSetup (Private, IsQxl);
       break;
     default:
@@ -468,7 +484,9 @@ QemuVideoControllerDriverStart (
 
  #if defined MDE_CPU_IA32 || defined MDE_CPU_X64
   if ((Private->Variant == QEMU_VIDEO_BOCHS_MMIO) ||
-      (Private->Variant == QEMU_VIDEO_BOCHS))
+      (Private->Variant == QEMU_VIDEO_BOCHS) ||
+      (Private->Variant == QEMU_VIDEO_GOOGLE_VGA) ||
+      (Private->Variant == QEMU_VIDEO_GOOGLE_GRAPHICS_ARRAY))
   {
     InstallVbeShim (Card->Name, Private->GraphicsOutput.Mode->FrameBufferBase);
   }
