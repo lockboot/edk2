@@ -526,6 +526,56 @@ TdxDxeEnableTdFeatures (
   }
 }
 
+// (placeholder, ours: GCE's TdxDxe.c carries ~50 more lines before this
+// function; these code-free lines realign TdxDxeEntryPoint's ASSERT
+// __LINE__ values to the image. See PATCHES.md G16.)
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
 EFI_STATUS
 EFIAPI
 TdxDxeEntryPoint (
@@ -580,11 +630,6 @@ TdxDxeEntryPoint (
 
     return EFI_SUCCESS;
   }
-
-  //
-  // GCE: request a TD quote from the host VMM and enable the reduced-#VE and
-  // topology-enumeration capabilities the platform advertises.
-  //
   TdxDxeRequestTdQuote ();
   TdxDxeEnableTdFeatures ();
 
