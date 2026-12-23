@@ -22,7 +22,6 @@
 
 #include "SnpPageStateChange.h"
 
-// GCE: this tree lacks the header IS_ALIGNED; the page-state loop needs it.
 #define IS_ALIGNED(x, y)  ((((x) & (y - 1)) == 0))
 
 STATIC
