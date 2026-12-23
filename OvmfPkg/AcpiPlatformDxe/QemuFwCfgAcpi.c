@@ -1585,12 +1585,97 @@ GetPciInfo (
           break;
 
         default:
-          break;
+          //
+          // The image treats an unknown descriptor type as fatal: it logs and
+          // aborts PCI info collection (returns no bridges). Mirror that.
+          //
+          DEBUG ((DEBUG_ERROR, "Unregonized PCI descriptor type %x\n", (UINT32)Descriptor->ResType));
+          FreePool (BusInfo);
+          FreePool (Handles);
+          return NULL;
       }
 
       Descriptor = (EFI_ACPI_ADDRESS_SPACE_DESCRIPTOR *)
                    ((UINT8 *)Descriptor + sizeof (EFI_ACPI_ADDRESS_SPACE_DESCRIPTOR));
     }
+  }
+
+  //
+  // Mirror the image's "ACPI PCI PCD Vals" pass: for the root bridge with the
+  // largest base of each window class, override that window's end with the
+  // firmware PCD-derived end (PcdPci*Base + PcdPci*Size - 1). The PCDs are set
+  // earlier (PlatformPei/TdxDxe from the PlatformInfoHob); re-applying them here
+  // is what the image does. Comment ours.
+  //
+  {
+    UINTN   IoIndex;
+    UINTN   Mmio32Index;
+    UINTN   Mmio64Index;
+    UINT16  MaxIoBase;
+    UINT32  MaxMmio32Base;
+    UINT64  MaxMmio64Base;
+    UINT64  IoBase;
+    UINT64  IoSize;
+    UINT64  Mmio32Base;
+    UINT64  Mmio32Size;
+    UINT64  Mmio64Base;
+    UINT64  Mmio64Size;
+
+    IoIndex       = MAX_UINTN;
+    Mmio32Index   = MAX_UINTN;
+    Mmio64Index   = MAX_UINTN;
+    MaxIoBase     = 0;
+    MaxMmio32Base = 0;
+    MaxMmio64Base = 0;
+
+    for (Index = 0; Index < HandleCount; Index++) {
+      if (BusInfo[Index].Window16Base > MaxIoBase) {
+        MaxIoBase = BusInfo[Index].Window16Base;
+        IoIndex   = Index;
+      }
+
+      if (BusInfo[Index].Window32Base > MaxMmio32Base) {
+        MaxMmio32Base = BusInfo[Index].Window32Base;
+        Mmio32Index   = Index;
+      }
+
+      if (BusInfo[Index].Window64Base > MaxMmio64Base) {
+        MaxMmio64Base = BusInfo[Index].Window64Base;
+        Mmio64Index   = Index;
+      }
+    }
+
+    IoBase     = PcdGet64 (PcdPciIoBase);
+    IoSize     = PcdGet64 (PcdPciIoSize);
+    Mmio32Base = PcdGet64 (PcdPciMmio32Base);
+    Mmio32Size = PcdGet64 (PcdPciMmio32Size);
+    Mmio64Base = PcdGet64 (PcdPciMmio64Base);
+    Mmio64Size = PcdGet64 (PcdPciMmio64Size);
+
+    if ((IoSize != 0) && (IoIndex != MAX_UINTN)) {
+      BusInfo[IoIndex].Window16End = (UINT16)(IoBase + IoSize - 1);
+    }
+
+    if ((Mmio32Size != 0) && (Mmio32Index != MAX_UINTN)) {
+      BusInfo[Mmio32Index].Window32End = (UINT32)(Mmio32Base + Mmio32Size - 1);
+    }
+
+    if ((Mmio64Size != 0) && (Mmio64Index != MAX_UINTN) &&
+        ((BusInfo[Mmio64Index].Window64End >> 32) != 0))
+    {
+      BusInfo[Mmio64Index].Window64End = Mmio64Base + Mmio64Size - 1;
+    }
+
+    DEBUG ((
+      DEBUG_INFO,
+      "ACPI PCI PCD Vals: PcdPciIoBase: %Lx, PcdPciIoSize: %Lx PcdPciMmio32Base: %Lx, PcdPciMmio32Size: %Lx PcdPciMmio64Base: %Lx, PcdPciMmio64Size: %Lx\n",
+      IoBase,
+      IoSize,
+      Mmio32Base,
+      Mmio32Size,
+      Mmio64Base,
+      Mmio64Size
+      ));
   }
 
   FreePool (Handles);
@@ -1646,6 +1731,53 @@ WriteAllowlistEntry (
 }
 
 /**
+  Clamp the host PCI _CRS allowlist to a bridge's 32-bit window (GCE).
+
+  Each entry is intersected with the inclusive window [Limit->Base, Limit->End]:
+  the base is raised to the window base, the end is lowered to the window end,
+  and an entry left empty (base >= end) is disabled by zeroing its base. This
+  bounds the host-supplied allowlist to the window the firmware itself
+  configured; the host can only narrow within it, not widen beyond it. Mirrors
+  the image's "Filtered whitelist" pass. Name/comment ours.
+
+  @param[in]     Limit      The {Base, End} window to clamp to (inclusive).
+  @param[in,out] Whitelist  The PCI_CRS_WHITELIST_MAX_ENTRIES-entry allowlist.
+**/
+STATIC
+VOID
+FilterPciCrsWhitelist (
+  IN     CONST PCI_CRS_WHITELIST_ENTRY  *Limit,
+  IN OUT PCI_CRS_WHITELIST_ENTRY        *Whitelist
+  )
+{
+  UINTN   Index;
+  UINT32  Base;
+  UINT32  End;
+
+  for (Index = 0; Index < PCI_CRS_WHITELIST_MAX_ENTRIES; Index++) {
+    Base = Whitelist[Index].Base;
+    if (Limit->Base > Base) {
+      Base = Limit->Base;
+    }
+
+    Whitelist[Index].Base = Base;
+
+    End = Whitelist[Index].End;
+    if (Limit->End < End) {
+      End = Limit->End;
+    }
+
+    Whitelist[Index].End = End;
+
+    if (Base >= End) {
+      Whitelist[Index].Base = 0;
+    }
+
+    DEBUG ((DEBUG_INFO, "Filtered whitelist %x, %x\n", Whitelist[Index].Base, Whitelist[Index].End));
+  }
+}
+
+/**
   Process a QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE1 command (GCE extension).
 
   For the PCI root bridge identified by BusIndex, patch that bus's 16/32/64-bit
@@ -1666,6 +1798,7 @@ ProcessCmdAddPciRootStage1 (
   BLOB                      *Blob;
   GCE_PCI_BUS_INFO          *Bus;
   PCI_CRS_FIRMWARE_DATA     Data;
+  PCI_CRS_WHITELIST_ENTRY   Limit;
   UINTN                     Index;
 
   if (Cmd->File[QEMU_LOADER_FNAME_SIZE - 1] != '\0') {
@@ -1759,6 +1892,11 @@ ProcessCmdAddPciRootStage1 (
   // The first GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT allowlist entries.
   //
   PopulatePciCrsFirmwareData (&Data);
+
+  Limit.Base = Bus->Window32Base;
+  Limit.End  = Bus->Window32End;
+  FilterPciCrsWhitelist (&Limit, Data.PciWhitelist);
+
   for (Index = 0; Index < GCE_PCI_ROOT_STAGE1_ALLOWLIST_COUNT; Index++) {
     WriteAllowlistEntry (Blob, &Cmd->AllowlistOffsets[Index], &Data.PciWhitelist[Index]);
   }
@@ -1786,6 +1924,7 @@ ProcessCmdAddPciRootStage2 (
   BLOB                      *Blob;
   GCE_PCI_BUS_INFO          *Bus;
   PCI_CRS_FIRMWARE_DATA     Data;
+  PCI_CRS_WHITELIST_ENTRY   Limit;
   UINTN                     Index;
 
   if (Cmd->File[QEMU_LOADER_FNAME_SIZE - 1] != '\0') {
@@ -1826,6 +1965,11 @@ ProcessCmdAddPciRootStage2 (
   // Stage 2 handles the allowlist entries after stage 1's.
   //
   PopulatePciCrsFirmwareData (&Data);
+
+  Limit.Base = Bus->Window32Base;
+  Limit.End  = Bus->Window32End;
+  FilterPciCrsWhitelist (&Limit, Data.PciWhitelist);
+
   for (Index = 0; Index < GCE_PCI_ROOT_STAGE2_ALLOWLIST_COUNT; Index++) {
     WriteAllowlistEntry (
       Blob,
