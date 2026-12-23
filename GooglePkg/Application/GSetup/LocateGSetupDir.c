@@ -11,8 +11,8 @@ LocateGSetupDir (
   )
 {
   EFI_STATUS         Status;
-  EFI_FILE_PROTOCOL  *Dir;
   EFI_HANDLE         *Handles = NULL;
+  EFI_FILE_PROTOCOL  *Dir;
   UINTN              Count;
   UINTN              Index;
   EFI_STATUS         Found;

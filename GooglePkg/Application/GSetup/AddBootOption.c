@@ -26,16 +26,16 @@ AddBootOption (
   } else {
     Dp = ConvertTextToDevicePath (Line);
   }
+  Status = EFI_INVALID_PARAMETER;
   if (Dp == NULL) {
     Print (L"Invalid boot specifier: %s\n", Line);
-    return EFI_INVALID_PARAMETER;
+    goto Exit;
   }
 
   DpText = ConvertDevicePathToText (Dp, TRUE, TRUE);
   if (DpText == NULL) {
     Print (L"Failed to print boot specifier: %s\n", Line);
-    FreePool (Dp);
-    return EFI_INVALID_PARAMETER;
+    goto FreeDp;
   }
 
   Print (L"Adding Boot%04x:\n\tDescription: %s\n\tDevicePath: %s\n", Index, Line, DpText);
@@ -45,20 +45,19 @@ AddBootOption (
   Total    = DescSize + GetDevicePathSize (Dp) + 8;
   Option   = AllocatePool (Total);
   if (Option == NULL) {
-    FreePool (Dp);
-    return EFI_OUT_OF_RESOURCES;
+    Status = EFI_OUT_OF_RESOURCES;
+    goto FreeDp;
   }
 
-  *(UINT16 *)(Option + 4)   = (UINT16)GetDevicePathSize (Dp);  // FilePathListLength
-  *(UINT32 *)Option         = LOAD_OPTION_ACTIVE;              // Attributes
-  gBS->CopyMem (Option + 6, Line, StrSize (Line));                  // Description
-  gBS->CopyMem (Option + StrLen (Line) * 2 + 8, Dp, *(UINT16 *)(Option + 4)); // FilePathList
+  *(UINT16 *)(Option + 4)   = (UINT16)GetDevicePathSize (Dp);
+  *(UINT32 *)Option         = LOAD_OPTION_ACTIVE;
+  gBS->CopyMem (Option + 6, Line, StrSize (Line));
+  gBS->CopyMem (Option + StrLen (Line) * 2 + 8, Dp, *(UINT16 *)(Option + 4));
 
   Name = CatSPrint (NULL, L"Boot%04x", Index);
   if (Name == NULL) {
-    FreePool (Option);
-    FreePool (Dp);
-    return EFI_OUT_OF_RESOURCES;
+    Status = EFI_OUT_OF_RESOURCES;
+    goto FreeOption;
   }
 
   Status = gRT->SetVariable (
@@ -72,7 +71,11 @@ AddBootOption (
     Print (L"Error Setting Variable %s: %r\n", Name, Status);
   }
   FreePool (Name);
+
+FreeOption:
   FreePool (Option);
+FreeDp:
   FreePool (Dp);
+Exit:
   return Status;
 }

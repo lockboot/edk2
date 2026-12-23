@@ -11,14 +11,16 @@ SetupBootOptions (
   )
 {
   EFI_STATUS         Status;
+  EFI_STATUS         Ret;
   EFI_FILE_PROTOCOL  *BootFile;
   CHAR16             *Line;
-  UINTN              LineSize;
   BOOLEAN            Ascii;
   UINTN              Count;
   UINTN              Size;
 
-  Status = EFI_INVALID_PARAMETER;
+  Ret      = EFI_INVALID_PARAMETER;
+  BootFile = NULL;
+  Line     = NULL;
 
   Size = 0;
   if (gRT->GetVariable (L"BootOrder", &gEfiGlobalVariableGuid, NULL, &Size, NULL) == EFI_BUFFER_TOO_SMALL) {
@@ -28,43 +30,48 @@ SetupBootOptions (
   Status = Dir->Open (Dir, &BootFile, GSETUP_BOOT_FILE, EFI_FILE_MODE_READ, 0);
   if (EFI_ERROR (Status)) {
     Print (L"Error opening Boot file: %r\n", Status);
-    return Status;
+    Ret = Status;
+    goto Exit;
   }
 
-  Line = AllocatePool (0x400);
+  Size = 0x400;
+  Line = AllocateZeroPool (Size);
   if (Line == NULL) {
-    BootFile->Close (BootFile);
-    return EFI_OUT_OF_RESOURCES;
+    Ret = EFI_OUT_OF_RESOURCES;
+    goto Exit;
   }
 
   Count = 0;
-  while (TRUE) {
-    if (FileHandleEof (BootFile) || Count > GSETUP_MAX_BOOT - 1) {
-      if (Count == 0) {
-        Print (L"No entries found in boot file - missing new line?\n");
-        break;
-      }
-      Status = WriteBootOrder (Count);
-      break;
-    }
-
-    LineSize = 0x400;
-    Ascii    = FALSE;
-    Status   = FileHandleReadLine (BootFile, Line, &LineSize, FALSE, &Ascii);
+  while (!FileHandleEof (BootFile) && Count < GSETUP_MAX_BOOT) {
+    Size   = 0x400;
+    Status = FileHandleReadLine (BootFile, Line, &Size, FALSE, &Ascii);
     if (EFI_ERROR (Status)) {
-      break;
+      Ret = Status;
+      goto Exit;
     }
     if (Line[0] == L'\0' || Line[0] == L'#') {
       continue;
     }
     Status = AddBootOption (Device, Count, Line);
     if (EFI_ERROR (Status)) {
-      break;
+      Ret = Status;
+      goto Exit;
     }
     Count++;
   }
 
-  BootFile->Close (BootFile);
-  FreePool (Line);
-  return Status;
+  if (Count == 0) {
+    Print (L"No entries found in boot file - missing new line?\n");
+    goto Exit;
+  }
+  Ret = WriteBootOrder (Count);
+
+Exit:
+  if (BootFile != NULL) {
+    BootFile->Close (BootFile);
+  }
+  if (Line != NULL) {
+    FreePool (Line);
+  }
+  return Ret;
 }

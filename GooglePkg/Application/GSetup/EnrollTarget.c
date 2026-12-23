@@ -11,35 +11,39 @@ EnrollTarget (
   )
 {
   EFI_STATUS         Status;
+  EFI_STATUS         Ret;
   EFI_FILE_PROTOCOL  *Subdir;
   EFI_FILE_INFO      *Info;
   BOOLEAN            NoFile;
   UINTN              Count;
 
+  Subdir = NULL;
   Info   = NULL;
   NoFile = FALSE;
   Count  = 0;
-  Status = EFI_INVALID_PARAMETER;
+  Ret    = EFI_INVALID_PARAMETER;
 
   Print (L"Looking for %s certificates...\n", Target->Name);
 
   Status = Root->Open (Root, &Subdir, Target->Name, EFI_FILE_MODE_READ, 0);
   if (Status == EFI_NOT_FOUND) {
     Print (L"No %s certificate directory found.\n", Target->Name);
-    return EFI_SUCCESS;
+    Ret = EFI_SUCCESS;
+    goto Exit;
   }
   if (EFI_ERROR (Status)) {
-    Print (L"Error: Dir %s not openable: %r\n", Target->Name, Status);
-    return Status;
+    Print (L"Error: Dir %s not openable: %r\n", Status);
+    Ret = Status;
+    goto Exit;
   }
 
   Status = FileHandleFindFirstFile (Subdir, &Info);
   while (!EFI_ERROR (Status) && !NoFile) {
     if (StrCmp (Info->FileName, L".") != 0 && StrCmp (Info->FileName, L"..") != 0) {
       Count++;
-      if ((StrCmp (Target->Name, L"PK") == 0) & (Count >= 2)) {
+      if ((StrCmp (Target->Name, L"PK") == 0) && (Count >= 2)) {
         Print (L"Error: Multiple PK certificates found.\n");
-        break;
+        goto Exit;
       }
       Print (L"Found cert file %s (%d bytes)\n", Info->FileName, Info->FileSize);
       if (ClassifyCert (Info) == 0) {
@@ -51,16 +55,27 @@ EnrollTarget (
         Status = SetWrappedCert (Subdir, Target, Info);
         if (EFI_ERROR (Status)) {
           Print (L"Error: Failed to append cert, status: %r\n", Status);
-          break;
+          Ret = Status;
+          goto Exit;
         }
       }
     }
     Status = FileHandleFindNextFile (Subdir, Info, &NoFile);
   }
 
+  if (EFI_ERROR (Status)) {
+    Ret = Status;
+    goto Exit;
+  }
+  Info = NULL;
+  Ret  = Status;
+
+Exit:
   if (Info != NULL) {
     FreePool (Info);
   }
-  Subdir->Close (Subdir);
-  return Status;
+  if (Subdir != NULL) {
+    Subdir->Close (Subdir);
+  }
+  return Ret;
 }
