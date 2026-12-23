@@ -16,6 +16,7 @@
 #include <Library/DebugLib.h>                 // DEBUG()
 #include <Library/MemoryAllocationLib.h>      // AllocatePool()
 #include <Library/OrderedCollectionLib.h>     // OrderedCollectionMin()
+#include <Library/PcdLib.h>                   // PcdGet64()
 #include <Library/QemuFwCfgLib.h>             // QemuFwCfgFindFile()
 #include <Library/QemuFwCfgS3Lib.h>           // QemuFwCfgS3Enabled()
 #include <Library/UefiBootServicesTableLib.h> // gBS
@@ -61,7 +62,50 @@ typedef struct {
   UINT32    Length;
   UINT32    Offset;
 } GCE_LOADER_DUMP_BYTES;
+
+//
+// QEMU_LOADER_CMD_GCE_ADD_PCI_HOLES: patch the PCI MMIO window values (from the
+// firmware's PCI _CRS data) into the blob named File, at the host-provided byte
+// offsets below. The 32-bit base/end are written as UINT32; the 64-bit window is
+// written only when present: a UINT8 flag at Window64PresentOffset records
+// presence, and when present the base/end/length are written as UINT64.
+//
+typedef struct {
+  UINT8     File[QEMU_LOADER_FNAME_SIZE]; // NUL-terminated
+  UINT32    Window32BaseOffset;
+  UINT32    Window32EndOffset;
+  UINT32    Window64PresentOffset;
+  UINT32    Window64BaseOffset;
+  UINT32    Window64EndOffset;
+  UINT32    Window64LengthOffset;
+} GCE_LOADER_ADD_PCI_HOLES;
 #pragma pack ()
+
+//
+// Maximum number of host PCI _CRS whitelist entries ("etc/pci-crs-whitelist").
+//
+#define PCI_CRS_WHITELIST_MAX_ENTRIES  11
+
+//
+// One host-whitelisted PCI resource window, as an inclusive range.
+//
+typedef struct {
+  UINT32    Base;
+  UINT32    End;   // Base + Length - 1
+} PCI_CRS_WHITELIST_ENTRY;
+
+//
+// PCI _CRS firmware data: the platform MMIO windows plus the host whitelist.
+//
+typedef struct {
+  UINT64                     PciWindow32Base;
+  UINT64                     PciWindow32End;
+  UINT64                     PciWindow32Length;
+  UINT64                     PciWindow64Base;
+  UINT64                     PciWindow64End;
+  UINT64                     PciWindow64Length;
+  PCI_CRS_WHITELIST_ENTRY    PciWhitelist[PCI_CRS_WHITELIST_MAX_ENTRIES];
+} PCI_CRS_FIRMWARE_DATA;
 
 /**
   Compare a standalone key against a user structure containing an embedded key.
@@ -1165,6 +1209,209 @@ ProcessCmdDumpBytes (
 }
 
 /**
+  Populate the PCI _CRS firmware data (GCE).
+
+  Fills the 32-bit and 64-bit MMIO window fields from the platform PCDs (the
+  64-bit window only when PcdPciMmio64Base is set and PcdPciMmio64GoogFlag is
+  TRUE, i.e. the host-bridge driver made a 64-bit allocation), then zeroes the
+  whitelist and, if the fw_cfg file "etc/pci-crs-whitelist" is present and
+  well-formed (a multiple of 8 bytes, at most PCI_CRS_WHITELIST_MAX_ENTRIES
+  {UINT32 base, UINT32 length} pairs), converts each pair into an inclusive
+  {Base, End} entry. Malformed or absent input leaves the whitelist zeroed.
+
+  @param[out]  Data  The firmware data structure to populate.
+**/
+STATIC
+VOID
+PopulatePciCrsFirmwareData (
+  OUT PCI_CRS_FIRMWARE_DATA  *Data
+  )
+{
+  UINT64                Mmio32Base;
+  UINT64                Mmio32Size;
+  UINT64                Mmio64Base;
+  UINT64                Mmio64Size;
+  BOOLEAN               Mmio64AllocationMade;
+  RETURN_STATUS         Status;
+  FIRMWARE_CONFIG_ITEM  FwCfgItem;
+  UINTN                 FwCfgSize;
+  UINTN                 NumEntries;
+  UINTN                 Index;
+  UINT32                Entries[PCI_CRS_WHITELIST_MAX_ENTRIES * 2];
+
+  Mmio32Base              = PcdGet64 (PcdPciMmio32Base);
+  Mmio32Size              = PcdGet64 (PcdPciMmio32Size);
+  Data->PciWindow32Base   = Mmio32Base;
+  Data->PciWindow32End    = (Mmio32Base != 0) ? (Mmio32Base + Mmio32Size - 1) : 0;
+  Data->PciWindow32Length = (Mmio32Base != 0) ? Mmio32Size : 0;
+
+  Mmio64Base           = PcdGet64 (PcdPciMmio64Base);
+  Mmio64AllocationMade = PcdGetBool (PcdPciMmio64GoogFlag);
+  DEBUG ((DEBUG_INFO, "ACPI Pci64BitAllocationMade %d\n", Mmio64AllocationMade));
+
+  if ((Mmio64Base != 0) && Mmio64AllocationMade) {
+    Mmio64Size              = PcdGet64 (PcdPciMmio64Size);
+    Data->PciWindow64Base   = Mmio64Base;
+    Data->PciWindow64End    = Mmio64Base + Mmio64Size - 1;
+    Data->PciWindow64Length = Mmio64Size;
+  } else {
+    Data->PciWindow64Base   = 0;
+    Data->PciWindow64End    = 0;
+    Data->PciWindow64Length = 0;
+  }
+
+  DEBUG ((
+    DEBUG_INFO,
+    "ACPI PciWindow32: Base=0x%08lx End=0x%08lx Length=0x%08lx\n",
+    Data->PciWindow32Base,
+    Data->PciWindow32End,
+    Data->PciWindow32Length
+    ));
+  DEBUG ((
+    DEBUG_INFO,
+    "ACPI PciWindow64: Base=0x%08lx End=0x%08lx Length=0x%08lx\n",
+    Data->PciWindow64Base,
+    Data->PciWindow64End,
+    Data->PciWindow64Length
+    ));
+
+  ZeroMem (Data->PciWhitelist, sizeof (Data->PciWhitelist));
+
+  Status = QemuFwCfgFindFile ("etc/pci-crs-whitelist", &FwCfgItem, &FwCfgSize);
+  if (!RETURN_ERROR (Status)) {
+    DEBUG ((DEBUG_INFO, "%a: etc/pci-crs-whitelist provided, populating PCI CRS data.\n", __FUNCTION__));
+
+    if ((FwCfgSize % sizeof (UINT64)) == 0) {
+      NumEntries = FwCfgSize / sizeof (UINT64);
+
+      if (NumEntries <= PCI_CRS_WHITELIST_MAX_ENTRIES) {
+        QemuFwCfgSelectItem (FwCfgItem);
+        QemuFwCfgReadBytes (FwCfgSize, Entries);
+
+        for (Index = 0; Index < NumEntries; Index++) {
+          UINT32  Base;
+          UINT32  Length;
+
+          Base   = Entries[Index * 2];
+          Length = Entries[Index * 2 + 1];
+
+          Data->PciWhitelist[Index].Base = Base;
+          Data->PciWhitelist[Index].End  = Base + Length - 1;
+        }
+      } else {
+        DEBUG ((
+          DEBUG_ERROR,
+          "%a: \"etc/pci-crs-whitelist\" has invalid number of entries: 0x%x, max entries: 0x%x, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
+          __FUNCTION__,
+          NumEntries,
+          PCI_CRS_WHITELIST_MAX_ENTRIES
+          ));
+      }
+    } else {
+      DEBUG ((
+        DEBUG_ERROR,
+        "%a: \"etc/pci-crs-whitelist\" has invalid size 0x%Lx, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
+        __FUNCTION__,
+        (UINT64)FwCfgSize
+        ));
+    }
+  } else {
+    DEBUG ((DEBUG_INFO, "%a: etc/pci-crs-whitelist not provided by QEMU.\n", __FUNCTION__));
+  }
+
+  for (Index = 0; Index < PCI_CRS_WHITELIST_MAX_ENTRIES; Index++) {
+    DEBUG ((
+      DEBUG_INFO,
+      "ACPI PciWhitelist %d: Base=0x%08x End=0x%08x\n",
+      Index,
+      Data->PciWhitelist[Index].Base,
+      Data->PciWhitelist[Index].End
+      ));
+  }
+}
+
+/**
+  Process a QEMU_LOADER_CMD_GCE_ADD_PCI_HOLES command (GCE extension).
+
+  Patches the firmware's PCI MMIO window values into the blob named File, at the
+  host-provided byte offsets. All target ranges are bounds-checked against the
+  blob size before any write.
+
+  @param[in] AddPciHoles  The command to process.
+  @param[in] Tracker      The ordered collection of blobs under processing.
+
+  @retval EFI_SUCCESS         The command was processed.
+  @retval EFI_PROTOCOL_ERROR  The command was malformed or its offsets are out
+                              of bounds.
+**/
+STATIC
+EFI_STATUS
+ProcessCmdAddPciHoles (
+  IN CONST GCE_LOADER_ADD_PCI_HOLES  *AddPciHoles,
+  IN CONST ORDERED_COLLECTION        *Tracker
+  )
+{
+  ORDERED_COLLECTION_ENTRY  *TrackerEntry;
+  BLOB                      *Blob;
+  PCI_CRS_FIRMWARE_DATA     Data;
+
+  if (AddPciHoles->File[QEMU_LOADER_FNAME_SIZE - 1] != '\0') {
+    DEBUG ((DEBUG_ERROR, "%a: malformed file name\n", __FUNCTION__));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  TrackerEntry = OrderedCollectionFind (Tracker, AddPciHoles->File);
+  if (TrackerEntry == NULL) {
+    DEBUG ((
+      DEBUG_ERROR,
+      "%a: invalid blob reference \"%a\"\n",
+      __FUNCTION__,
+      AddPciHoles->File
+      ));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  Blob = OrderedCollectionUserStruct (TrackerEntry);
+
+  //
+  // Validate every target range against the blob size before writing anything
+  // (each test is written offset-first so it cannot underflow).
+  //
+  if ((AddPciHoles->Window32BaseOffset > Blob->Size) ||
+      (Blob->Size - AddPciHoles->Window32BaseOffset < sizeof (UINT32)) ||
+      (AddPciHoles->Window32EndOffset > Blob->Size) ||
+      (Blob->Size - AddPciHoles->Window32EndOffset < sizeof (UINT32)) ||
+      (AddPciHoles->Window64PresentOffset > Blob->Size) ||
+      (Blob->Size - AddPciHoles->Window64PresentOffset < sizeof (UINT8)) ||
+      (AddPciHoles->Window64BaseOffset > Blob->Size) ||
+      (Blob->Size - AddPciHoles->Window64BaseOffset < sizeof (UINT64)) ||
+      (AddPciHoles->Window64EndOffset > Blob->Size) ||
+      (Blob->Size - AddPciHoles->Window64EndOffset < sizeof (UINT64)) ||
+      (AddPciHoles->Window64LengthOffset > Blob->Size) ||
+      (Blob->Size - AddPciHoles->Window64LengthOffset < sizeof (UINT64)))
+  {
+    DEBUG ((DEBUG_ERROR, "%a: invalid offsets in \"%a\"\n", __FUNCTION__, AddPciHoles->File));
+    return EFI_PROTOCOL_ERROR;
+  }
+
+  PopulatePciCrsFirmwareData (&Data);
+
+  *(UINT32 *)(Blob->Base + AddPciHoles->Window32BaseOffset) = (UINT32)Data.PciWindow32Base;
+  *(UINT32 *)(Blob->Base + AddPciHoles->Window32EndOffset)  = (UINT32)Data.PciWindow32End;
+
+  if (Data.PciWindow64Base == 0) {
+    Blob->Base[AddPciHoles->Window64PresentOffset] = 0;
+  } else {
+    Blob->Base[AddPciHoles->Window64PresentOffset] = 1;
+    *(UINT64 *)(Blob->Base + AddPciHoles->Window64BaseOffset)   = Data.PciWindow64Base;
+    *(UINT64 *)(Blob->Base + AddPciHoles->Window64EndOffset)    = Data.PciWindow64End;
+    *(UINT64 *)(Blob->Base + AddPciHoles->Window64LengthOffset) = Data.PciWindow64Length;
+  }
+
+  return EFI_SUCCESS;
+}
+
+/**
   Download, process, and install ACPI table data from the QEMU loader
   interface.
 
@@ -1321,6 +1568,13 @@ InstallQemuFwCfgTables (
           WritePointerSubsetEnd = LoaderEntry + 1;
         }
 
+        break;
+
+      case QEMU_LOADER_CMD_GCE_ADD_PCI_HOLES:
+        Status = ProcessCmdAddPciHoles (
+                   (CONST GCE_LOADER_ADD_PCI_HOLES *)&LoaderEntry->Command,
+                   Tracker
+                   );
         break;
 
       case QEMU_LOADER_CMD_GCE_DUMP_BYTES:
