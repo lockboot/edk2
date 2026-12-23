@@ -35,6 +35,7 @@
   PcdLib
   PvUefiLib
   UefiDriverEntryPoint
+  UefiRuntimeServicesTableLib
 
 [Depex]
   TRUE
@@ -56,6 +57,8 @@
 [Guids]
   gConfidentialComputingSevSnpBlobGuid
   gEfiEventBeforeExitBootServicesGuid
+  gEfiEndOfDxeEventGroupGuid
+  gAmdSevMemEncryptGuid
 
 [Pcd]
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfHostBridgePciDevId
