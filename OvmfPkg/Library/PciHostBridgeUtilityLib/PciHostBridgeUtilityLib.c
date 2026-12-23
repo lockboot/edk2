@@ -323,6 +323,7 @@ PciHostBridgeUtilityGetRootBridgesBusScan (
        ++RootBridgeNumber)
   {
     UINTN  Device;
+    UINT8  SubordinateBus;
 
     for (Device = 0; Device <= PCI_MAX_DEVICE; ++Device) {
       if (PciRead16 (
@@ -365,6 +366,24 @@ PciHostBridgeUtilityGetRootBridgesBusScan (
 
       ++Initialized;
       LastRootBridgeNumber = RootBridgeNumber;
+    }
+
+    //
+    // GCE: if the device found is a PCI-to-PCI bridge, skip the bus numbers
+    // behind it (comment ours).
+    //
+    if (PciRead8 (PCI_LIB_ADDRESS (RootBridgeNumber, Device, 0, PCI_HEADER_TYPE_OFFSET)) == HEADER_TYPE_PCI_TO_PCI_BRIDGE) {
+      SubordinateBus = PciRead8 (
+                         PCI_LIB_ADDRESS (
+                           RootBridgeNumber,
+                           Device,
+                           0,
+                           PCI_BRIDGE_SUBORDINATE_BUS_REGISTER_OFFSET
+                           )
+                         );
+      if (SubordinateBus != 0) {
+        RootBridgeNumber = MAX (RootBridgeNumber, SubordinateBus);
+      }
     }
   }
 

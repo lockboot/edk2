@@ -10,6 +10,9 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include "PciHostBridge.h"
 #include "PciRootBridge.h"
 #include "PciHostResource.h"
+#include <Library/PcdLib.h>
+#include <Library/QemuFwCfgLib.h>
+
 
 EFI_CPU_IO2_PROTOCOL  *mCpuIo;
 
@@ -762,6 +765,13 @@ AllocateResource (
 
   if (BaseAddress < Limit) {
     //
+    // GCE: never allocate I/O port 0 (comment ours).
+    //
+    if ((BaseAddress == 0) && !Mmio) {
+      BaseAddress = 1;
+    }
+
+    //
     // Have to make sure Aligment is handled since we are doing direct address allocation
     // Strictly speaking, alignment requirement should be applied to device
     // address instead of host address which is used in GCD manipulation below,
@@ -802,6 +812,139 @@ AllocateResource (
     }
   }
 
+  return MAX_UINT64;
+}
+
+/**
+  GCE: allocate a 32-bit MMIO resource inside the windows the host lists in the
+  fw_cfg file "etc/pci-crs-whitelist" (pairs of UINT32 base and length), or
+  anywhere in the root bridge's 32-bit aperture if the file is absent.
+  Reconstructed from the GCE image; comments ours, function name the image's.
+
+  @param RootBridge      The root bridge the resource is for.
+  @param Index           The resource type (index into ResAllocNode).
+  @param Alignment       Alignment of the resource, as a mask.
+  @param BitsOfAlignment Alignment of the resource, in bits.
+
+  @retval  The base address of the allocated resource or MAX_UINT64 if
+           allocation fails.
+**/
+UINT64
+AllocateResource32InPciWindow (
+  IN PCI_ROOT_BRIDGE_INSTANCE  *RootBridge,
+  IN PCI_RESOURCE_TYPE         Index,
+  IN UINT64                    Alignment,
+  IN UINTN                     BitsOfAlignment
+  )
+{
+  RETURN_STATUS            Status;
+  FIRMWARE_CONFIG_ITEM     FwCfgItem;
+  UINTN                    FwCfgSize;
+  UINTN                    NumEntries;
+  UINTN                    Entry;
+  UINT32                   WhitelistBase;
+  UINT32                   WhitelistEnd;
+  UINT64                   Base;
+  UINT64                   Limit;
+  UINT64                   BaseAddress;
+  PCI_CRS_WHITELIST_ENTRY  Whitelist[PCI_CRS_WHITELIST_MAX_ENTRIES];
+
+  Status = QemuFwCfgFindFile ("etc/pci-crs-whitelist", &FwCfgItem, &FwCfgSize);
+  if (RETURN_ERROR (Status)) {
+    DEBUG ((DEBUG_INFO, "%a: etc/pci-crs-whitelist not provided by QEMU.\n", __func__));
+    return AllocateResource (
+             TRUE,
+             RootBridge->ResAllocNode[Index].Length,
+             MIN (31, BitsOfAlignment),
+             TO_HOST_ADDRESS (
+               ALIGN_VALUE (RootBridge->Mem.Base, Alignment + 1),
+               RootBridge->Mem.Translation
+               ),
+             TO_HOST_ADDRESS (
+               RootBridge->Mem.Limit,
+               RootBridge->Mem.Translation
+               )
+             );
+  }
+
+  DEBUG ((DEBUG_INFO, "%a: etc/pci-crs-whitelist provided, populating PCI CRS data.\n", __func__));
+
+  if ((FwCfgSize % sizeof (PCI_CRS_WHITELIST_ENTRY)) != 0) {
+    DEBUG ((
+      DEBUG_ERROR,
+      "%a: \"etc/pci-crs-whitelist\" has invalid size 0x%Lx, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
+      __func__,
+      (UINT64)FwCfgSize
+      ));
+    return MAX_UINT64;
+  }
+
+  if (FwCfgSize > sizeof (Whitelist)) {
+    DEBUG ((
+      DEBUG_ERROR,
+      "%a: \"etc/pci-crs-whitelist\" has invalid number of entries: 0x%x, max entries: 0x%x, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
+      __func__,
+      FwCfgSize / sizeof (PCI_CRS_WHITELIST_ENTRY),
+      PCI_CRS_WHITELIST_MAX_ENTRIES
+      ));
+    return MAX_UINT64;
+  }
+
+  NumEntries = FwCfgSize / sizeof (PCI_CRS_WHITELIST_ENTRY);
+  QemuFwCfgSelectItem (FwCfgItem);
+  QemuFwCfgReadBytes (FwCfgSize, Whitelist);
+
+  DEBUG ((DEBUG_INFO, " PciWhitelistSize: %d\n", NumEntries));
+  for (Entry = 0; Entry < NumEntries; Entry++) {
+    DEBUG ((
+      DEBUG_INFO,
+      "PciWhitelist start: %x, length: %x\n",
+      Whitelist[Entry].Base,
+      Whitelist[Entry].Length
+      ));
+  }
+
+  for (Entry = 0; Entry < NumEntries; Entry++) {
+    WhitelistBase = Whitelist[Entry].Base;
+    WhitelistEnd  = Whitelist[Entry].Base + Whitelist[Entry].Length - 1;
+    Base          = MAX (WhitelistBase, RootBridge->Mem.Base);
+    Limit         = MIN (WhitelistEnd, RootBridge->Mem.Limit);
+    if ((RootBridge->Mem.Base > WhitelistBase) || (RootBridge->Mem.Limit < WhitelistEnd)) {
+      DEBUG ((
+        DEBUG_INFO,
+        "PciWhitelist didn't overlap PCI root. Whitelist %lx to %lx, root %lx to %lx\n",
+        Whitelist[Entry].Base,
+        (UINT64)WhitelistEnd,
+        RootBridge->Mem.Base,
+        RootBridge->Mem.Limit
+        ));
+      ASSERT (FALSE);
+    }
+
+    BaseAddress = AllocateResource (
+                    TRUE,
+                    RootBridge->ResAllocNode[Index].Length,
+                    MIN (31, BitsOfAlignment),
+                    TO_HOST_ADDRESS (
+                      ALIGN_VALUE (Base, Alignment + 1),
+                      RootBridge->Mem.Translation
+                      ),
+                    TO_HOST_ADDRESS (
+                      Limit,
+                      RootBridge->Mem.Translation
+                      )
+                    );
+    if (BaseAddress != MAX_UINT64) {
+      return BaseAddress;
+    }
+  }
+
+  DEBUG ((
+    DEBUG_ERROR,
+    "%a: could not find window to allocate Resource in PCI CRS whitelist windows. Resource size: 0x%x.\n",
+    __func__,
+    RootBridge->ResAllocNode[Index].Length
+    ));
   return MAX_UINT64;
 }
 
@@ -994,6 +1137,14 @@ NotifyPhase (
                 break;
 
               case TypeMem64:
+                //
+                // GCE: BARs up to 2MB go below 4GB (comment ours).
+                //
+                if (RootBridge->ResAllocNode[Index].Length <= SIZE_2MB) {
+                  BaseAddress = AllocateResource32InPciWindow (RootBridge, Index, Alignment, BitsOfAlignment);
+                  break;
+                }
+
                 BaseAddress = AllocateResource (
                                 TRUE,
                                 RootBridge->ResAllocNode[Index].Length,
@@ -1008,6 +1159,7 @@ NotifyPhase (
                                   )
                                 );
                 if (BaseAddress != MAX_UINT64) {
+                  PcdSetBoolS (PcdPciMmio64GoogFlag, TRUE);
                   break;
                 }
 
@@ -1016,19 +1168,7 @@ NotifyPhase (
               //
 
               case TypeMem32:
-                BaseAddress = AllocateResource (
-                                TRUE,
-                                RootBridge->ResAllocNode[Index].Length,
-                                MIN (31, BitsOfAlignment),
-                                TO_HOST_ADDRESS (
-                                  ALIGN_VALUE (RootBridge->Mem.Base, Alignment + 1),
-                                  RootBridge->Mem.Translation
-                                  ),
-                                TO_HOST_ADDRESS (
-                                  RootBridge->Mem.Limit,
-                                  RootBridge->Mem.Translation
-                                  )
-                                );
+                BaseAddress = AllocateResource32InPciWindow (RootBridge, Index, Alignment, BitsOfAlignment);
                 break;
 
               case TypePMem64:

@@ -18,6 +18,16 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Protocol/PciHostBridgeResourceAllocation.h>
 #include <Protocol/IoMmu.h>
 
+//
+// GCE: one entry of the fw_cfg file "etc/pci-crs-whitelist" (names ours).
+//
+typedef struct {
+  UINT32    Base;
+  UINT32    Length;
+} PCI_CRS_WHITELIST_ENTRY;
+
+#define PCI_CRS_WHITELIST_MAX_ENTRIES  11
+
 #include "PciRootBridge.h"
 
 #define PCI_HOST_BRIDGE_SIGNATURE  SIGNATURE_32 ('p', 'h', 'b', 'g')
