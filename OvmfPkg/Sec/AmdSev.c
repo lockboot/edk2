@@ -11,20 +11,6 @@
 #include <Library/CpuLib.h>
 #include <Library/BaseMemoryLib.h>
 
-//
-// Reconstructed (GCE, PATCHES.md G7): 4K page-table entry as written by
-// SecMapApicBaseUnencrypted().
-//
-typedef union {
-  struct {
-    UINT64    Present   : 1;
-    UINT64    ReadWrite : 1;
-    UINT64    Rest      : 62;
-  } Bits;
-  UINT64    Uint64;
-} SEC_PAGE_TABLE_ENTRY;
-
-#define PAGING_4K_ADDRESS_MASK_64  0x000FFFFFFFFFF000ull
 #include <Library/DebugLib.h>
 #include <Library/LocalApicLib.h>
 #include <Library/MemEncryptSevLib.h>
@@ -319,6 +305,21 @@ SecValidateSystemRam (
     MemEncryptSevSnpPreValidateSystemRam (Start, EFI_SIZE_TO_PAGES ((UINTN)(End - Start)));
   }
 }
+
+//
+// Reconstructed (GCE, PATCHES.md G7): 4K page-table entry as written by
+// SecMapApicBaseUnencrypted().
+//
+typedef union {
+  struct {
+    UINT64    Present   : 1;
+    UINT64    ReadWrite : 1;
+    UINT64    Rest      : 62;
+  } Bits;
+  UINT64    Uint64;
+} SEC_PAGE_TABLE_ENTRY;
+
+#define PAGING_4K_ADDRESS_MASK_64  0x000FFFFFFFFFF000ull
 
 /**
   Map known MMIO regions unencrypted if SEV-ES is active.
