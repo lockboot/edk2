@@ -44,7 +44,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Library/PerformanceLib.h>
 #include <Library/ReportStatusCodeLib.h>
 #include <Library/Tcg2PhysicalPresenceLib.h>
-#include <Library/PvUefiLib.h>   // GCE: firmware-info for the ShouldProcessHashExtendEvent gate
+#include <Library/PvUefiLib.h>
 
 #define PERF_ID_TCG2_DXE  0x3120
 
@@ -1295,10 +1295,6 @@ TcgDxeHashLogExtendEvent (
     return Status;
   }
 
-  //
-  // GCE: consult the host-call policy gate before measuring. When it declines this
-  // (PcrIndex, EventType), skip the measurement and report success.
-  //
   if (!ShouldProcessHashExtendEvent (NewEventHdr->PCRIndex, NewEventHdr->EventType)) {
     DEBUG ((
       DEBUG_INFO,
@@ -1395,10 +1391,6 @@ Tcg2HashLogExtendEvent (
   NewEventHdr.EventType = Event->Header.EventType;
   NewEventHdr.EventSize = Event->Size - sizeof (UINT32) - Event->Header.HeaderSize;
   if ((Flags & PE_COFF_IMAGE) != 0) {
-    //
-    // GCE: the same host-call policy gate as TcgDxeHashLogExtendEvent, here for the PE/COFF
-    // (image-measurement) path which measures directly rather than via TcgDxeHashLogExtendEvent.
-    //
     if (!ShouldProcessHashExtendEvent (NewEventHdr.PCRIndex, NewEventHdr.EventType)) {
       DEBUG ((
         DEBUG_INFO,

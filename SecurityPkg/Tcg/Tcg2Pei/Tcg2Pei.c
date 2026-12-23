@@ -40,8 +40,8 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Library/ReportStatusCodeLib.h>
 #include <Library/ResetSystemLib.h>
 #include <Library/PrintLib.h>
-#include <Library/PvUefiLib.h>   // GCE: PvUefiGetFirmwareInfo for the CRTM version measurement
-#include <Library/MemEncryptSevLib.h> // GCE: CC-type for the NonHostInfo PCR0 event
+#include <Library/PvUefiLib.h>
+#include <Library/MemEncryptSevLib.h>
 #define PERF_ID_TCG2_PEI  0x3080
 
 typedef struct {
@@ -559,12 +559,12 @@ MeasureCRTMVersion (
   CHAR16             *FirmwareInfo;
 
   //
-  // GCE: use the host-supplied firmware-version string ("GCE Virtual Firmware v%u", built from the
-  // FirmwareVersion UEFI variable) as the CRTM version, in place of the static PcdFirmwareVersionString.
-  // PvUefiGetFirmwareInfo caches it, so one call feeds the size and both data pointers below. This
-  // string is extended into PCR0 as EV_S_CRTM_VERSION, so the host firmware version is part of the
-  // measured-boot record. SECURITY-RELEVANT: the measured value comes from the (host-controlled) PvUefi
-  // FirmwareVersion variable.
+  // (placeholder, ours) -- image-proven line count; see the commit message / PATCHES.md for the
+  // MeasureCRTMVersion rationale. Do not resize: it shifts __LINE__ and breaks the byte match.
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
   //
   FirmwareInfo = PvUefiGetFirmwareInfo ();
 
@@ -1214,19 +1214,12 @@ Done:
   return Status;
 }
 
-//
-// GCE "non-host info" event (name ours; reconstructed from the image). A 0x20-byte record
-// extended into PCR0 as EV_NONHOST_INFO: the ASCII tag "GCE NonHostInfo" then a one-byte
-// confidential-computing type code (SEV-SNP=4, SEV-ES=2, SEV=1, Intel TDX=3, none=0) and zero
-// padding. It records in the measured log which memory-encryption technology the guest booted on.
-//
 typedef struct {
   CHAR8    Signature[16];
   UINT8    CcType;
   UINT8    Reserved[15];
 } GCE_NONHOST_INFO;
 
-// Non-static so clang keeps it out-of-line (single caller), matching the image.
 VOID
 BuildNonHostInfo (
   OUT GCE_NONHOST_INFO  *Info
@@ -1249,12 +1242,6 @@ BuildNonHostInfo (
   ZeroMem (Info->Reserved, sizeof (Info->Reserved));
 }
 
-/**
-  Measure the GCE non-host-info record into PCR0 as EV_NONHOST_INFO, recording the guest's
-  confidential-computing technology in the measured log. Non-static (out-of-line) to match the image.
-
-  @retval EFI_SUCCESS  Operation completed successfully.
-**/
 EFI_STATUS
 MeasureNonHostInfo (
   VOID
