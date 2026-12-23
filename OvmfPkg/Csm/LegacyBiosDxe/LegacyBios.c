@@ -245,7 +245,7 @@ ShadowAndStartLegacy16 (
   VOID                               *LegacyBiosImage;
   UINTN                              LegacyBiosImageSize;
   UINTN                              E820Size;
-  UINT32                             *ClearPtr;
+  // UINT32                          *ClearPtr;  (removed, ours: image omits pre-clear)
   BBS_TABLE                          *BbsTable;
   LEGACY_EFI_HDD_TABLE               *LegacyEfiHddTable;
   UINTN                              Index;
@@ -328,13 +328,13 @@ ShadowAndStartLegacy16 (
   //
   Private->LegacyRegion->UnLock (Private->LegacyRegion, 0xc0000, 0x40000, &Granularity);
 
-  ClearPtr = (VOID *)((UINTN)0xc0000);
+  // ClearPtr = (VOID *)((UINTN)0xc0000);  (removed, ours)
 
   //
   // Initialize region from 0xc0000 to start of BIOS to all ffs. This allows unused
   // regions to be used by EMM386 etc.
   //
-  SetMem ((VOID *)ClearPtr, (UINTN)(0x40000 - LegacyBiosImageSize), 0xff);
+  // SetMem ((VOID *)ClearPtr, (UINTN)(0x40000 - LegacyBiosImageSize), 0xff);  (removed, ours)
 
   TempData = Private->BiosStart;
 

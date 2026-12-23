@@ -74,6 +74,8 @@ LegacyBiosInt86 (
   // The base address of legacy interrupt vector table is 0.
   // We use this base address to get the legacy interrupt handler.
   //
+  // (placeholder, ours: aligns __LINE__ of the ACCESS_PAGE0_CODE ASSERTs and
+  // the macro's expansion below to the image)
   ACCESS_PAGE0_CODE (
     Segment = (UINT16)(mLegacyInterruptVectorTable[BiosInt] >> 16);
     Offset  = (UINT16)mLegacyInterruptVectorTable[BiosInt];
