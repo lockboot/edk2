@@ -521,6 +521,30 @@ AmdSevInitialize (
   AmdSevEsInitialize (PlatformInfoHob);
 
   //
+  // GCE: publish the PvUefi host-call request buffer, clear the C-bit over it so the host can
+  // read/write it, and reserve it from the OS. Every PvUefi request/response crosses this
+  // host-visible buffer. Base/size come from the FixedAtBuild PcdOvmfPvUefiSharedMem* PCDs
+  // (0x1600000 / 0x20000 = 32 pages). Mirrors IntelTdxInitialize's TDX MapGPA path.
+  //
+  PcdStatus = PcdSet64S (PcdPvUefiRequestBase, PcdGet64 (PcdOvmfPvUefiSharedMemBase));
+  ASSERT_RETURN_ERROR (PcdStatus);
+  PcdStatus = PcdSet64S (PcdPvUefiRequestSize, PcdGet64 (PcdOvmfPvUefiSharedMemSize));
+  ASSERT_RETURN_ERROR (PcdStatus);
+
+  PcdStatus = MemEncryptSevClearPageEncMask (
+                0,
+                PcdGet64 (PcdOvmfPvUefiSharedMemBase),
+                EFI_SIZE_TO_PAGES (PcdGet64 (PcdOvmfPvUefiSharedMemSize))
+                );
+  ASSERT_RETURN_ERROR (PcdStatus);
+
+  BuildMemoryAllocationHob (
+    PcdGet64 (PcdOvmfPvUefiSharedMemBase),
+    PcdGet64 (PcdOvmfPvUefiSharedMemSize),
+    EfiReservedMemoryType
+    );
+
+  //
   // Set the Confidential computing attr PCD to communicate which SEV
   // technology is active.
   //

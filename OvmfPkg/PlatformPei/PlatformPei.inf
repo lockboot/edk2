@@ -67,6 +67,7 @@
   QemuFwCfgSimpleParserLib
   MtrrLib
   MemEncryptSevLib
+  MemEncryptTdxLib
   PcdLib
   CcExitLib
   PlatformInitLib
@@ -141,6 +142,8 @@
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfWorkAreaSize
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfSnpSecretsBase
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfSnpSecretsSize
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize
 
 [FeaturePcd]
   gUefiOvmfPkgTokenSpaceGuid.PcdCsmEnable

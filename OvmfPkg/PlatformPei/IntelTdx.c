@@ -19,6 +19,8 @@
 #include <Library/PeiServicesLib.h>
 #include <Library/TdxLib.h>
 #include <Library/TdxHelperLib.h>
+#include <Library/MemEncryptTdxLib.h>
+#include <Library/PcdLib.h>
 #include <Library/PlatformInitLib.h>
 #include <WorkArea.h>
 #include <ConfidentialComputingGuestAttr.h>
@@ -50,5 +52,29 @@ IntelTdxInitialize (
 
   PcdStatus = PcdSetBoolS (PcdSetNxForStack, TRUE);
   ASSERT_RETURN_ERROR (PcdStatus);
+
+  //
+  // GCE: publish the PvUefi host-call request buffer, convert it to host-shared (TDX MapGPA),
+  // and reserve it from the OS. Every PvUefi request/response crosses this host-visible buffer
+  // (except the G33 runtime XMM transport on TDX). Base/size come from the FixedAtBuild
+  // PcdOvmfPvUefiSharedMem* PCDs (0x1600000 / 0x20000 = 32 pages).
+  //
+  PcdStatus = PcdSet64S (PcdPvUefiRequestBase, PcdGet64 (PcdOvmfPvUefiSharedMemBase));
+  ASSERT_RETURN_ERROR (PcdStatus);
+  PcdStatus = PcdSet64S (PcdPvUefiRequestSize, PcdGet64 (PcdOvmfPvUefiSharedMemSize));
+  ASSERT_RETURN_ERROR (PcdStatus);
+
+  PcdStatus = MemEncryptTdxSetPageSharedBit (
+                0,
+                PcdGet64 (PcdOvmfPvUefiSharedMemBase),
+                EFI_SIZE_TO_PAGES (PcdGet64 (PcdOvmfPvUefiSharedMemSize))
+                );
+  ASSERT_RETURN_ERROR (PcdStatus);
+
+  BuildMemoryAllocationHob (
+    PcdGet64 (PcdOvmfPvUefiSharedMemBase),
+    PcdGet64 (PcdOvmfPvUefiSharedMemSize),
+    EfiReservedMemoryType
+    );
  #endif
 }
