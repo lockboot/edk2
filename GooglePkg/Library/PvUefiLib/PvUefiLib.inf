@@ -1,0 +1,44 @@
+## @file
+#  PvUefiLib: guest side of GCE's paravirtual UEFI host-call interface.
+#
+#  Reconstructed from the published GCE TDX firmware (no vendor source). Marshals a
+#  PVUEFI_REQUEST_V1 into a request region (fixed PA from PcdOvmfPvUefiSharedMemBase, or a
+#  shared page) and calls the host over the PvUefi register block (I/O ports 0xAD80 + 4*Reg).
+#  See research/goog-edk2/tools/pvuefi-recon.md and PVUEFI.md. Single translation unit
+#  (PvUefiLib.c) to match the image, which is one object file.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PvUefiLib
+  FILE_GUID                      = 2D6C9E4F-5B1A-4C83-9E7A-0C0B8F2A7E11
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = PvUefiLib
+
+[Sources]
+  PvUefiLib.c
+  PvUefiConfig.c   # separate TU: constant-returning feature/telemetry predicates (keeps dead branches)
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  MemEncryptSevLib
+  IoLib
+  MemoryAllocationLib
+  PcdLib
+  PrintLib
+  MemEncryptTdxLib
+
+[Pcd]
+  # PcdGet64 (extern const / memory load), not FixedPcdGet64 (folded immediate), to match the image
+  # and keep the sizeof<=SharedMemSize assert alive (non-const operand).
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize

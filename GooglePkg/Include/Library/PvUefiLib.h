@@ -1,0 +1,131 @@
+/** @file
+  PvUefiLib: guest side of GCE's paravirtual UEFI host-call interface.
+
+  Reconstructed from the published GCE TDX firmware (no vendor source); names in ASSERT/DEBUG strings
+  are Google's, others are ours. The library marshals a PVUEFI_REQUEST_V1 into a request page and makes
+  a call to the hypervisor over the PvUefi register block (I/O ports 0xAD80 + 4*Reg). It carries the
+  services GCE keeps on the (untrusted, in a TD) host: UEFI variables, Secure Boot crypto
+  (PKCS7/X509/Authenticode), firmware info, and telemetry. See research/goog-edk2/tools/pvuefi-recon.md
+  and PVUEFI.md. WORK IN PROGRESS: prototypes derived from the binary; const/return types firm up as
+  PvUefiLib.c is reconstructed.
+**/
+
+#ifndef PVUEFI_LIB_H_
+#define PVUEFI_LIB_H_
+
+#include <Uefi.h>
+
+//
+// Variable services (PvUefiRuntimeDxe installs the Variable/VariableWrite arch protocols and forwards
+// gRT->GetVariable/SetVariable/GetNextVariableName/QueryVariableInfo to these).
+//
+EFI_STATUS
+EFIAPI
+PvUefiGetVariable (
+  IN     CHAR16    *VariableName,
+  IN     EFI_GUID  *VendorGuid,
+  OUT    UINT32    *Attributes  OPTIONAL,
+  IN OUT UINTN     *DataSize,
+  OUT    VOID      *Data        OPTIONAL
+  );
+
+EFI_STATUS
+EFIAPI
+PvUefiSetVariable (
+  IN  CHAR16    *VariableName,
+  IN  EFI_GUID  *VendorGuid,
+  IN  UINT32    Attributes,
+  IN  UINTN     DataSize,
+  IN  VOID      *Data
+  );
+
+EFI_STATUS
+EFIAPI
+PvUefiGetNextVariableName (
+  IN OUT UINTN     *VariableNameSize,
+  IN OUT CHAR16    *VariableName,
+  IN OUT EFI_GUID  *VendorGuid
+  );
+
+EFI_STATUS
+EFIAPI
+PvUefiQueryVariableInfo (
+  IN  UINT32  Attributes,
+  OUT UINT64  *MaximumVariableStorageSize,
+  OUT UINT64  *RemainingVariableStorageSize,
+  OUT UINT64  *MaximumVariableSize
+  );
+
+//
+// Mode control (CallCode 0): sets the PvUefi operating mode on the host.
+//
+EFI_STATUS
+EFIAPI
+PvUefiSetMode (
+  IN  UINT32  Mode
+  );
+
+//
+// Firmware info (measured boot): returns a cached "GCE Virtual Firmware v%u" CHAR16 string,
+// built on first call from the host-provided "FirmwareVersion" variable. Tcg2 measures it.
+//
+CHAR16 *
+EFIAPI
+PvUefiGetFirmwareInfo (
+  VOID
+  );
+
+//
+// Variable locking (CallCode 0xc): registers a variable as host-locked. Takes name + GUID only.
+//
+EFI_STATUS
+EFIAPI
+PvUefiRegisterLockedVariable (
+  IN  CHAR16    *VariableName,
+  IN  EFI_GUID  *VendorGuid
+  );
+
+//
+// Secure Boot crypto on the host (called from GCE's BaseCryptLib; peer's B13 delegation). Return type
+// of the PvUefi* calls is EFI_STATUS; the BaseCryptLib wrappers map success->TRUE.
+//
+EFI_STATUS
+EFIAPI
+PvUefiPkcs7GetSigners (
+  IN  CONST UINT8  *P7Data,
+  IN  UINTN        P7Length,
+  OUT UINT8        **CertStack,
+  OUT UINTN        *StackLength,
+  OUT UINT8        **TrustedCert,
+  OUT UINTN        *CertLength
+  );
+
+EFI_STATUS
+EFIAPI
+PvUefiX509GetTbsCert (
+  IN  CONST UINT8  *Cert,
+  IN  UINTN        CertSize,
+  OUT UINT8        **TBSCert,
+  OUT UINTN        *TBSCertSize
+  );
+
+EFI_STATUS
+EFIAPI
+PvUefiAuthenticodeVerify (
+  IN  CONST UINT8     *AuthData,
+  IN  UINTN           DataSize,
+  IN  CONST UINT8     *TrustedCert,
+  IN  UINTN           CertSize,
+  IN  CONST UINT8     *ImageHash,
+  IN  UINTN           HashSize,
+  IN  CONST EFI_TIME  *Time
+  );
+
+//
+// TODO (derive from binary): PvUefiGetFirmwareInfo (asserts 1414/1418, DataSize==sizeof(FirmwareVersion)),
+// PvUefiLogBootInfo, PvUefiLogModuleLoadEvent, PvUefiSetMode, PvUefiKernelPageTablesEnabled,
+// PvUefiGoneVirtual, and the low-level PvUefiRead/PvUefiWrite/PvUefiCall transport (likely internal
+// to PvUefiLib.c, not exported here).
+//
+
+#endif // PVUEFI_LIB_H_

@@ -1,0 +1,26 @@
+## @file
+#  GooglePkg: reconstructed source for GCE-specific OVMF modules that ship in the
+#  published GCE TDX firmware without vendor source (see research/goog-edk2/PATCHES.md
+#  and tools/pvuefi-recon.md). Currently declares PvUefiLib, the guest side of GCE's
+#  paravirtual UEFI host-call interface.
+##
+
+[Defines]
+  DEC_SPECIFICATION              = 0x00010005
+  PACKAGE_NAME                   = GooglePkg
+  PACKAGE_GUID                   = 9DEE603D-3826-4527-A38B-66CDEE7B8C87
+  PACKAGE_VERSION                = 0.1
+
+[Includes]
+  Include
+
+[LibraryClasses]
+  ##  @libraryclass  Guest side of GCE's paravirtual UEFI host-call interface (variables,
+  #                  Secure Boot crypto, firmware info, telemetry) over I/O ports 0xAD80+4*Reg.
+  PvUefiLib|Include/Library/PvUefiLib.h
+
+[Protocols]
+  ## GCE PvUefi variable-lock protocol (one method: RegisterLockedVariable). Names are ours;
+  #  the published image only exposes the GUID values. Produced by PvUefiRuntimeDxe.
+  gPvUefiVariableLockProtocolGuid = { 0xCD3D0A05, 0x9E24, 0x437C, { 0xA8, 0x91, 0x1E, 0xE0, 0x53, 0xDB, 0x76, 0x38 } }
+  gPvUefiRuntimeProtocolGuid      = { 0x81D1675C, 0x86F6, 0x48DF, { 0xBD, 0x95, 0x9A, 0x6E, 0x4F, 0x09, 0x25, 0xC3 } }
