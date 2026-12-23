@@ -15,6 +15,8 @@
 #include <Register/Amd/Ghcb.h>
 #include <Library/PvUefiLib.h>
 
+#define _IS_ALIGNED(x, y)  (ALIGN_POINTER ((x), (y)) == (x))
+
 /**
   Create an SEV-SNP AP save area (VMSA) for use in running the vCPU.
 
@@ -37,6 +39,7 @@ SevSnpCreateSaveArea (
   UINTN                     StartIp;
   UINT8                     SipiVector;
   UINTN                     PageCount;
+  UINT8                     *Pages;
   EFI_STATUS                VmsaStatus;
   UINT64                    VmgExitStatus;
   MSR_SEV_ES_GHCB_REGISTER  Msr;
@@ -49,10 +52,23 @@ SevSnpCreateSaveArea (
   // Allocate the SEV-ES Save Area and initialize it. When running under an SVSM
   // a Calling Area page is also needed, always the page following the VMSA.
   //
+  // Due to AMD erratum #1467 (a VMSA must not reside on a 2MB boundary), allocate
+  // one extra page and use the PageCount-page block that does not begin on a 2MB
+  // boundary, freeing the odd page. Page allocation works downward, so free the
+  // lower page when possible to limit holes in the memory map.
+  //
   PageCount = AmdSvsmIsSvsmPresent () ? 2 : 1;
-  SaveArea  = AllocateReservedPages (PageCount);
-  if (!SaveArea) {
+  Pages     = AllocateReservedPages (PageCount + 1);
+  if (!Pages) {
     return;
+  }
+
+  if (_IS_ALIGNED (Pages + EFI_PAGE_SIZE, SIZE_2MB)) {
+    SaveArea = (SEV_ES_SAVE_AREA *)Pages;
+    FreePages (Pages + (PageCount * EFI_PAGE_SIZE), 1);
+  } else {
+    SaveArea = (SEV_ES_SAVE_AREA *)(Pages + EFI_PAGE_SIZE);
+    FreePages (Pages, 1);
   }
 
   ZeroMem (SaveArea, EFI_PAGE_SIZE * PageCount);
