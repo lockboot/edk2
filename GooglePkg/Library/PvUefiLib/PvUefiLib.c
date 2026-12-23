@@ -701,6 +701,10 @@ PvUefiGetNextVariableName (
     return EFI_INVALID_PARAMETER;
   }
 
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
+
   DEBUG ((
     DEBUG_VARIABLE,
     "PvUefi: GetNextVariableName(%d, %s, %g)\n",
@@ -722,17 +726,21 @@ PvUefiGetNextVariableName (
     Need = (StrLen (mRequest.u.GetNextVariableName.VariableName) << 1) + 2;
     if (*VariableNameSize < Need) {
       *VariableNameSize = Need;
-      return EFI_BUFFER_TOO_SMALL;
+      Status            = EFI_BUFFER_TOO_SMALL;
+    } else {
+      *VendorGuid = mRequest.u.GetNextVariableName.VendorGuid;
+      StrnCpyS (
+        VariableName,
+        *VariableNameSize >> 1,
+        mRequest.u.GetNextVariableName.VariableName,
+        (*VariableNameSize >> 1) - 1
+        );
+      Status = EFI_SUCCESS;
     }
+  }
 
-    *VendorGuid = mRequest.u.GetNextVariableName.VendorGuid;
-    StrnCpyS (
-      VariableName,
-      *VariableNameSize >> 1,
-      mRequest.u.GetNextVariableName.VariableName,
-      (*VariableNameSize >> 1) - 1
-      );
-    return EFI_SUCCESS;
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
   }
 
   return Status;
