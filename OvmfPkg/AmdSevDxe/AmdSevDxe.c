@@ -50,6 +50,10 @@ STATIC EFI_EVENT  mAcceptAllMemoryEvent = NULL;
 
 #define IS_ALIGNED(x, y)  ((((x) & ((y) - 1)) == 0))
 
+//
+// (placeholder, ours)
+//
+//
 STATIC
 EFI_STATUS
 EFIAPI
@@ -138,6 +142,39 @@ AcceptAllMemory (
   return Status;
 }
 
+STATIC
+VOID
+EFIAPI
+AmdSevDxeOnEndOfDxe (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  EFI_STATUS  Status;
+  BOOLEAN     Data;
+
+  //
+  // Publish SevLiveMigrationEnabled=1 when the hypervisor advertises migration.
+  Data = MemEncryptSevLiveMigrationIsEnabled ();
+  if (Data) {
+    Status = gRT->SetVariable (
+               L"SevLiveMigrationEnabled",
+               &gAmdSevMemEncryptGuid,
+               EFI_VARIABLE_NON_VOLATILE |
+               EFI_VARIABLE_BOOTSERVICE_ACCESS |
+               EFI_VARIABLE_RUNTIME_ACCESS,
+               sizeof (Data),
+               &Data
+               );
+    DEBUG ((
+      DEBUG_INFO,
+      "%a: Setting SevLiveMigrationEnabled variable, status = %lx\n",
+      __func__,
+      Status
+      ));
+  }
+}
+
 VOID
 EFIAPI
 ResolveUnacceptedMemory (
@@ -174,42 +211,6 @@ OVMF_SEV_MEMORY_ACCEPTANCE_PROTOCOL
 STATIC EDKII_MEMORY_ACCEPT_PROTOCOL  mMemoryAcceptProtocol = {
   AmdSevMemoryAccept
 };
-
-STATIC
-VOID
-EFIAPI
-AmdSevDxeOnEndOfDxe (
-  IN EFI_EVENT  Event,
-  IN VOID       *Context
-  )
-{
-  EFI_STATUS  Status;
-  BOOLEAN     Data;
-
-  //
-  // On a SEV guest where the hypervisor (KVM) advertises the migration-control
-  // feature, publish SevLiveMigrationEnabled=1 so the OS learns the hypervisor
-  // supports live migration of this encrypted guest.
-  //
-  Data = MemEncryptSevLiveMigrationIsEnabled ();
-  if (Data) {
-    Status = gRT->SetVariable (
-               L"SevLiveMigrationEnabled",
-               &gAmdSevMemEncryptGuid,
-               EFI_VARIABLE_NON_VOLATILE |
-               EFI_VARIABLE_BOOTSERVICE_ACCESS |
-               EFI_VARIABLE_RUNTIME_ACCESS,
-               sizeof (Data),
-               &Data
-               );
-    DEBUG ((
-      DEBUG_INFO,
-      "%a: Setting SevLiveMigrationEnabled variable, status = %lx\n",
-      __func__,
-      Status
-      ));
-  }
-}
 
 EFI_STATUS
 EFIAPI
