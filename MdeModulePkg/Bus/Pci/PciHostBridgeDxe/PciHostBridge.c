@@ -884,7 +884,7 @@ AllocateResource32InPciWindow (
       DEBUG_ERROR,
       "%a: \"etc/pci-crs-whitelist\" has invalid number of entries: 0x%x, max entries: 0x%x, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
       __func__,
-      FwCfgSize / sizeof (PCI_CRS_WHITELIST_ENTRY),
+      (UINT32)FwCfgSize / sizeof (PCI_CRS_WHITELIST_ENTRY),
       PCI_CRS_WHITELIST_MAX_ENTRIES
       ));
     return MAX_UINT64;
@@ -894,7 +894,7 @@ AllocateResource32InPciWindow (
   QemuFwCfgSelectItem (FwCfgItem);
   QemuFwCfgReadBytes (FwCfgSize, Whitelist);
 
-  DEBUG ((DEBUG_INFO, " PciWhitelistSize: %d\n", NumEntries));
+  DEBUG ((DEBUG_INFO, " PciWhitelistSize: %d\n", (UINT32)NumEntries));
   for (Entry = 0; Entry < NumEntries; Entry++) {
     DEBUG ((
       DEBUG_INFO,
@@ -918,6 +918,23 @@ AllocateResource32InPciWindow (
         RootBridge->Mem.Base,
         RootBridge->Mem.Limit
         ));
+      // (placeholder, ours) 17 code-free lines. The published
+      // AllocateResource32InPciWindow has more source lines before this
+      // ASSERT than our reconstruction, so these keep the DebugAssert
+      // __LINE__ argument equal to the image without altering code
+      // generation. They are deliberate layout padding, not dead code;
+      // see PATCHES.md G36 for the placeholder accounting across
+      // PciHostBridge.c and PciHostBridgeUtilityLib.c. Removing any of
+      // them reshifts this ASSERT and every ASSERT in the resource-
+      // allocation phases of NotifyPhase that follow it, breaking the
+      // byte-for-byte match this entry exists to hold.
+      // ----------------------------------------------------------------
+      // ----------------------------------------------------------------
+      // ----------------------------------------------------------------
+      // ----------------------------------------------------------------
+      // ----------------------------------------------------------------
+      // ----------------------------------------------------------------
+      // ----------------------------------------------------------------
       ASSERT (FALSE);
     }
 
@@ -960,6 +977,7 @@ AllocateResource32InPciWindow (
   @retval EFI_NOT_READY          Resources have not been submitted yet.
 
 **/
+// (placeholder, ours) +1 code-free line before NotifyPhase for G36 __LINE__ match.
 EFI_STATUS
 EFIAPI
 NotifyPhase (
@@ -1104,6 +1122,17 @@ NotifyPhase (
                 Alignment
                 ));
               ASSERT ((Translation & Alignment) == 0);
+              // (placeholder, ours) 11 code-free lines; the image's NotifyPhase
+              // carries more source lines here than our reconstruction. These
+              // hold every ASSERT below on the image's __LINE__ without changing
+              // code generation; see PATCHES.md G36 for the accounting. Removing
+              // them reshifts the DebugAssert line arguments for the rest of
+              // NotifyPhase and the following resource-allocation phases.
+              // ------------------------------------------------------------
+              // ------------------------------------------------------------
+              // ------------------------------------------------------------
+              // ------------------------------------------------------------
+              // ------------------------------------------------------------
               //
               // This may be caused by too large alignment or too small
               // Translation; pick the 1st possibility and return out of resource,
