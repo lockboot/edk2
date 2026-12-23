@@ -93,6 +93,7 @@ PvUefiVariableLockRegister (
 
 STATIC
 BOOLEAN
+EFIAPI
 __attribute__ ((noinline))
 PvUefiRuntimeRegistered (
   VOID
@@ -103,6 +104,7 @@ PvUefiRuntimeRegistered (
 
 STATIC
 BOOLEAN
+EFIAPI
 __attribute__ ((noinline))
 PvUefiRuntimeLocked (
   VOID
@@ -113,6 +115,7 @@ PvUefiRuntimeLocked (
 
 STATIC
 BOOLEAN
+EFIAPI
 __attribute__ ((noinline))
 PvUefiRuntimeReady (
   VOID
