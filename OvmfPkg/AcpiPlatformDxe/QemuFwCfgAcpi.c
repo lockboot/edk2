@@ -1575,77 +1575,60 @@ ApplyPcdWindowOverrides (
   )
 {
   UINTN   Index;
-  UINTN   IoIndex;
-  UINTN   Mmio32Index;
-  UINTN   Mmio64Index;
-  UINTN   BusIndex;
+  INT32   IoIndex;
+  INT32   Mmio32Index;
+  INT32   Mmio64Index;
+  INT32   BusIndex;
   UINT16  MaxIoBase;
   UINT32  MaxMmio32Base;
   UINT64  MaxMmio64Base;
   UINT8   MaxBusNumber;
-  UINT64  IoBase;
-  UINT64  IoSize;
-  UINT64  Mmio32Base;
-  UINT64  Mmio32Size;
-  UINT64  Mmio64Base;
-  UINT64  Mmio64Size;
+  UINT64  Size;
 
-  IoIndex       = MAX_UINTN;
-  Mmio32Index   = MAX_UINTN;
-  Mmio64Index   = MAX_UINTN;
-  BusIndex      = MAX_UINTN;
+  IoIndex       = -1;
+  Mmio32Index   = -1;
+  Mmio64Index   = -1;
+  BusIndex      = -1;
   MaxIoBase     = 0;
   MaxMmio32Base = 0;
   MaxMmio64Base = 0;
   MaxBusNumber  = 0;
 
   for (Index = 0; Index < Count; Index++) {
-    if (BusInfo[Index].Window16Base > MaxIoBase) {
-      MaxIoBase = BusInfo[Index].Window16Base;
-      IoIndex   = Index;
-    }
+    IoIndex   = (BusInfo[Index].Window16Base > MaxIoBase) ? (INT32)Index : IoIndex;
+    MaxIoBase = (BusInfo[Index].Window16Base > MaxIoBase) ? BusInfo[Index].Window16Base : MaxIoBase;
 
-    if (BusInfo[Index].Window32Base > MaxMmio32Base) {
-      MaxMmio32Base = BusInfo[Index].Window32Base;
-      Mmio32Index   = Index;
-    }
+    Mmio32Index   = (BusInfo[Index].Window32Base > MaxMmio32Base) ? (INT32)Index : Mmio32Index;
+    MaxMmio32Base = (BusInfo[Index].Window32Base > MaxMmio32Base) ? BusInfo[Index].Window32Base : MaxMmio32Base;
 
-    if (BusInfo[Index].Window64Base > MaxMmio64Base) {
-      MaxMmio64Base = BusInfo[Index].Window64Base;
-      Mmio64Index   = Index;
-    }
+    Mmio64Index   = (BusInfo[Index].Window64Base > MaxMmio64Base) ? (INT32)Index : Mmio64Index;
+    MaxMmio64Base = (BusInfo[Index].Window64Base > MaxMmio64Base) ? BusInfo[Index].Window64Base : MaxMmio64Base;
 
-    if (BusInfo[Index].BusNumber >= MaxBusNumber) {
-      MaxBusNumber = BusInfo[Index].BusNumber;
-      BusIndex     = Index;
-    }
+    BusIndex     = (BusInfo[Index].BusNumber >= MaxBusNumber) ? (INT32)Index : BusIndex;
+    MaxBusNumber = (BusInfo[Index].BusNumber >= MaxBusNumber) ? BusInfo[Index].BusNumber : MaxBusNumber;
   }
 
-  IoBase     = PcdGet64 (PcdPciIoBase);
-  IoSize     = PcdGet64 (PcdPciIoSize);
-  Mmio32Base = PcdGet64 (PcdPciMmio32Base);
-  Mmio32Size = PcdGet64 (PcdPciMmio32Size);
-  Mmio64Base = PcdGet64 (PcdPciMmio64Base);
-  Mmio64Size = PcdGet64 (PcdPciMmio64Size);
-
-  if ((IoIndex != MAX_UINTN) && (IoSize != 0)) {
+  Size = PcdGet64 (PcdPciIoSize);
+  if ((IoIndex != -1) && (Size != 0)) {
     BusInfo[IoIndex].PcdFlags    |= GCE_PCI_FLAG_IO;
-    BusInfo[IoIndex].Window16End  = (UINT16)(IoBase + IoSize - 1);
+    BusInfo[IoIndex].Window16End  = (UINT16)(PcdGet64 (PcdPciIoBase) + Size - 1);
   }
 
-  if ((Mmio32Index != MAX_UINTN) && (Mmio32Size != 0)) {
+  Size = PcdGet64 (PcdPciMmio32Size);
+  if ((Mmio32Index != -1) && (Size != 0)) {
     BusInfo[Mmio32Index].PcdFlags    |= GCE_PCI_FLAG_MMIO32;
-    BusInfo[Mmio32Index].Window32End  = (UINT32)(Mmio32Base + Mmio32Size - 1);
+    BusInfo[Mmio32Index].Window32End  = (UINT32)(PcdGet64 (PcdPciMmio32Base) + Size - 1);
   }
 
-  if ((Mmio64Index != MAX_UINTN) && (Mmio64Size != 0) &&
+  Size = PcdGet64 (PcdPciMmio64Size);
+  if ((Mmio64Index != -1) && (Size != 0) &&
       ((BusInfo[Mmio64Index].Window64End >> 32) != 0))
   {
     BusInfo[Mmio64Index].PcdFlags    |= GCE_PCI_FLAG_MMIO64;
-    BusInfo[Mmio64Index].Window64End  = Mmio64Base + Mmio64Size - 1;
+    BusInfo[Mmio64Index].Window64End  = PcdGet64 (PcdPciMmio64Base) + Size - 1;
   }
 
-  if (BusIndex != MAX_UINTN) {
+  if (BusIndex != -1) {
     BusInfo[BusIndex].PcdFlags |= GCE_PCI_FLAG_BUS;
   }
 
@@ -1653,12 +1636,12 @@ ApplyPcdWindowOverrides (
     DEBUG ((
       DEBUG_INFO,
       "ACPI PCI PCD Vals: PcdPciIoBase: %Lx, PcdPciIoSize: %Lx PcdPciMmio32Base: %Lx, PcdPciMmio32Size: %Lx PcdPciMmio64Base: %Lx, PcdPciMmio64Size: %Lx\n",
-      IoBase,
-      IoSize,
-      Mmio32Base,
-      Mmio32Size,
-      Mmio64Base,
-      Mmio64Size
+      PcdGet64 (PcdPciIoBase),
+      PcdGet64 (PcdPciIoSize),
+      PcdGet64 (PcdPciMmio32Base),
+      PcdGet64 (PcdPciMmio32Size),
+      PcdGet64 (PcdPciMmio64Base),
+      PcdGet64 (PcdPciMmio64Size)
       ));
   }
 }
