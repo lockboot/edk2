@@ -1382,7 +1382,17 @@ IsForbiddenByDbx (
     CertPtr = CertPtr + sizeof (UINT32) + CertSize;
 
     Status = IsCertHashFoundInDbx (Cert, CertSize, (EFI_SIGNATURE_LIST *)Data, DataSize, &IsFound);
-    if (EFI_ERROR (Status) || IsFound) {
+    if (EFI_ERROR (Status)) {
+      //
+      // Error in searching dbx. Consider it as 'found'. RevocationTime might
+      // not be valid in such situation.
+      //
+      IsForbidden = TRUE;
+      goto Done;
+    } else if (IsFound) {
+      //
+      // Found Cert in dbx successfully.
+      //
       IsForbidden = TRUE;
       goto Done;
     }
