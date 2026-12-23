@@ -478,6 +478,16 @@ CpuSetMemoryAttributes (
                                   &MtrrSettings,      // ProcedureArgument
                                   NULL                // FailedCpuList
                                   );
+          if ((MpStatus != EFI_SUCCESS) && (MpStatus != EFI_NOT_STARTED)) {
+            DEBUG ((
+              DEBUG_ERROR,
+              "%a: %a: StartupAllAPs() Status - %r\n",
+              gEfiCallerBaseName,
+              __func__,
+              MpStatus
+              ));
+          }
+
           ASSERT (MpStatus == EFI_SUCCESS || MpStatus == EFI_NOT_STARTED);
         }
       }
