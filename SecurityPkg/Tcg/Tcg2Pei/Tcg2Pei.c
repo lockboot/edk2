@@ -436,6 +436,44 @@ LogHashEvent (
 }
 
 /**
+  GCE measured-boot policy gate (name ours; reconstructed from the image). Decide whether a
+  hash/log/extend request for (PcrIndex, EventType) should actually be measured on a confidential
+  VM. Whether the host-supplied firmware version is present (PvUefi FirmwareVersion variable)
+  selects one of two allow/deny policies. Same policy as the DXE gate (G46), so the host PvUefi
+  firmware info gates PEI measurements too, not only DXE ones.
+
+  @param[in]  PcrIndex   The PCR the event targets.
+  @param[in]  EventType  The TCG event type.
+
+  @retval TRUE   Process (hash, extend, log) the event.
+  @retval FALSE  Skip it.
+**/
+BOOLEAN
+EFIAPI
+ShouldProcessHashExtendEvent (
+  IN UINT32  PcrIndex,
+  IN UINT32  EventType
+  )
+{
+  DEBUG ((
+    DEBUG_INFO,
+    "ShouldProcessHashExtendEvent called with PcrIndex %x, EventType %x\n",
+    PcrIndex,
+    EventType
+    ));
+
+  if (*((UINT8 *)PvUefiGetFirmwareInfo () + 0x80) != 0) {
+    return (BOOLEAN)((PcrIndex != 0) ||
+                     ((EventType != EV_EFI_PLATFORM_FIRMWARE_BLOB) && (EventType != EV_POST_CODE)));
+  }
+
+  return (BOOLEAN)((EventType == EV_EFI_GPT_EVENT) ||
+                   (PcrIndex > 6) ||
+                   ((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0)) ||
+                   ((EventType == EV_EFI_BOOT_SERVICES_APPLICATION) && (PcrIndex == 4)));
+}
+
+/**
   Do a hash operation on a data buffer, extend a specific TPM PCR with the hash result,
   and build a GUIDed HOB recording the event which will be passed to the DXE phase and
   added into the Event Log.
@@ -472,6 +510,16 @@ HashLogExtendEvent (
 
   if (GetFirstGuidHob (&gTpmErrorHobGuid) != NULL) {
     return EFI_DEVICE_ERROR;
+  }
+
+  if (!ShouldProcessHashExtendEvent (NewEventHdr->PCRIndex, NewEventHdr->EventType)) {
+    DEBUG ((
+      DEBUG_INFO,
+      "TcgPeiHashLogExtendEvent is disabled for PcrIndex %x, Event %x\n",
+      NewEventHdr->PCRIndex,
+      NewEventHdr->EventType
+      ));
+    return EFI_SUCCESS;
   }
 
   if (((Flags & EDKII_TCG_PRE_HASH) != 0) || ((Flags & EDKII_TCG_PRE_HASH_LOG_ONLY) != 0)) {
