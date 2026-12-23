@@ -1218,6 +1218,8 @@ ShouldProcessHashExtendEvent (
   IN UINT32  EventType
   )
 {
+  BOOLEAN  CrtmOnPcr0;
+
   DEBUG ((
     DEBUG_INFO,
     "ShouldProcessHashExtendEvent called with PcrIndex %x, EventType %x\n",
@@ -1225,28 +1227,26 @@ ShouldProcessHashExtendEvent (
     EventType
     ));
 
-  //
-  // VersionPresent is the BOOLEAN PvUefiLib keeps at offset 0x80 of its firmware-info object,
-  // right after the 0x80-byte Info string PvUefiGetFirmwareInfo() returns (see PVUEFI_FIRMWARE_INFO
-  // in PvUefiLib.c, laid out so this lands at +0x80). Read it off the returned pointer, as the image does.
-  //
   if (*((UINT8 *)PvUefiGetFirmwareInfo () + 0x80) != 0) {
-    //
-    // Host firmware version known: measure everything except the PCR0 events the host already owns
-    // -- PCR0 EV_EFI_PLATFORM_FIRMWARE_BLOB and PCR0 EV_POST_CODE.
-    //
     return (BOOLEAN)((PcrIndex != 0) ||
                      ((EventType != EV_EFI_PLATFORM_FIRMWARE_BLOB) && (EventType != EV_POST_CODE)));
   }
 
-  //
-  // No host firmware version: measure only a minimal allowlist -- any EV_EFI_GPT_EVENT, any PCR above
-  // 6, EV_S_CRTM_VERSION on PCR0, or EV_EFI_BOOT_SERVICES_APPLICATION on PCR4.
-  //
-  return (BOOLEAN)((EventType == EV_EFI_GPT_EVENT) ||
-                   (PcrIndex > 6) ||
-                   ((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0)) ||
-                   ((EventType == EV_EFI_BOOT_SERVICES_APPLICATION) && (PcrIndex == 4)));
+  CrtmOnPcr0 = (BOOLEAN)((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0));
+
+  if (EventType == EV_EFI_GPT_EVENT) {
+    return TRUE;
+  }
+
+  if (PcrIndex > 6) {
+    return TRUE;
+  }
+
+  if (CrtmOnPcr0) {
+    return TRUE;
+  }
+
+  return (BOOLEAN)((EventType == EV_EFI_BOOT_SERVICES_APPLICATION) && (PcrIndex == 4));
 }
 
 /**
