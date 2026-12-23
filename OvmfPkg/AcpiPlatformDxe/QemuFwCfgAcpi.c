@@ -2030,6 +2030,7 @@ InstallQemuFwCfgTables (
   GCE_PCI_BUS_INFO          *PciBusInfo;
   UINTN                     PciBusCount;
   BOOLEAN                   CompareOnly;
+  EFI_STATUS                CmdStatus;
 
   PciBusInfo  = NULL;
   PciBusCount = 0;
@@ -2230,27 +2231,21 @@ InstallQemuFwCfgTables (
   Installed = 0;
   for (LoaderEntry = LoaderStart; LoaderEntry < LoaderEnd; ++LoaderEntry) {
     if (LoaderEntry->Type == QemuLoaderCmdAddPointer) {
-      Status = Process2ndPassCmdAddPointer (
-                 &LoaderEntry->Command.AddPointer,
-                 Tracker,
-                 AcpiProtocol,
-                 InstalledKey,
-                 &Installed,
-                 SeenPointers
-                 );
-      if (EFI_ERROR (Status)) {
-        //
-        // In GCE "compare only" mode an installation error is tolerated rather
-        // than aborting the run (the image asserts !EFI_ERROR || CompareOnly).
-        //
-        if (!CompareOnly) {
-          goto UninstallAcpiTables;
-        }
-
-        Status = EFI_SUCCESS;
+      CmdStatus = Process2ndPassCmdAddPointer (
+                    &LoaderEntry->Command.AddPointer,
+                    Tracker,
+                    AcpiProtocol,
+                    InstalledKey,
+                    &Installed,
+                    SeenPointers
+                    );
+      if (EFI_ERROR (CmdStatus)) {
+        Status = CmdStatus;
       }
     }
   }
+
+  ASSERT (!EFI_ERROR (Status) || CompareOnly);
 
   //
   // Install a protocol to notify that the ACPI table provided by Qemu is
