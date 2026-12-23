@@ -2355,6 +2355,12 @@ InstallAcpiTable (
   EFI_ACPI_TABLE_PROTOCOL  *AcpiTable;
   UINT64                   OemTableId;
 
+  //
+  // (placeholder, ours) the image's InstallAcpiTable carries six more code-free
+  // source lines above the install call than our condensed form; they emit no
+  // code, and the count is proven by every assert from the install-table assert
+  // through DriverEntry to end of file shifting by six.
+  //
   Status = gBS->LocateProtocol (&gEfiAcpiTableProtocolGuid, NULL, (VOID **)&AcpiTable);
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_ERROR, "TD: AcpiTableProtocol is not installed. %r\n", Status));
