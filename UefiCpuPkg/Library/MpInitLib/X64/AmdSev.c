@@ -58,17 +58,34 @@ SevSnpCreateSaveArea (
   // lower page when possible to limit holes in the memory map.
   //
   PageCount = AmdSvsmIsSvsmPresent () ? 2 : 1;
-  Pages     = AllocateReservedPages (PageCount + 1);
-  if (!Pages) {
-    return;
-  }
 
-  if (_IS_ALIGNED (Pages + EFI_PAGE_SIZE, SIZE_2MB)) {
-    SaveArea = (SEV_ES_SAVE_AREA *)Pages;
-    FreePages (Pages + (PageCount * EFI_PAGE_SIZE), 1);
+  //
+  // Reuse this AP's previously allocated VMSA if there is one: clear it with
+  // RMPADJUST so it can be rebuilt. Reusing the allocation keeps a fixed VMSA
+  // address for the AP across INIT-SIPI, which the hypervisor relies on.
+  //
+  SaveArea = CpuData->SevEsSaveArea;
+  if (SaveArea != NULL) {
+    VmsaStatus = AmdSvsmSnpVmsaRmpAdjust (SaveArea, ApicId, FALSE);
+    if (EFI_ERROR (VmsaStatus)) {
+      DEBUG ((DEBUG_ERROR, "SEV-SNP: RMPADJUST failed\n"));
+      return;
+    }
   } else {
-    SaveArea = (SEV_ES_SAVE_AREA *)(Pages + EFI_PAGE_SIZE);
-    FreePages (Pages, 1);
+    Pages = AllocateReservedPages (PageCount + 1);
+    if (!Pages) {
+      return;
+    }
+
+    if (_IS_ALIGNED (Pages + EFI_PAGE_SIZE, SIZE_2MB)) {
+      SaveArea = (SEV_ES_SAVE_AREA *)Pages;
+      FreePages (Pages + (PageCount * EFI_PAGE_SIZE), 1);
+    } else {
+      SaveArea = (SEV_ES_SAVE_AREA *)(Pages + EFI_PAGE_SIZE);
+      FreePages (Pages, 1);
+    }
+
+    CpuData->SevEsSaveArea = SaveArea;
   }
 
   ZeroMem (SaveArea, EFI_PAGE_SIZE * PageCount);
