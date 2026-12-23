@@ -1075,6 +1075,10 @@ PvUefiSetMode (
   )
 {
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
+
   DEBUG ((DEBUG_VARIABLE, "PvUefi: SetMode(%d)\n", Mode));
 
   PvUefiInitRequest (PvUefiCallSetMode);
@@ -1082,6 +1086,10 @@ PvUefiSetMode (
   mRequest.u.SetMode.Mode = Mode;
 
   PvUefiCall ();
+
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
+  }
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
