@@ -27,6 +27,7 @@
   BaseMemoryLib
   DebugLib
   DevicePathLib
+  HobLib
   MemoryAllocationLib
   PvUefiLib
   UefiBootManagerLib

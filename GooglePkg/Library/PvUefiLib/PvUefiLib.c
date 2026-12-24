@@ -1336,19 +1336,19 @@ PvUefiLogBootInfo (
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
 
-EFI_STATUS
-EFIAPI
-PvUefiQueryFallbackEmulation (
-  VOID
-  )
-{
-  PvUefiNegotiateFeatures ();
-  if ((mFeatures & PVUEFI_FEATURE_FALLBACK_EMULATION) != 0) {
-    return EFI_SUCCESS;
-  }
+//
+// (placeholder, ours) -- 13 source lines held here, line-for-line. Google's PvUefiLib.c keeps
+// a function in this slot next to PvUefiLogBootInfo: lane4 found a 0-arg EFIAPI tail-call
+// wrapper around PvUefiLogBootInfo (3, 0), called by AmdSevDxe AllowUnacceptedMemory, that can
+// be dropped in here without shifting anything. PvUefiQueryFallbackEmulation used to live here;
+// it moved to FallbackEmulationLib because the image keeps the fallback-emulation query local to
+// the fallback code (it reads a GUID HOB, not the host feature word). Held line-count-neutral so
+// every function below keeps its embedded __LINE__ and ProcessLibraryConstructorList stays
+// byte-identical across all PvUefiLib consumers.
+//
 
-  return EFI_UNSUPPORTED;
-}
+
+
 
 EFI_STATUS
 EFIAPI

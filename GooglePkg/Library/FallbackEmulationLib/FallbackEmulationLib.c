@@ -9,14 +9,15 @@
   Names: ReadDirectory, GetFileInfo, ReadFileToNewBuffer, OpenFile, FindBootCsvWithinDirectory,
   FindBootCsvDirectory, GetBootInfo and ProcessCsv are Google's (from the DEBUG "%a" strings).
   Everything else is ours: the library name, EmulateFallbackShim, FallbackEmulationEnabled,
-  StrCaseCmp, BuildCsvTargetPath, CompareCsvTargetToBootLoader, ParseCsvAndAddBootOption,
+  PvUefiQueryFallbackEmulation, StrCaseCmp, BuildCsvTargetPath, CompareCsvTargetToBootLoader,
+  ParseCsvAndAddBootOption,
   FALLBACK_BOOT_INFO and the FALLBACK_* constants. DEBUG strings (typos included) are Google's.
   The helpers are external, non-EFIAPI functions: in the image each is a separate function with
   the default (SysV) calling convention, not inlined into its caller.
 
   What it does
   ------------
-  1. Runs only if the host offers PvUefi feature BIT18 (PvUefiQueryFallbackEmulation()).
+  1. Runs only if the fallback-emulation feature HOB is present (PvUefiQueryFallbackEmulation()).
   2. Walks every Simple File System. The first one with an \EFI directory is the only one
      scanned. Under \EFI, every subdirectory except ".", ".." and "BOOT" (case-insensitive) is
      searched for BOOT.CSV and BOOTX64.CSV (case-insensitive). CSVs in more than one directory,
@@ -38,6 +39,7 @@
 #include <Library/DebugLib.h>
 #include <Library/DevicePathLib.h>
 #include <Library/FallbackEmulationLib.h>
+#include <Library/HobLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/PvUefiLib.h>
 #include <Library/UefiBootManagerLib.h>
@@ -67,15 +69,54 @@ typedef struct {
   EFI_FILE_PROTOCOL    *EfiDir;     // \EFI
 } FALLBACK_BOOT_INFO;
 
+//
+// GCE fallback-shim emulation gate. The image reads a GUID HOB with this GUID and returns its data
+// via GET_GUID_HOB_DATA, but only the HOB's presence enables emulation. No SEC/PEI module in the
+// published firmware produces this HOB, so emulation stays off. In the image this GUID is a local
+// constant, not an AutoGen [Guids] declaration; the value is Google's, the name is ours.
+//
+STATIC CONST EFI_GUID  mFallbackEmulationHobGuid = {
+  0xD3B46F3B, 0xD441, 0x1244, { 0x9A, 0x12, 0x00, 0x12, 0x27, 0x3F, 0xC1, 0x4D }
+};
+
 /**
-  GCE: TRUE if the host offers the fallback-emulation feature (PvUefi feature BIT18).
+  GCE: the fallback-emulation feature data, or NULL if the feature is not enabled.
+
+  The image gates shim-fallback emulation on the presence of a GUID HOB
+  (gPvUefiFallbackEmulationHobGuid). It returns a pointer to the HOB's data via
+  GET_GUID_HOB_DATA, or NULL when no such HOB exists; only presence matters to the caller.
+  No module in the published firmware produces this HOB, so this returns NULL there. The
+  result is cached on first use.
+**/
+VOID *
+EFIAPI
+PvUefiQueryFallbackEmulation (
+  VOID
+  )
+{
+  STATIC BOOLEAN  mChecked = FALSE;
+  STATIC VOID     *mData   = NULL;
+  VOID            *Hob;
+
+  if (mChecked) {
+    return mData;
+  }
+
+  Hob      = GetFirstGuidHob (&mFallbackEmulationHobGuid);
+  mData    = (Hob != NULL) ? GET_GUID_HOB_DATA (Hob) : NULL;
+  mChecked = TRUE;
+  return mData;
+}
+
+/**
+  GCE: TRUE if fallback-shim emulation is enabled (the feature HOB is present).
 **/
 BOOLEAN
 FallbackEmulationEnabled (
   VOID
   )
 {
-  return (BOOLEAN)!EFI_ERROR (PvUefiQueryFallbackEmulation ());
+  return (BOOLEAN)(PvUefiQueryFallbackEmulation () != NULL);
 }
 
 /**

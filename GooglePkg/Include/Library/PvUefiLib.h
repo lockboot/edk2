@@ -136,9 +136,9 @@ PvUefiAuthenticodeVerify (
   );
 
 //
-// GCE boot-manager hooks (names ours). PvUefiLogBootInfo reports boot events to the host
-// (CallCode 0xb); PvUefiQueryFallbackEmulation returns EFI_SUCCESS if the host offers the
-// fallback-shim emulation feature (feature word BIT18), else EFI_UNSUPPORTED.
+// GCE boot-manager hook (name ours). PvUefiLogBootInfo reports boot events to the host over
+// CallCode 0xb so the host can observe UEFI boot progress. The fallback-shim emulation query
+// is not here: it lives in FallbackEmulationLib and gates on a GUID HOB, not a host feature bit.
 //
 EFI_STATUS
 EFIAPI
@@ -147,11 +147,11 @@ PvUefiLogBootInfo (
   IN  EFI_STATUS  Status
   );
 
-EFI_STATUS
-EFIAPI
-PvUefiQueryFallbackEmulation (
-  VOID
-  );
+
+
+
+
+
 
 //
 // Module-load telemetry (CallCode 5): report a loaded module (name + image base) to the host.
