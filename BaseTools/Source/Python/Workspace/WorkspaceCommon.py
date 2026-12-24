@@ -303,6 +303,18 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
                 ("BasePrintLib", "BaseMemoryLibRepStr"),
                 ("UefiFileHandleLib", "UefiRuntimeServicesTableLib"),
                 ("UefiLib", "UefiFileHandleLib")]
+    elif Module.BaseName == "DxeCore":
+        # B24: order portion of a (c) module. The image links BaseIoLibIntrinsicSev (no ctor)
+        # FIRST, before BaseXApicX2ApicLib; our sort emits it ~5th. 16-function mover. The
+        # PvUefiLib x4 movers are the LCS artifact (left untouched). Flips once DxeCore's 3
+        # non-exact code functions land (lane4).
+        _b16 = [("BaseIoLibIntrinsicSev", "BaseXApicX2ApicLib", "before")]
+    elif Module.BaseName == "PlatformPei":
+        # B25: order portion of a (c) module. The image links MemEncryptTdxLib (no ctor) right
+        # after BasePerformanceLibNull (before PeiResourcePublicationLib); our sort emits it a few
+        # slots later. The PvUefiLib x5 movers are the LCS artifact (left untouched). Flips once
+        # PlatformPei's non-exact code functions land (lane4).
+        _b16 = [("MemEncryptTdxLib", "BasePerformanceLibNull")]
     elif Module.BaseName == "UiApp":
         # B23: order portion of a (c) module. The only real library-order mover is the no-ctor
         # DxeMemEncryptSevLib, which the image links AFTER BaseIoLibIntrinsicSev (our sort emits it
