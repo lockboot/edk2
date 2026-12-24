@@ -400,10 +400,20 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # AmdSvsmLib, DxePcdLib before BaseIoLibIntrinsicSev/TdxLib. All five are no-constructor,
         # so the reorder is ctor-safe (ProcessLibraryConstructorList unchanged). Single copy,
         # keyed by BaseName. Build the image order left-to-right.
+        # B93: the only MemEncryptTdxLib/MemoryEncryption.obj function linked into Tcg2Dxe is
+        # MemEncryptTdxIsEnabled (external; the rest gc'd). The image seats it at 0x49b2, right
+        # after UefiHiiServicesLibConstructor (UefiHiiServicesLib.obj, 0x4803..0x49b2) and before
+        # BasePerformanceLibNull's LogPerformanceMeasurement stubs; our sort emits it ~0xe50 later
+        # (at 0x584c, after DxeReportStatusCodeLib's ReportStatusCode, before BoringSslLib's
+        # SHA1_Init), driving the crypto-region shift. Image head order here is
+        # UefiHiiServicesLib -> MemEncryptTdxLib -> BasePerformanceLibNull; MemEncryptTdxLib has no
+        # ctor, so the reseat is ctor-safe. A seat change hits every MemEncryptTdxLib consumer, so
+        # gate PlatformPei/IoMmuDxe/TdxDxe/SecurityStubDxe too.
         _b16 = [("BaseIoLibIntrinsicSev", "DxeMemEncryptSevLib", "before"),
                 ("AmdSvsmLib", "BaseIoLibIntrinsicSev"),
                 ("TdxLib", "AmdSvsmLib"),
-                ("DxePcdLib", "TdxLib")]
+                ("DxePcdLib", "TdxLib"),
+                ("MemEncryptTdxLib", "UefiHiiServicesLib")]
     elif Module.BaseName == "Tcg2Pei":
         # B31: library link order at the module head and middle (code residual is the
         # ShouldProcessHashExtendEvent scheduler tie-break, like Tcg2Dxe). Image order (vs ours):
