@@ -2163,7 +2163,7 @@ OnReadyToBoot (
     //
     Status = MeasureSeparatorEvent (2);
     if (EFI_ERROR (Status)) {
-      DEBUG ((DEBUG_ERROR, "Separator Event not Measured. Error!\n"));
+      DEBUG ((DEBUG_ERROR, "Separator Event not Measured to RTMR[1]. Error!\n"));
     }
 
     //
