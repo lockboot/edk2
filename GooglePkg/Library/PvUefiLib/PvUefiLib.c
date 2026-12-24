@@ -660,7 +660,8 @@ AllocateAndCopyToSharedPages (
   IN UINTN  Size
   )
 {
-  VOID  *Shared;
+  VOID   *Shared;
+  UINTN  Pages;
 
   if (!PvUefiIsConfidential ()) {
     return Ptr;
@@ -670,14 +671,13 @@ AllocateAndCopyToSharedPages (
     return NULL;
   }
 
+  Pages = EFI_SIZE_TO_PAGES (Size);
   DEBUG ((
-    DEBUG_VARIABLE,
-    "AllocateAndCopyToSharedPages: Size: %lu Pages: %lu\n",
-    (UINT64)Size,
-    (UINT64)EFI_SIZE_TO_PAGES (Size)
+    DEBUG_VARIABLE, "AllocateAndCopyToSharedPages: Size: %lu Pages: %lu\n",
+    (UINT64)Size, (UINT64)Pages
     ));
 
-  Shared = AllocateSharedPages (EFI_SIZE_TO_PAGES (Size));
+  Shared = AllocateSharedPages (Pages);
   CopyMem (Shared, Ptr, Size);
   return Shared;
 }
