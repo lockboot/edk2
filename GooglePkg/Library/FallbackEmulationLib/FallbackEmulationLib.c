@@ -157,16 +157,16 @@ StrCaseCmp (
 **/
 EFI_STATUS
 ReadDirectory (
-  IN OUT UINTN              *BufferSize,
-  IN OUT EFI_FILE_INFO      **Buffer,
+  IN     EFI_FILE_PROTOCOL  *Dir,
   OUT    UINTN              *ReadSize,
-  IN     EFI_FILE_PROTOCOL  *Dir
+  IN OUT EFI_FILE_INFO      **Buffer,
+  IN OUT UINTN              *BufferSize
   )
 {
   EFI_STATUS  Status;
   UINTN       Size;
 
-  if ((BufferSize == NULL) || (Buffer == NULL) || (ReadSize == NULL) || (Dir == NULL)) {
+  if ((Dir == NULL) || (ReadSize == NULL) || (Buffer == NULL) || (BufferSize == NULL)) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -212,10 +212,10 @@ ReadDirectory (
 **/
 EFI_STATUS
 GetFileInfo (
-  OUT    BOOLEAN            *IsDir,
-  IN OUT EFI_FILE_INFO      **Buffer,
+  IN     EFI_FILE_PROTOCOL  *File,
   IN OUT UINTN              *BufferSize,
-  IN     EFI_FILE_PROTOCOL  *File
+  IN OUT EFI_FILE_INFO      **Buffer,
+  OUT    BOOLEAN            *IsDir
   )
 {
   EFI_STATUS  Status;
@@ -287,10 +287,10 @@ GetFileInfo (
 **/
 EFI_STATUS
 ReadFileToNewBuffer (
-  IN  UINTN              MaxSize,
-  OUT UINTN              *BufferSize,
+  IN  EFI_FILE_PROTOCOL  *File,
   OUT VOID               **Buffer,
-  IN  EFI_FILE_PROTOCOL  *File
+  OUT UINTN              *BufferSize,
+  IN  UINTN              MaxSize
   )
 {
   EFI_STATUS     Status;
@@ -319,7 +319,7 @@ ReadFileToNewBuffer (
     return InfoStatus;
   }
 
-  InfoStatus = GetFileInfo (&IsDir, &Info, &InfoSize, File);
+  InfoStatus = GetFileInfo (File, &InfoSize, &Info, &IsDir);
   if (IsDir || EFI_ERROR (InfoStatus)) {
     DEBUG ((DEBUG_INFO, "%a: Unable to get info for file: %r, IsDir:%d\n", __func__, InfoStatus, IsDir));
     if (EFI_ERROR (InfoStatus)) {
@@ -380,12 +380,12 @@ Done:
 **/
 EFI_STATUS
 OpenFile (
-  IN OUT UINTN              *InfoSize,
-  IN     CHAR16             *FileName,
-  IN OUT EFI_FILE_INFO      **Info,
-  OUT    BOOLEAN            *IsDir,
+  IN     EFI_FILE_PROTOCOL  *Dir,
   OUT    EFI_FILE_PROTOCOL  **File,
-  IN     EFI_FILE_PROTOCOL  *Dir
+  IN     CHAR16             *FileName,
+  IN OUT UINTN              *InfoSize,
+  IN OUT EFI_FILE_INFO      **Info,
+  OUT    BOOLEAN            *IsDir
   )
 {
   EFI_STATUS  Status;
@@ -402,7 +402,7 @@ OpenFile (
       return Status;
     }
   } else {
-    Status = GetFileInfo (IsDir, Info, InfoSize, *File);
+    Status = GetFileInfo (*File, InfoSize, Info, IsDir);
     if (!EFI_ERROR (Status)) {
       return Status;
     }
@@ -450,7 +450,7 @@ FindBootCsvWithinDirectory (
   Remaining = FALLBACK_MAX_DIR_ENTRIES;
   for ( ; ;) {
     ReadSize = 0;
-    Status   = ReadDirectory (BufferSize, Buffer, &ReadSize, Dir);
+    Status   = ReadDirectory (Dir, &ReadSize, Buffer, BufferSize);
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_WARN, "%a Unable to read directory %r\n", __func__, Status));
       return Status;
@@ -495,7 +495,7 @@ FindBootCsvWithinDirectory (
 
     Csv    = NULL;
     IsDir  = TRUE;
-    Status = OpenFile (BufferSize, Info->FileName, Buffer, &IsDir, &Csv, Dir);
+    Status = OpenFile (Dir, &Csv, Info->FileName, BufferSize, Buffer, &IsDir);
     if (EFI_ERROR (Status) || (Csv == NULL)) {
       //
       // (sic) The image passes the EFI_FILE_INFO pointer, not its FileName, for %s here and below.
@@ -545,7 +545,7 @@ FindBootCsvDirectory (
 
   for ( ; ;) {
     ReadSize = 0;
-    Status   = ReadDirectory (BufferSize, Buffer, &ReadSize, EfiDir);
+    Status   = ReadDirectory (EfiDir, &ReadSize, Buffer, BufferSize);
     if (EFI_ERROR (Status)) {
       DEBUG ((DEBUG_WARN, "%a: Unable to read directory %r\n", __func__, Status));
       return Status;
@@ -569,7 +569,7 @@ FindBootCsvDirectory (
     //
     // Name points into *Buffer, which OpenFile() reuses for the subdirectory's own info.
     //
-    Status = OpenFile (BufferSize, Name, Buffer, &IsDir, &SubDir, EfiDir);
+    Status = OpenFile (EfiDir, &SubDir, Name, BufferSize, Buffer, &IsDir);
     if (EFI_ERROR (Status) || (SubDir == NULL)) {
       DEBUG ((DEBUG_WARN, "%a: Open EFI file failed: %r\n", __func__, Status));
       return Status;
@@ -640,7 +640,7 @@ GetBootInfo (
 
   *Found = FALSE;
   IsDir  = TRUE;
-  Status = OpenFile (&InfoSize, L"EFI", &Info, &IsDir, &EfiDir, Root);
+  Status = OpenFile (Root, &EfiDir, L"EFI", &InfoSize, &Info, &IsDir);
   if (EFI_ERROR (Status) || (EfiDir == NULL) || !IsDir) {
     DEBUG ((DEBUG_INFO, "%a: Open EFI directory failed: %r\n", __func__, Status));
     Status = EFI_SUCCESS;
@@ -660,7 +660,7 @@ GetBootInfo (
     goto Done;
   }
 
-  Status = OpenFile (&InfoSize, FALLBACK_BOOT_LOADER, &Info, &IsDir, &BootLoader, Root);
+  Status = OpenFile (Root, &BootLoader, FALLBACK_BOOT_LOADER, &InfoSize, &Info, &IsDir);
   if (EFI_ERROR (Status) || IsDir) {
     DEBUG ((DEBUG_WARN, "%a: Unable to find bootloader: %r, IsDir:%d\n", __func__, Status, IsDir));
     goto Done;
@@ -670,7 +670,7 @@ GetBootInfo (
   // As in the image: the FBX64.EFI handle is only an existence check and is never closed.
   //
   IsDir  = TRUE;
-  Status = OpenFile (&InfoSize, FALLBACK_FALLBACK_LOADER, &Info, &IsDir, &Fallback, Root);
+  Status = OpenFile (Root, &Fallback, FALLBACK_FALLBACK_LOADER, &InfoSize, &Info, &IsDir);
   if (EFI_ERROR (Status) || IsDir) {
     DEBUG ((DEBUG_WARN, "%a: Unable to find fallback: %r, IsDir:%d\n", __func__, Status, IsDir));
     goto Done;
@@ -732,7 +732,7 @@ BuildCsvTargetPath (
   if ((FileName != NULL) && (CsvDir != NULL)) {
     Info     = NULL;
     InfoSize = 0;
-    Status   = GetFileInfo (&IsDir, &Info, &InfoSize, CsvDir);
+    Status   = GetFileInfo (CsvDir, &InfoSize, &Info, &IsDir);
     if (EFI_ERROR (Status)) {
       Failed = TRUE;
       DEBUG ((DEBUG_INFO, "Unable to get Dir Info\n"));
@@ -804,7 +804,7 @@ CompareCsvTargetToBootLoader (
   LoaderData     = NULL;
   IsDir          = TRUE;
 
-  OpenStatus = OpenFile (&ShimInfoSize, FileName, &ShimInfo, &IsDir, &Shim, CsvDir);
+  OpenStatus = OpenFile (CsvDir, &Shim, FileName, &ShimInfoSize, &ShimInfo, &IsDir);
   if (IsDir || (Shim == NULL) || EFI_ERROR (OpenStatus)) {
     if (EFI_ERROR (OpenStatus)) {
       Status = OpenStatus;
@@ -814,7 +814,7 @@ CompareCsvTargetToBootLoader (
     goto Done;
   }
 
-  ReadStatus = GetFileInfo (&LoaderIsDir, &LoaderInfo, &LoaderInfoSize, BootLoader);
+  ReadStatus = GetFileInfo (BootLoader, &LoaderInfoSize, &LoaderInfo, &LoaderIsDir);
   if (EFI_ERROR (ReadStatus)) {
     DEBUG ((DEBUG_WARN, "Unable to get loader info %r\n", ReadStatus));
     Status = ReadStatus;
@@ -831,14 +831,14 @@ CompareCsvTargetToBootLoader (
     goto Done;
   }
 
-  ReadStatus = ReadFileToNewBuffer (FALLBACK_COMPARE_SIZE, &ShimDataSize, &ShimData, Shim);
+  ReadStatus = ReadFileToNewBuffer (Shim, &ShimData, &ShimDataSize, FALLBACK_COMPARE_SIZE);
   if (EFI_ERROR (ReadStatus)) {
     DEBUG ((DEBUG_WARN, "Unable to read shim %r\n", ReadStatus));
     Status = ReadStatus;
     goto Done;
   }
 
-  ReadStatus = ReadFileToNewBuffer (FALLBACK_COMPARE_SIZE, &LoaderDataSize, &LoaderData, BootLoader);
+  ReadStatus = ReadFileToNewBuffer (BootLoader, &LoaderData, &LoaderDataSize, FALLBACK_COMPARE_SIZE);
   if (EFI_ERROR (ReadStatus)) {
     DEBUG ((DEBUG_WARN, "Unable to read loader %r\n", ReadStatus));
     Status = ReadStatus;
@@ -1041,7 +1041,7 @@ ProcessCsv (
 
   Csv     = NULL;
   CsvSize = 0;
-  Status  = ReadFileToNewBuffer (MAX_UINT32, &CsvSize, &Csv, CsvFile);
+  Status  = ReadFileToNewBuffer (CsvFile, &Csv, &CsvSize, MAX_UINT32);
   if (EFI_ERROR (Status) || (Csv == NULL) || (CsvSize == 0)) {
     if (!EFI_ERROR (Status)) {
       Status = EFI_INVALID_PARAMETER;
