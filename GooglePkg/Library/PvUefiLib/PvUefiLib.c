@@ -126,7 +126,7 @@ typedef struct { CHAR16 Info[0x40]; BOOLEAN VersionPresent; BOOLEAN Reserved81; 
 PVUEFI_FIRMWARE_INFO  mFirmwareInfo;  // Info +0x00; VersionPresent +0x80; Initialized +0x82; returns &Info
 // Vendor GUID of the host-provided "FirmwareVersion" UEFI variable (UINT32 version word).
 STATIC CONST EFI_GUID  mPvUefiFirmwareVersionGuid = {
-  0xA2858E46, 0xA37F, 0x456A, { 0x8C, 0x79, 0x0C, 0x1F, 0xE4, 0x8B, 0xEA, 0xAE }
+  0xA2858E46, 0xA37F, 0x456A, { 0x8C, 0x79, 0x0C, 0x1F, 0xE4, 0x8B, 0x65, 0xFF }
 };
 
 // Forward decl: PvUefiPortIOCall is the runtime confidential transport (see PvUefiCall's gate; recon.md).
