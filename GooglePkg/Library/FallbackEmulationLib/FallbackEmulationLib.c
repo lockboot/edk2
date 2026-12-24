@@ -1093,13 +1093,17 @@ EmulateFallbackShim (
                        &HandleCount,
                        &Handles
                        );
-  ZeroMem (&BootInfo, sizeof (BootInfo));
+  BootInfo.CsvDir     = NULL;
+  BootInfo.BootCsv    = NULL;
+  BootInfo.ArchCsv    = NULL;
+  BootInfo.BootLoader = NULL;
+  BootInfo.EfiDir     = NULL;
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_INFO, "Found no filesystems - skipping fallback emulation.\n"));
     goto Done;
   }
 
-  DEBUG ((DEBUG_INFO, "Found %d file systems\n", HandleCount));
+  DEBUG ((DEBUG_INFO, "Found %d file systems\n", (UINT32)HandleCount));
 
   FoundIndex = -1;
   for (Index = 0; Index < HandleCount; Index++) {
