@@ -630,6 +630,7 @@ MakePagesPrivate (
   return Status;
 }
 
+// (placeholder, ours)
 VOID *
 AllocateSharedPages (
   IN UINTN  Pages
