@@ -34,11 +34,11 @@
   ../BaseCryptLibNull/Pk/CryptPkcs1OaepNull.c
   ../BaseCryptLibNull/Pk/CryptPkcs5Pbkdf2Null.c
   ../BaseCryptLibNull/Pk/CryptPkcs7SignNull.c
+  Pk/CryptAuthenticodePvUefi.c
   Pk/CryptPkcs7VerifyPvUefi.c
   ../BaseCryptLibNull/Pk/CryptPkcs7VerifyEkuNull.c
   ../BaseCryptLibNull/Pk/CryptDhNull.c
   Pk/CryptX509PvUefi.c
-  Pk/CryptAuthenticodePvUefi.c
   ../BaseCryptLibNull/Pk/CryptTsNull.c
   ../BaseCryptLibNull/Pk/CryptEcNull.c
   ../BaseCryptLibNull/Pem/CryptPemNull.c
