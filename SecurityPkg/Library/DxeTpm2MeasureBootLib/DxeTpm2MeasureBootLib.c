@@ -431,6 +431,7 @@ Tcg2MeasurePeImage (
   EFI_IMAGE_LOAD_EVENT         *ImageLoad;
   UINT32                       FilePathSize;
   UINT32                       EventSize;
+  UINTN                        AllocSize;
   EFI_CC_EVENT                 *CcEvent;
   EFI_CC_MEASUREMENT_PROTOCOL  *CcProtocol;
   EFI_TCG2_PROTOCOL            *Tcg2Protocol;
@@ -460,7 +461,12 @@ Tcg2MeasurePeImage (
   // Determine destination PCR by BootPolicy
   //
   EventSize = sizeof (*ImageLoad) - sizeof (ImageLoad->DevicePath) + FilePathSize;
-  EventPtr  = AllocateZeroPool (EventSize + sizeof (EFI_TCG2_EVENT) - sizeof (Tcg2Event->Event));
+  AllocSize = (UINTN)EventSize + sizeof (EFI_TCG2_EVENT) - sizeof (Tcg2Event->Event);
+  if (AllocSize <= FilePathSize) {
+    return EFI_OUT_OF_RESOURCES;
+  }
+
+  EventPtr = AllocateZeroPool (AllocSize);
   if (EventPtr == NULL) {
     return EFI_OUT_OF_RESOURCES;
   }
@@ -614,12 +620,6 @@ GetMeasureBootProtocols (
   return (Tcg2Protocol == NULL && CcProtocol == NULL) ? EFI_UNSUPPORTED : EFI_SUCCESS;
 }
 
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
 // (placeholder, ours)
 // (placeholder, ours)
 // (placeholder, ours)
