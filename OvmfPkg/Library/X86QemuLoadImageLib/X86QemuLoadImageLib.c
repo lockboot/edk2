@@ -105,7 +105,7 @@ QemuLoadLegacyImage (
   FIRMWARE_CONFIG_ITEM          IgnoreItem;
   UINTN                         IgnoreSize;
   UINT8                         IgnoreValue;
-  BOOLEAN                       IgnoreInjectedKernel;
+
 
   QemuFwCfgSelectItem (QemuFwCfgItemKernelSize);
   KernelSize = (UINTN)QemuFwCfgRead32 ();
@@ -115,16 +115,16 @@ QemuLoadLegacyImage (
 
   // GCE: fw_cfg "etc/uefi-ignore-injected-kernel" != 0 makes the legacy loader act as if no -kernel,
   // gated to LoadImage failing EFI_UNSUPPORTED / EFI_ACCESS_DENIED / EFI_SECURITY_VIOLATION.
-  IgnoreInjectedKernel = FALSE;
+  IgnoreValue = 0;
   if (!RETURN_ERROR (QemuFwCfgFindFile ("etc/uefi-ignore-injected-kernel", &IgnoreItem, &IgnoreSize)) &&
       (IgnoreSize == 1))
   {
     QemuFwCfgSelectItem (IgnoreItem);
     QemuFwCfgReadBytes (IgnoreSize, &IgnoreValue);
-    IgnoreInjectedKernel = (BOOLEAN)(IgnoreValue != 0);
+
   }
 
-  if ((KernelSize == 0) || (SetupSize == 0) || IgnoreInjectedKernel) {
+  if ((KernelSize == 0) || (SetupSize == 0) || (IgnoreValue != 0)) {
     DEBUG ((DEBUG_INFO, "qemu -kernel was not used.\n"));
     return EFI_NOT_FOUND;
   }
