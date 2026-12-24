@@ -569,7 +569,7 @@ PlatformGetFirstNonAddress (
     QemuFwCfgSelectItem (FwCfgItem);
     QemuFwCfgReadBytes (FwCfgSize, &HotPlugMemoryEnd);
     DEBUG ((
-      DEBUG_VERBOSE,
+      DEBUG_INFO,
       "%a: HotPlugMemoryEnd=0x%Lx\n",
       __FUNCTION__,
       HotPlugMemoryEnd
