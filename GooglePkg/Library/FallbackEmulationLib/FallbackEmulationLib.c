@@ -322,7 +322,7 @@ ReadFileToNewBuffer (
   }
 
   InfoStatus = GetFileInfo (File, &InfoSize, &Info, &IsDir);
-  if (IsDir || EFI_ERROR (InfoStatus)) {
+  if (EFI_ERROR (InfoStatus) || IsDir) {
     DEBUG ((DEBUG_INFO, "%a: Unable to get info for file: %r, IsDir:%d\n", __func__, InfoStatus, IsDir));
     if (EFI_ERROR (InfoStatus)) {
       Status = InfoStatus;
