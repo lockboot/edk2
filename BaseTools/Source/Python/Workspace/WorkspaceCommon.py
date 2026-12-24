@@ -311,9 +311,14 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
     elif Module.BaseName == "DxeCore":
         # B24: order portion of a (c) module. The image links BaseIoLibIntrinsicSev (no ctor)
         # FIRST, before BaseXApicX2ApicLib; our sort emits it ~5th. 16-function mover. The
-        # PvUefiLib x4 movers are the LCS artifact (left untouched). Flips once DxeCore's 3
-        # non-exact code functions land (lane4).
-        _b16 = [("BaseIoLibIntrinsicSev", "BaseXApicX2ApicLib", "before")]
+        # non-exact code functions land (lane4). B(lane3): the image also links DxeCcProbeLib (its
+        # DxeCcProbeLibConstructor) right after PlatformDebugLibIoPort and before BasePciCf8Lib; our
+        # sort emits it later (after BaseAcpiTimerLib). Re-seat it before BasePciCf8Lib. DxeCcProbeLib
+        # has a ctor, so this also moves it in ProcessLibraryConstructorList -- verified not to
+        # regress the ctor list or any consumer. PvUefiLib ReadFeatures/IsPresent movers fixed by
+        # G116; NegotiateFeatures/IsConfidential need the PvUefiPei-only instance (tracked).
+        _b16 = [("BaseIoLibIntrinsicSev", "BaseXApicX2ApicLib", "before"),
+                ("DxeCcProbeLib", "BasePciCf8Lib", "before")]
     elif Module.BaseName == "PlatformPei":
         # B25: order portion of a (c) module. The image links MemEncryptTdxLib (no ctor) right
         # after BasePerformanceLibNull (before PeiResourcePublicationLib); our sort emits it a few
