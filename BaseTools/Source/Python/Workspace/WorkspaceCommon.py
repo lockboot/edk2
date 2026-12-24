@@ -294,6 +294,15 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # Performance first). Single copy, so BaseName alone keys it. Re-seat ExtraActionLibNull
         # right after BaseAcpiTimerLib (the instance just before the pair).
         _b16 = [("PeCoffExtraActionLibNull", "BaseAcpiTimerLib")]
+    elif Module.BaseName == "GSetup":
+        # B20: all 107 functions byte-exact; the whole diff is library link order. The image
+        # orders BaseLib before BaseMemoryLibRepStr, BasePrintLib before BaseIoLibIntrinsicSev,
+        # and UefiFileHandleLib, UefiLib before UefiApplicationEntryPoint. Single copy, keyed by
+        # BaseName. Re-seat to reproduce the image's object order.
+        _b16 = [("BaseMemoryLibRepStr", "BaseLib"),
+                ("BasePrintLib", "BaseMemoryLibRepStr"),
+                ("UefiFileHandleLib", "UefiRuntimeServicesTableLib"),
+                ("UefiLib", "UefiFileHandleLib")]
     for _lib, _anchor in _b16:
         _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
         if _lib in _names and _anchor in _names:
