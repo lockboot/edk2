@@ -162,12 +162,12 @@ Tcg2MeasureGptTable (
 
   Tcg2Protocol = MeasureBootProtocols->Tcg2Protocol;
   CcProtocol   = MeasureBootProtocols->CcProtocol;
-
+#line 164
   if ((Tcg2Protocol == NULL) && (CcProtocol == NULL)) {
     ASSERT (FALSE);
     return EFI_UNSUPPORTED;
   }
-
+#line 171
   if (sizeof (EFI_CC_EVENT) != sizeof (EFI_TCG2_EVENT)) {
     ASSERT (FALSE);
     return EFI_UNSUPPORTED;
