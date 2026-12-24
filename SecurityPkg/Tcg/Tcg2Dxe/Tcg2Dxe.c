@@ -1217,7 +1217,7 @@ ShouldProcessHashExtendEvent (
       Result = (BOOLEAN)((EventType == EV_EFI_BOOT_SERVICES_APPLICATION) && (PcrIndex == 4));
     }
   } else {
-    Result = (BOOLEAN)(((EventType != EV_POST_CODE) && (EventType != EV_EFI_PLATFORM_FIRMWARE_BLOB)) || (PcrIndex != 0));
+    Result = (BOOLEAN)((PcrIndex != 0) || ((EventType != EV_EFI_PLATFORM_FIRMWARE_BLOB) && (EventType != EV_POST_CODE)));
   }
 
   return Result;
