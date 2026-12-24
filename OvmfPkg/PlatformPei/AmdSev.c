@@ -298,9 +298,7 @@ GhcbRegister (
 }
 
 /**
-
   Initialize SEV-ES support if running as an SEV-ES guest.
-
   **/
 STATIC
 VOID
@@ -323,7 +321,6 @@ AmdSevEsInitialize (
   if (!MemEncryptSevEsIsEnabled ()) {
     return;
   }
-#line 324 // (ours: realign inlined AmdSevEsInitialize asserts to the image)
   Status = PcdSetBoolS (PcdSevEsIsEnabled, TRUE);
   ASSERT_RETURN_ERROR (Status);
 
@@ -429,7 +426,10 @@ AmdSevEsInitialize (
   Gdtr.Base = (UINTN)Gdt;
   AsmWriteGdtr (&Gdtr);
 }
-#line 433 // (ours: restore after AmdSevEsInitialize realign)
+//
+// AmdSevEsInitialize is inlined here by the compiler; GCE's source spacing
+// around this function boundary carries the inlined ASSERT __LINE__ values.
+//
 /**
 
   Function checks if SEV support is available, if present then it sets
