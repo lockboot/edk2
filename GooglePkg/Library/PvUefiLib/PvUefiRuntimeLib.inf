@@ -22,8 +22,8 @@
   PvUefiLib.c
   # Split for link placement (ours, PATCHES B46).
   PvUefiConfidential.c
-  # Constant-FALSE GoneVirtual stub in its own object (ours, PATCHES G149).
-  PvUefiGoneVirtual.c
+  # B71 (lane4): runtime instance asks RuntimeLib (EfiGoneVirtual) instead of the constant-FALSE
+  # stub, as in the image; PvUefiGoneVirtual.c excluded here (-DPvUefiGoneVirtual=EfiGoneVirtual below).
 
 [Packages]
   MdePkg/MdePkg.dec
@@ -83,4 +83,4 @@
   # Runtime instance of the shared PvUefiLib.c translation unit: PvUefiGoneVirtual () reads the
   # module's own post-SetVirtualAddressMap flag mGoneVirtual directly (as the image does: movb; ret),
   # not UefiRuntimeLib's EfiGoneVirtual (). UefiRuntimeLib stays in [LibraryClasses] for its AutoGen.
-  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_RUNTIME -DPVUEFI_GONE_VIRTUAL=mGoneVirtual -DPVUEFI_CONF_ABI=EFIAPI -DPVUEFI_GV_ABI=
+  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_RUNTIME -DPVUEFI_GONE_VIRTUAL=mGoneVirtual -DPVUEFI_CONF_ABI=EFIAPI -DPVUEFI_GV_ABI=EFIAPI -DPvUefiGoneVirtual=EfiGoneVirtual
