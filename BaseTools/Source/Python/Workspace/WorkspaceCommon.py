@@ -356,7 +356,11 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
                 ("PeiServicesLib", "PeiServicesTablePointerLibIdt"),
                 ("BaseIoLibIntrinsicSev", "PeiServicesLib"),
                 ("BaseMemoryLibRepStr", "BaseIoLibIntrinsicSev"),
-                ("FilterLibNull", "PeiMemEncryptSevLib", "before")]
+                ("FilterLibNull", "PeiMemEncryptSevLib", "before"),
+                # B51: after G149, the one remaining .text order item is PvUefiTdxProbeLib's
+                # PvUefiTdxEnabled emitted BEFORE BasePerformanceLibNull's LogPerformanceMeasurement/
+                # LogPerformanceMeasurementEnabled; the image links it AFTER them. All no-ctor.
+                ("PvUefiTdxProbeLib", "BasePerformanceLibNull")]
     elif Module.BaseName == "UiApp":
         # B23 rev: order portion. The real library-order mover is the no-ctor DxeMemEncryptSevLib:
         # the image links it right after TdxLib (order BaseIoLibIntrinsicSev, TdxLib,
