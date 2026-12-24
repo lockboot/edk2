@@ -875,7 +875,7 @@ CoreLoadPeImage (
       // (placeholder, ours)
       // (placeholder, ours)
       //
-      PvUefiLogModuleLoadEvent (EfiFileName, Image->ImageContext.ImageAddress);
+      PvUefiLogModuleLoadEvent (EfiFileName, Image->ImageContext.EntryPoint);
     }
 
     DEBUG ((DEBUG_INFO | DEBUG_LOAD, "\n"));
