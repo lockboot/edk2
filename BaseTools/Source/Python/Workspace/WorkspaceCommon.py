@@ -354,7 +354,12 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # PerformanceMeasurementEnabled = 9B) sit between AcpiTimerLibConstructor and SHA384_Init in
         # the image, but our sort emits them ~0x76c0 (the ~0x3000 cascade gapwalk pinned). No
         # constructor, so ctor-safe. Single copy, keyed by BaseName.
+        # Rev 2 (lane3, gapwalk): the image puts FilterLibNull (RegisterFilterLibNull's 6 no-ctor
+        # stubs: FilterBefore*=mov al,1;ret, FilterAfter*=ret) FIRST in .text (0x240), before
+        # BaseIoLibIntrinsicSev; our sort emitted them at ~0xb7e. Same bodies (return TRUE, upstream),
+        # pure placement. No constructor, ctor-safe. Re-seat FilterLibNull before BaseIoLibIntrinsicSev.
         _b16 = [("BaseIoLibIntrinsicSev", "DxePcdLib", "before"),
+                ("FilterLibNull", "BaseIoLibIntrinsicSev", "before"),
                 ("TdxLib", "DxePcdLib"),
                 ("UefiMemoryAllocationLib", "BaseLib"),
                 ("DxeAcpiTimerLib", "DxeHobLib"),
