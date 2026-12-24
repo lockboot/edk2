@@ -909,12 +909,12 @@ PvUefiGetVariable (
 {
   EFI_STATUS  Status;
   UINTN       Size;
-  UINTN       MaxSize;
+  INT32       MaxSize;
   UINTN       OutSize;
   BOOLEAN     TooSmall;
 
   Status = EFI_INVALID_PARAMETER;
-  if ((VendorGuid != NULL) && (VariableName != NULL) && (DataSize != NULL)) {
+  if ((VariableName != NULL) && (DataSize != NULL) && (VendorGuid != NULL)) {
     Size = *DataSize;
     if (!PvUefiGoneVirtual ()) {
       PERF_FUNCTION_BEGIN ();
