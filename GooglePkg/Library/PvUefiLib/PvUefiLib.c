@@ -100,7 +100,7 @@ typedef struct {
       UINT64      Address;        // +0x210 loaded image base
     } LogModuleLoad;
     UINT8    Raw[0x145a0];
-  } u;
+  };
 } PVUEFI_REQUEST_V1;
 
 // Module state. mRequest is bracketed by a 4 KiB guard page each side (image .data layout, +0x2000;
@@ -108,10 +108,10 @@ typedef struct {
 // struct so the guards survive -gc-sections; mRequest is the middle member. See recon.md.
 struct {
   UINT8                GuardBefore[SIZE_4KB];
-  PVUEFI_REQUEST_V1    Request;
+  PVUEFI_REQUEST_V1    mRequestStruct;
   UINT8                GuardAfter[SIZE_4KB];
-} mRequestBlock;
-#define  mRequest  (mRequestBlock.Request)
+} mRequestWrapper;
+#define  mRequest  (mRequestWrapper.mRequestStruct)
 UINT64             mRequestPa;         // in-place request PA (defaults to &mRequest)
 UINT64             mRequestSharedPA;   // fixed shared-region PA (PcdOvmfPvUefiSharedMemBase)
 VOID               *mRequestSharedVA;  // fixed shared-region VA
@@ -916,7 +916,7 @@ PvUefiSetMode (
 
   PvUefiInitRequest (PvUefiCallSetMode);
 
-  mRequest.u.SetMode.Mode = Mode;
+  mRequest.SetMode.Mode = Mode;
 
   PvUefiCall ();
 
@@ -962,17 +962,17 @@ PvUefiGetVariable (
       Size = MaxSize;
     }
 
-    StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
-    mRequest.u.GetVariable.VendorGuid = *VendorGuid;
+    StrnCpyS (mRequest.GetVariable.VariableName, 0x80, VariableName, 0x7f);
+    mRequest.GetVariable.VendorGuid = *VendorGuid;
     if (Data != NULL) {
-      mRequest.u.GetVariable.DataSize = Size;
+      mRequest.GetVariable.DataSize = Size;
     }
 
     PvUefiCall ();
 
     Status = (EFI_STATUS)mRequest.Header.RequestSize;
     if (!EFI_ERROR (Status)) {
-      OutSize   = mRequest.u.GetVariable.DataSize;
+      OutSize   = mRequest.GetVariable.DataSize;
       Status    = EFI_BUFFER_TOO_SMALL;
       TooSmall  = (BOOLEAN)(*DataSize < OutSize);
       *DataSize = OutSize;
@@ -981,9 +981,9 @@ PvUefiGetVariable (
       }
 
       if (!(TooSmall || (Data == NULL))) {
-        CopyMem (Data, mRequest.u.GetVariable.Data, OutSize);
+        CopyMem (Data, mRequest.GetVariable.Data, OutSize);
         if (Attributes != NULL) {
-          *Attributes = mRequest.u.GetVariable.Attributes;
+          *Attributes = mRequest.GetVariable.Attributes;
         }
 
         if (!PvUefiGoneVirtual ()) {
@@ -1025,24 +1025,24 @@ PvUefiGetNextVariableName (
 
     PvUefiInitRequest (PvUefiCallGetNextVariableName);
 
-    mRequest.u.GetNextVariableName.NameSize = *VariableNameSize;
-    StrnCpyS (mRequest.u.GetNextVariableName.VariableName, 0x80, VariableName, 0x7f);
-    mRequest.u.GetNextVariableName.VendorGuid = *VendorGuid;
+    mRequest.GetNextVariableName.NameSize = *VariableNameSize;
+    StrnCpyS (mRequest.GetNextVariableName.VariableName, 0x80, VariableName, 0x7f);
+    mRequest.GetNextVariableName.VendorGuid = *VendorGuid;
 
     PvUefiCall ();
 
     Status = (EFI_STATUS)mRequest.Header.RequestSize;
     if (!EFI_ERROR (Status)) {
-      Need = (StrLen (mRequest.u.GetNextVariableName.VariableName) << 1) + 2;
+      Need = (StrLen (mRequest.GetNextVariableName.VariableName) << 1) + 2;
       if (*VariableNameSize < Need) {
         *VariableNameSize = Need;
         Status            = EFI_BUFFER_TOO_SMALL;
       } else {
-        *VendorGuid = mRequest.u.GetNextVariableName.VendorGuid;
+        *VendorGuid = mRequest.GetNextVariableName.VendorGuid;
         StrnCpyS (
           VariableName,
           *VariableNameSize >> 1,
-          mRequest.u.GetNextVariableName.VariableName,
+          mRequest.GetNextVariableName.VariableName,
           (*VariableNameSize >> 1) - 1
           );
         if (!PvUefiGoneVirtual ()) {
@@ -1086,11 +1086,11 @@ PvUefiSetVariable (
     return EFI_INVALID_PARAMETER;
   }
 
-  StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
-  mRequest.u.GetVariable.VendorGuid = *VendorGuid;
-  mRequest.u.GetVariable.Attributes = Attributes;
-  mRequest.u.GetVariable.DataSize   = DataSize;
-  CopyMem (mRequest.u.GetVariable.Data, Data, DataSize);
+  StrnCpyS (mRequest.GetVariable.VariableName, 0x80, VariableName, 0x7f);
+  mRequest.GetVariable.VendorGuid = *VendorGuid;
+  mRequest.GetVariable.Attributes = Attributes;
+  mRequest.GetVariable.DataSize   = DataSize;
+  CopyMem (mRequest.GetVariable.Data, Data, DataSize);
 
   PvUefiCall ();
 
@@ -1118,11 +1118,11 @@ PvUefiQueryVariableInfo (
   }
   DEBUG ((DEBUG_VARIABLE, "PvUefi: QueryVariableInfo()\n"));
   PvUefiInitRequest (PvUefiCallQueryVariableInfo);
-  mRequest.u.QueryVariableInfo.Attributes = Attributes;
+  mRequest.QueryVariableInfo.Attributes = Attributes;
   PvUefiCall ();
-  *MaximumVariableStorageSize   = mRequest.u.QueryVariableInfo.MaximumVariableStorageSize;
-  *RemainingVariableStorageSize = mRequest.u.QueryVariableInfo.RemainingVariableStorageSize;
-  MaxVariableSize               = mRequest.u.QueryVariableInfo.MaximumVariableSize;
+  *MaximumVariableStorageSize   = mRequest.QueryVariableInfo.MaximumVariableStorageSize;
+  *RemainingVariableStorageSize = mRequest.QueryVariableInfo.RemainingVariableStorageSize;
+  MaxVariableSize               = mRequest.QueryVariableInfo.MaximumVariableSize;
   *MaximumVariableSize = MaxVariableSize;
   MaxDataSize = PvUefiMaxDataSize ();
   if (MaxVariableSize > MaxDataSize) {
@@ -1150,12 +1150,12 @@ PvUefiLogModuleLoadEvent (
   PvUefiInitRequest (PvUefiCallLogModuleLoadEvent);
 
   AsciiStrnCpyS (
-    mRequest.u.LogModuleLoad.Name,
-    sizeof (mRequest.u.LogModuleLoad.Name),
+    mRequest.LogModuleLoad.Name,
+    sizeof (mRequest.LogModuleLoad.Name),
     ModuleName,
-    sizeof (mRequest.u.LogModuleLoad.Name) - 1
+    sizeof (mRequest.LogModuleLoad.Name) - 1
     );
-  mRequest.u.LogModuleLoad.Address = Address;
+  mRequest.LogModuleLoad.Address = Address;
 
   PvUefiCall ();
 
@@ -1196,13 +1196,13 @@ PvUefiAuthenticodeVerify (
 
   PvUefiInitRequest (PvUefiCallAuthenticodeVerify);
 
-  mRequest.u.AuthenticodeVerify.AuthData    = AuthShared;
-  mRequest.u.AuthenticodeVerify.DataSize    = DataSize;
-  mRequest.u.AuthenticodeVerify.TrustedCert = CertShared;
-  mRequest.u.AuthenticodeVerify.CertSize    = CertSize;
-  mRequest.u.AuthenticodeVerify.ImageHash   = HashShared;
-  mRequest.u.AuthenticodeVerify.HashSize    = HashSize;
-  mRequest.u.AuthenticodeVerify.Time        = *Time;
+  mRequest.AuthenticodeVerify.AuthData    = AuthShared;
+  mRequest.AuthenticodeVerify.DataSize    = DataSize;
+  mRequest.AuthenticodeVerify.TrustedCert = CertShared;
+  mRequest.AuthenticodeVerify.CertSize    = CertSize;
+  mRequest.AuthenticodeVerify.ImageHash   = HashShared;
+  mRequest.AuthenticodeVerify.HashSize    = HashSize;
+  mRequest.AuthenticodeVerify.Time        = *Time;
 
   PvUefiCall ();
 
@@ -1231,8 +1231,8 @@ PvUefiPkcs7GetSigners (
   VOID   *P7Shared;
   VOID   *StackShared;
   VOID   *CertShared;
-  UINTN  StackIn;
-  UINTN  CertIn;
+  UINTN  InitialBufferSize;
+  UINTN  InitialCertSize;
 
   if (!PvUefiGoneVirtual ()) {
     PERF_FUNCTION_BEGIN ();
@@ -1241,8 +1241,8 @@ PvUefiPkcs7GetSigners (
 #line 1201
   DEBUG ((DEBUG_VARIABLE, "PvUefi: Pkcs7GetSigners()\n"));
 
-  StackIn = *StackLength;
-  CertIn  = *CertLength;
+  InitialBufferSize = *StackLength;
+  InitialCertSize  = *CertLength;
 
 // (placeholder, ours: Pkcs7 guard comment; byte-identity padding)
 
@@ -1284,42 +1284,42 @@ PvUefiPkcs7GetSigners (
   P7Shared = AllocateAndCopyToSharedPages ((VOID *)P7Data, P7Length);
 
   if ((CertStack == NULL) && (TrustedCert == NULL)) {
-    mRequest.u.Pkcs7GetSigners.P7Data      = P7Shared;
-    mRequest.u.Pkcs7GetSigners.P7Length    = P7Length;
-    mRequest.u.Pkcs7GetSigners.CertStack   = NULL;
-    mRequest.u.Pkcs7GetSigners.BufferSize  = 0;
-    mRequest.u.Pkcs7GetSigners.TrustedCert = NULL;
-    mRequest.u.Pkcs7GetSigners.CertSize    = 0;
+    mRequest.Pkcs7GetSigners.P7Data      = P7Shared;
+    mRequest.Pkcs7GetSigners.P7Length    = P7Length;
+    mRequest.Pkcs7GetSigners.CertStack   = NULL;
+    mRequest.Pkcs7GetSigners.BufferSize  = 0;
+    mRequest.Pkcs7GetSigners.TrustedCert = NULL;
+    mRequest.Pkcs7GetSigners.CertSize    = 0;
 
     PvUefiCall ();
 
     if (mRequest.Header.RequestSize == 0) {
-      *StackLength = mRequest.u.Pkcs7GetSigners.BufferSize;
-      *CertLength  = mRequest.u.Pkcs7GetSigners.CertSize;
+      *StackLength = mRequest.Pkcs7GetSigners.BufferSize;
+      *CertLength  = mRequest.Pkcs7GetSigners.CertSize;
     }
   } else {
-    StackShared = AllocateAndCopyToSharedPages ((VOID *)CertStack, StackIn);
-    CertShared  = AllocateAndCopyToSharedPages ((VOID *)TrustedCert, CertIn);
+    StackShared = AllocateAndCopyToSharedPages ((VOID *)CertStack, InitialBufferSize);
+    CertShared  = AllocateAndCopyToSharedPages ((VOID *)TrustedCert, InitialCertSize);
 
-    mRequest.u.Pkcs7GetSigners.P7Data      = P7Shared;
-    mRequest.u.Pkcs7GetSigners.P7Length    = P7Length;
-    mRequest.u.Pkcs7GetSigners.CertStack   = StackShared;
-    mRequest.u.Pkcs7GetSigners.BufferSize  = *StackLength;
-    mRequest.u.Pkcs7GetSigners.TrustedCert = CertShared;
-    mRequest.u.Pkcs7GetSigners.CertSize    = *CertLength;
+    mRequest.Pkcs7GetSigners.P7Data      = P7Shared;
+    mRequest.Pkcs7GetSigners.P7Length    = P7Length;
+    mRequest.Pkcs7GetSigners.CertStack   = StackShared;
+    mRequest.Pkcs7GetSigners.BufferSize  = *StackLength;
+    mRequest.Pkcs7GetSigners.TrustedCert = CertShared;
+    mRequest.Pkcs7GetSigners.CertSize    = *CertLength;
 
     PvUefiCall ();
 
     if (mRequest.Header.RequestSize == 0) {
 #line 1259
-      ASSERT (StackIn == mRequest.u.Pkcs7GetSigners.BufferSize);
-      ASSERT (CertIn == mRequest.u.Pkcs7GetSigners.CertSize);
+      ASSERT (InitialBufferSize == mRequestWrapper.mRequestStruct.Pkcs7GetSigners.BufferSize);
+      ASSERT (InitialCertSize == mRequestWrapper.mRequestStruct.Pkcs7GetSigners.CertSize);
       CopyFromSharedPages (CertStack, *StackLength, StackShared);
       CopyFromSharedPages (TrustedCert, *CertLength, CertShared);
     }
 
-    FreeSharedPages (StackShared, StackIn);
-    FreeSharedPages (CertShared, CertIn);
+    FreeSharedPages (StackShared, InitialBufferSize);
+    FreeSharedPages (CertShared, InitialCertSize);
   }
 
   FreeSharedPages (P7Shared, P7Length);
@@ -1350,8 +1350,8 @@ PvUefiX509GetTbsCert (
 
   CertShared = AllocateAndCopyToSharedPages ((VOID *)Cert, CertSize);
   PvUefiInitRequest (PvUefiCallX509GetTbsCert);
-  mRequest.u.X509GetTbsCert.Cert     = CertShared;
-  mRequest.u.X509GetTbsCert.CertSize = CertSize;
+  mRequest.X509GetTbsCert.Cert     = CertShared;
+  mRequest.X509GetTbsCert.CertSize = CertSize;
   PvUefiCall ();
   if (mRequest.Header.RequestSize == 0) {
     //
@@ -1359,8 +1359,8 @@ PvUefiX509GetTbsCert (
     // the caller's Cert buffer.
     //
     *TBSCert = (UINT8 *)Cert +
-               ((UINTN)mRequest.u.X509GetTbsCert.TbsCert - (UINTN)mRequest.u.X509GetTbsCert.Cert);
-    *TBSCertSize = mRequest.u.X509GetTbsCert.TbsCertSize;
+               ((UINTN)mRequest.X509GetTbsCert.TbsCert - (UINTN)mRequest.X509GetTbsCert.Cert);
+    *TBSCertSize = mRequest.X509GetTbsCert.TbsCertSize;
   }
   FreeSharedPages (CertShared, CertSize);
 
@@ -1407,7 +1407,7 @@ PvUefiLogBootInfo (
 
   PvUefiInitRequest (PVUEFI_CALL_LOG_BOOT_INFO);
 
-  Args    = (UINT64 *)mRequest.u.Raw;
+  Args    = (UINT64 *)mRequest.Raw;
   Args[0] = Event;
   Args[1] = (UINT64)Status;
 
@@ -1447,8 +1447,8 @@ PvUefiRegisterLockedVariable (
 
   PvUefiInitRequest (PvUefiCallRegisterLockedVariable);
 
-  StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
-  mRequest.u.GetVariable.VendorGuid = *VendorGuid;
+  StrnCpyS (mRequest.GetVariable.VariableName, 0x80, VariableName, 0x7f);
+  mRequest.GetVariable.VendorGuid = *VendorGuid;
 
   PvUefiCall ();
 
