@@ -455,7 +455,7 @@ GetPlatformHandle (
       //
       for (Index = 0; Index < LocalIndex; Index++) {
         if (LocalDevice[Index].Vid == V_INTEL_VENDOR_ID) {
-          if (LocalDevice[Index].Did == V_PIIX4_IDE_DEVICE_ID) {
+          if ((LocalDevice[Index].Did == 0x7111) || (LocalDevice[Index].Did == V_PIIX4_IDE_DEVICE_ID)) {
             IdeHandle = LocalDevice[Index].Handle;
           }
         }
