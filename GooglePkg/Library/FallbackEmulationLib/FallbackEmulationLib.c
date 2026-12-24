@@ -901,8 +901,9 @@ ParseCsvAndAddBootOption (
   CHAR16                        *Comma;
   CHAR16                        *Label;
   CHAR16                        *Options;
-  UINTN                         OptionsLength;
+  UINT32                        OptionsLength;
   CHAR16                        *FullPath;
+  CHAR16                        *Ptr;
   EFI_DEVICE_PATH_PROTOCOL      *DevicePath;
   EFI_BOOT_MANAGER_LOAD_OPTION  Option;
   UINT32                        Index;
@@ -1009,12 +1010,12 @@ Dump:
   // Dumps from the start of the line; fields already split off end at the first NUL written.
   //
   DEBUG ((DEBUG_INFO, "Dumping CSV On Error:"));
-  for (Index = 0; Line[Index] != L'\0'; Index++) {
+  for (Index = 0, Ptr = Line; *Ptr != L'\0'; Index++, Ptr++) {
     if ((Index % 10) == 0) {
       DEBUG ((DEBUG_INFO, "\n"));
     }
 
-    DEBUG ((DEBUG_INFO, "%c(0x%x), ", Line[Index], (UINT8)Line[Index]));
+    DEBUG ((DEBUG_INFO, "%c(0x%x), ", *Ptr, (UINT8)*Ptr));
   }
 
   DEBUG ((DEBUG_INFO, "\n"));
