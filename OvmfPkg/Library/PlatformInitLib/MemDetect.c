@@ -574,7 +574,7 @@ PlatformGetFirstNonAddress (
       __FUNCTION__,
       HotPlugMemoryEnd
       ));
-
+#line 582 // (placeholder, ours: image __LINE__)
     ASSERT (HotPlugMemoryEnd >= PlatformInfoHob->FirstNonAddress);
     PlatformInfoHob->FirstNonAddress = HotPlugMemoryEnd;
   }
@@ -593,7 +593,7 @@ PlatformGetFirstNonAddress (
   // (placeholder, ours)
   //
   // (placeholder, ours)
-
+#line 597 // (placeholder, ours: restore)
   //
   // The useful address space ends with the 64-bit PCI host aperture.
   //
@@ -928,12 +928,12 @@ PlatformAddressWidthInitialization (
       PhysMemAddressWidth = 52;
     }
   }
-
+#line 938 // (placeholder, ours: image __LINE__)
   ASSERT (PhysMemAddressWidth <= 52);
  #else
   ASSERT (PhysMemAddressWidth <= 48);
  #endif
-
+#line 937 // (placeholder, ours: restore)
   PlatformInfoHob->PhysMemAddressWidth = PhysMemAddressWidth;
 }
 
