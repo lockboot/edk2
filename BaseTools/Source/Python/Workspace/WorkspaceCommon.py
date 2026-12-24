@@ -515,11 +515,16 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # B70 (lane4): the image links UefiLib.obj (EfiGetSystemConfigurationTable) right after
         # UefiRuntimeServicesTableLib, before BasePciExpressLib; our sort puts it after
         # BasePciCf8Lib (targetorder: the sole out-of-place object, LCS 104/105). Re-seat it.
+        # B72 (lane4): PvUefiTdxProbeLib's PvUefiTdxEnabled is emitted before BasePerformanceLibNull's
+        # LogPerformanceMeasurement/LogPerformanceMeasurementEnabled stubs; the image links it AFTER
+        # them (image cluster: DxeAcpiTimerLib, BasePerformanceLibNull, PvUefiTdxEnabled @0x4111,
+        # UefiRuntimeLib). Same sub-5-insn reseat as PlatformPei B91 / PvUefiPei B51. No ctor, ctor-safe.
         _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort"),
                 ("DxePciLibI440FxQ35", "DxeHobLib"),
                 ("TdxLib", "BaseIoLibIntrinsicSev"),
                 ("FilterLibNull", "BaseIoLibIntrinsicSev", "before"),
-                ("UefiLib", "BasePciExpressLib", "before")]
+                ("UefiLib", "BasePciExpressLib", "before"),
+                ("PvUefiTdxProbeLib", "BasePerformanceLibNull")]
     for _op in _b16:
         _lib, _anchor = _op[0], _op[1]
         _before = len(_op) > 2 and _op[2] == "before"
