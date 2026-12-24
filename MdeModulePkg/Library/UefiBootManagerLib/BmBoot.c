@@ -1757,7 +1757,7 @@ BmIsBootManagerMenuFilePath (
 // non-zero. Command values are from the image; their meaning on the host side is not known.
 // Names are ours.
 //
-UINT16  GceHostNotifyPort = 0x504;
+#define GceHostNotifyPort  PcdGet16 (PcdDebugAssertIoPort)
 #define GCE_HOST_NOTIFY_START_IMAGE   5     // sent before StartImage(); then waits for the host
 #define GCE_HOST_NOTIFY_START_IMAGE2  8     // sent right after it
 #define GCE_HOST_NOTIFY_CSM           9     // followed by a GCE_CSM_NOTIFY_* value

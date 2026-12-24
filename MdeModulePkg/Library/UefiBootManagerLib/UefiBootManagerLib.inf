@@ -42,6 +42,7 @@
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
   GooglePkg/GooglePkg.dec
+  OvmfPkg/OvmfPkg.dec
 
 [LibraryClasses]
   HobLib
@@ -125,3 +126,4 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdCsmBoot                                ## CONSUMES (GCE G24)
   gEfiMdeModulePkgTokenSpaceGuid.PcdCsmEnable                              ## CONSUMES (GCE G24)
   gEfiMdeModulePkgTokenSpaceGuid.PcdMaxRepairCount                          ## CONSUMES
+  gUefiOvmfPkgTokenSpaceGuid.PcdDebugAssertIoPort                           ## CONSUMES (GCE host-notify port)
