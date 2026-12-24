@@ -281,13 +281,13 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # B16: MP copy (image FFS EDADEB9D): 447/447 functions byte-exact, whole diff is .text
         # order. Image order: TdxLib after BaseIoLibIntrinsicSev; PvUefiLib after
         # BaseSynchronizationLib (i.e. before MicrocodeLib). UP copy (MpInitLibUp) unchanged.
-        _b16 = [("TdxLib", "BaseIoLibIntrinsicSev"), ("PvUefiLib", "BaseSynchronizationLib")]
+        _b16 = [("TdxLib", "BaseIoLibIntrinsicSev"), ("PvUefiCpuLib", "BaseSynchronizationLib")]
     elif Module.BaseName == "CpuDxe" and "DxeMpInitLib" in _names:
         # B18: MP CpuDxe copy (image FFS 1A1E4886; discriminated by DxeMpInitLib, as the UP copy
         # links MpInitLibUp). With B17's ctor-list __LINE__ fix all 502 functions are byte-exact;
         # the residual is .text order of two library instances. Image order: PvUefiLib after
         # BasePeCoffGetEntryPointLib (before MicrocodeLib), DebugAgentLibNull after MicrocodeLib.
-        _b16 = [("PvUefiLib", "BasePeCoffGetEntryPointLib"), ("DebugAgentLibNull", "MicrocodeLib")]
+        _b16 = [("PvUefiCpuLib", "BasePeCoffGetEntryPointLib"), ("DebugAgentLibNull", "MicrocodeLib")]
     elif Module.BaseName == "PeiCore":
         # B19: the image links the two constructor-less NULL libs in the opposite order to our
         # sort tiebreak -- PeCoffExtraActionLibNull before BasePerformanceLibNull (our sort emits

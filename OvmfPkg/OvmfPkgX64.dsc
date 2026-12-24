@@ -831,6 +831,10 @@
       #
       MpInitLib|UefiCpuPkg/Library/MpInitLib/PeiMpInitLib.inf
       NULL|OvmfPkg/Library/MpInitLibDepLib/PeiMpInitLibMpDepLib.inf
+      # GCE (lane3): the MP CpuMpPei copy keeps the PvUefiLib feature-negotiation cluster
+      # (SnpKnownApicIdsSupported + NegotiateFeatures), and the image emits those early for the CPU
+      # modules (the default instance emits them late). Use the CPU instance (-DPVUEFI_FEATURE_EARLY).
+      PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiCpuLib.inf
   }
 
   UefiCpuPkg/CpuMpPei/CpuMpPei.inf {
@@ -903,6 +907,9 @@
       # GCE G47: the MP CpuDxe really creates APs, so its MpInitLib needs the real AmdSvsmLib (SVSM
       # VMSA/RMPADJUST), overriding the DXE_DRIVER Null default. The UP copy below keeps Null.
       AmdSvsmLib|OvmfPkg/Library/AmdSvsmLib/AmdSvsmLib.inf
+      # GCE (lane3): the MP CpuDxe copy keeps the PvUefiLib feature-negotiation cluster; the image
+      # emits it early for the CPU modules. Use the CPU instance (-DPVUEFI_FEATURE_EARLY).
+      PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiCpuLib.inf
   }
 
   UefiCpuPkg/CpuDxe/CpuDxe.inf {

@@ -1,0 +1,77 @@
+## @file
+#  PvUefiLib: guest side of GCE's paravirtual UEFI host-call interface (CPU-module instance).
+#
+#  Reconstructed from the published GCE TDX firmware (no vendor source). Same single translation
+#  unit as PvUefiLib.inf (PvUefiLib.c), compiled with -DPVUEFI_FEATURE_EARLY so the feature-
+#  negotiation cluster PvUefiNegotiateFeatures + PvUefiSnpKnownApicIdsSupported is defined at its
+#  EARLY source position (right after the Read/Write/feature primitives). The default instance (no
+#  macro) defines that pair at the LATE position (after PvUefiCall), so clang emits
+#  PvUefiNegotiateFeatures late -- the image's order for every non-CPU consumer. Only the CPU modules
+#  CpuMpPei and CpuDxe (their MP copies, which keep SnpKnownApicIdsSupported for SNP known-APIC-ID
+#  support) get the early order, as the image does. Both positions carry the bodies under
+#  #ifdef/#ifndef PVUEFI_FEATURE_EARLY with labelled #line restores, so the physical line layout --
+#  and every __LINE__ -- is identical in both configs; only the skipped branch creates no symbol, so
+#  the section emission order follows the compiled position. Everything else is byte-identical to the
+#  default instance. See research/goog-edk2/tools/pvuefi-recon.md.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PvUefiCpuLib
+  FILE_GUID                      = 7F3A9C21-4D8E-4B6F-A1C2-5E9D0B3A6F84
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = PvUefiLib
+
+[Sources]
+  PvUefiLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  MemEncryptSevLib
+  IoLib
+  MemoryAllocationLib
+  PcdLib
+  PerformanceLib
+  PrintLib
+
+[Pcd]
+  # PcdGet64 (extern const / memory load), not FixedPcdGet64 (folded immediate), to match the image
+  # and keep the sizeof<=SharedMemSize assert alive (non-const operand).
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize
+
+[Guids]
+  # These GUID declarations calibrate this INF to the image's AutoGen __LINE__ offset (+11 lines
+  # before ProcessLibraryConstructorList in every PvUefiLib consumer). They are unreferenced
+  # (GLOBAL_REMOVE_IF_UNREFERENCED -> linker-stripped), leave no trace in the image, and the exact
+  # set is unrecoverable; the tokens are ours, chosen for uniform absence across consumers. An
+  # earlier +29 fit over-counted by 18 (a dynamic PcdPvUefiRequest* pair = 12, plus 6 GUIDs): those
+  # 18 lines were AmdSvsmLib's SnpSecrets [Pcd] pair double-counted, now supplied by the real
+  # AmdSvsmLib everywhere. See the G12/G25/G47 AutoGen correction and tools/pvuefi-recon.md.
+  gEfiCertX509Guid
+  gEfiCertX509Sha256Guid
+  gEfiCertX509Sha384Guid
+  gEfiCertX509Sha512Guid
+  gEfiCertPkcs7Guid
+  gEfiCertRsa2048Guid
+  gEfiCertRsa2048Sha1Guid
+  gEfiCertRsa2048Sha256Guid
+  gEfiCertTypeRsa2048Sha256Guid
+  gEfiCertSha1Guid
+  gEfiCertSha224Guid
+
+[BuildOptions]
+  # CPU-module instance of the shared PvUefiLib.c translation unit: -DPVUEFI_FEATURE_EARLY selects
+  # the early definition position for the feature-negotiation cluster (see the file header). The
+  # other macros match PvUefiLib.inf (base instance): PvUefiGoneVirtual reads the external global
+  # mPvUefiGoneVirtual so the confidential doorbell branches survive DCE as in the image.
+  *_*_*_CC_FLAGS = -DPVUEFI_GONE_VIRTUAL=mPvUefiGoneVirtual -DPVUEFI_CONF_ABI=EFIAPI -DPVUEFI_GV_ABI= -DPVUEFI_FEATURE_EARLY

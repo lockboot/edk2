@@ -202,6 +202,7 @@ PvUefiWriteMagic (
 {
   IoWrite32 (PVUEFI_MAGIC_PORT, Value);
 }
+#ifdef PVUEFI_FEATURE_EARLY
 VOID
 PvUefiNegotiateFeatures (
   VOID
@@ -223,26 +224,8 @@ PvUefiSnpKnownApicIdsSupported (
   PvUefiNegotiateFeatures ();
   return (BOOLEAN)((mFeatures & BIT21) != 0);
 }
-UINT32
-PvUefiMaxDataSize (
-  VOID
-  )
-{
-  UINT32  Features;
-  UINT32  Size;
-
-  Features = mFeatures;
-  Size     = 0x447c;
-  if ((Features & BIT16) == 0) {
-    Size = 0x2f7c;
-  }
-
-  if ((Features & BIT17) == 0) {
-    return Size;
-  }
-
-  return 0x1447c;
-}
+#endif
+#line 246
 BOOLEAN
 EFIAPI
 PvUefiTdxEnabled (
@@ -715,6 +698,50 @@ FreeSharedPages (
 
 #endif
 // (placeholder, ours: image comment gap before PvUefiInitRequest; code-free padding)
+#ifndef PVUEFI_FEATURE_EARLY
+VOID
+PvUefiNegotiateFeatures (
+  VOID
+  )
+{
+  UINT32  Caps;
+  Caps = PvUefiReadFeatures () & 0x3F0000;
+  if (Caps != mFeatures) {
+    mFeatures = Caps;
+    PvUefiWriteFeatures ();
+  }
+}
+BOOLEAN
+EFIAPI
+PvUefiSnpKnownApicIdsSupported (
+  VOID
+  )
+{
+  PvUefiNegotiateFeatures ();
+  return (BOOLEAN)((mFeatures & BIT21) != 0);
+}
+#endif
+UINT32
+PvUefiMaxDataSize (
+  VOID
+  )
+{
+  UINT32  Features;
+  UINT32  Size;
+
+  Features = mFeatures;
+  Size     = 0x447c;
+  if ((Features & BIT16) == 0) {
+    Size = 0x2f7c;
+  }
+
+  if ((Features & BIT17) == 0) {
+    return Size;
+  }
+
+  return 0x1447c;
+}
+#line 718
 
 
 
