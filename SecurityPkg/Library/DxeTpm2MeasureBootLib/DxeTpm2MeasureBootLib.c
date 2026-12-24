@@ -438,9 +438,8 @@ Tcg2MeasurePeImage (
   UINT8                        *EventPtr;
   EFI_CC_MR_INDEX              MrIndex;
 
-  Status    = EFI_UNSUPPORTED;
-  ImageLoad = NULL;
-  EventPtr  = NULL;
+  Status   = EFI_UNSUPPORTED;
+  EventPtr = NULL;
 
   Tcg2Protocol = MeasureBootProtocols->Tcg2Protocol;
   CcProtocol   = MeasureBootProtocols->CcProtocol;
@@ -450,6 +449,7 @@ Tcg2MeasurePeImage (
     return EFI_UNSUPPORTED;
   }
 
+  // (placeholder, ours) -- image-proven line-count fit; the image does not pre-init ImageLoad
   if (sizeof (EFI_CC_EVENT) != sizeof (EFI_TCG2_EVENT)) {
     ASSERT (FALSE);
     return EFI_UNSUPPORTED;
