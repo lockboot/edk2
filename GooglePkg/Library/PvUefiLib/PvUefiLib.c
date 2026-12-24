@@ -1251,7 +1251,21 @@ PvUefiPkcs7GetSigners (
 
   P7Shared = AllocateAndCopyToSharedPages ((VOID *)P7Data, P7Length);
 
-  if ((CertStack != NULL) || (TrustedCert != NULL)) {
+  if ((CertStack == NULL) && (TrustedCert == NULL)) {
+    mRequest.u.Pkcs7GetSigners.P7Data      = P7Shared;
+    mRequest.u.Pkcs7GetSigners.P7Length    = P7Length;
+    mRequest.u.Pkcs7GetSigners.CertStack   = NULL;
+    mRequest.u.Pkcs7GetSigners.BufferSize  = 0;
+    mRequest.u.Pkcs7GetSigners.TrustedCert = NULL;
+    mRequest.u.Pkcs7GetSigners.CertSize    = 0;
+
+    PvUefiCall ();
+
+    if (mRequest.Header.RequestSize == 0) {
+      *StackLength = mRequest.u.Pkcs7GetSigners.BufferSize;
+      *CertLength  = mRequest.u.Pkcs7GetSigners.CertSize;
+    }
+  } else {
     StackShared = AllocateAndCopyToSharedPages ((VOID *)CertStack, StackIn);
     CertShared  = AllocateAndCopyToSharedPages ((VOID *)TrustedCert, CertIn);
 
@@ -1265,6 +1279,7 @@ PvUefiPkcs7GetSigners (
     PvUefiCall ();
 
     if (mRequest.Header.RequestSize == 0) {
+#line 1259
       ASSERT (StackIn == mRequest.u.Pkcs7GetSigners.BufferSize);
       ASSERT (CertIn == mRequest.u.Pkcs7GetSigners.CertSize);
       CopyFromSharedPages (CertStack, *StackLength, StackShared);
