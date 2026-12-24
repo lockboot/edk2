@@ -26,6 +26,8 @@
   PvUefiLib.c
   # Split for link placement (ours, PATCHES B46).
   PvUefiConfidential.c
+  # Constant-FALSE GoneVirtual stub in its own object (ours, PATCHES G149).
+  PvUefiGoneVirtual.c
 
 [Packages]
   MdePkg/MdePkg.dec
