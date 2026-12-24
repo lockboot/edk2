@@ -729,35 +729,37 @@ BuildCsvTargetPath (
   BOOLEAN        Failed;
 
   Path = NULL;
-  if ((FileName != NULL) && (CsvDir != NULL)) {
-    Info     = NULL;
-    InfoSize = 0;
-    Status   = GetFileInfo (CsvDir, &InfoSize, &Info, &IsDir);
-    if (EFI_ERROR (Status)) {
-      Failed = TRUE;
-      DEBUG ((DEBUG_INFO, "Unable to get Dir Info\n"));
-    } else {
-      Length = StrLen (L"\\EFI\\") + StrLen (Info->FileName) + StrLen (L"\\") + StrLen (FileName);
-      Path   = AllocateZeroPool ((Length + 1) * sizeof (CHAR16));
-      Failed = TRUE;
-      if (!EFI_ERROR (StrCatS (Path, Length + 1, L"\\EFI\\")) &&
-          !EFI_ERROR (StrCatS (Path, Length + 1, Info->FileName)) &&
-          !EFI_ERROR (StrCatS (Path, Length + 1, L"\\")) &&
-          !EFI_ERROR (StrCatS (Path, Length + 1, FileName)))
-      {
-        DEBUG ((DEBUG_INFO, "Constructed full path at %s\n", Path));
-        Failed = FALSE;
-      }
-    }
+  if ((FileName == NULL) || (CsvDir == NULL)) {
+    return Path;
+  }
 
-    if (Info != NULL) {
-      FreePool (Info);
+  Info     = NULL;
+  InfoSize = 0;
+  Status   = GetFileInfo (CsvDir, &InfoSize, &Info, &IsDir);
+  if (EFI_ERROR (Status)) {
+    Failed = TRUE;
+    DEBUG ((DEBUG_INFO, "Unable to get Dir Info\n"));
+  } else {
+    Length = StrLen (L"\\EFI\\") + StrLen (Info->FileName) + StrLen (L"\\") + StrLen (FileName);
+    Path   = AllocateZeroPool ((Length + 1) * sizeof (CHAR16));
+    Failed = TRUE;
+    if (!EFI_ERROR (StrCatS (Path, Length + 1, L"\\EFI\\")) &&
+        !EFI_ERROR (StrCatS (Path, Length + 1, Info->FileName)) &&
+        !EFI_ERROR (StrCatS (Path, Length + 1, L"\\")) &&
+        !EFI_ERROR (StrCatS (Path, Length + 1, FileName)))
+    {
+      DEBUG ((DEBUG_INFO, "Constructed full path at %s\n", Path));
+      Failed = FALSE;
     }
+  }
 
-    if (Failed && (Path != NULL)) {
-      FreePool (Path);
-      return NULL;
-    }
+  if (Info != NULL) {
+    FreePool (Info);
+  }
+
+  if (Failed && (Path != NULL)) {
+    FreePool (Path);
+    return NULL;
   }
 
   return Path;
