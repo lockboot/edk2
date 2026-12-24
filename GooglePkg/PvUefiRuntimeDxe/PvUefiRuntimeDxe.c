@@ -169,7 +169,7 @@ PvUefiRuntimeRegisterEntry (
   IN PVUEFI_RUNTIME_LOCK_ENTRY  *Entry
   )
 {
-  if ((UINT8)(Entry->Kind - 1) > 1) {
+  if ((Entry->Kind != 1) && (Entry->Kind != 2)) {
     return EFI_UNSUPPORTED;
   }
 
