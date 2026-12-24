@@ -176,7 +176,7 @@ SevSnpCreateSaveArea (
   //   Target PermissionMask is not used
   //
   VmsaStatus = AmdSvsmSnpVmsaRmpAdjust (SaveArea, ApicId, TRUE);
-  ASSERT_EFI_ERROR (VmsaStatus);
+  ASSERT (!EFI_ERROR (VmsaStatus));
 
   ExitInfo1  = (UINT64)ApicId << 32;
   ExitInfo1 |= (UINT64)SaveArea->Vmpl << 16;
@@ -189,6 +189,7 @@ SevSnpCreateSaveArea (
   CcExitVmgInit (Ghcb, &InterruptState);
   Ghcb->SaveArea.Rax = SaveArea->SevFeatures;
   CcExitVmgSetOffsetValid (Ghcb, GhcbRax);
+
   VmgExitStatus = CcExitVmgExit (
                     Ghcb,
                     SVM_EXIT_SNP_AP_CREATION,
@@ -205,7 +206,6 @@ SevSnpCreateSaveArea (
     } else {
       DEBUG ((DEBUG_INFO, "SEV-SNP: RMPADJUST failed, leaking VMSA page\n"));
     }
-
     CpuData->SevEsSaveArea = NULL;
   }
 }
