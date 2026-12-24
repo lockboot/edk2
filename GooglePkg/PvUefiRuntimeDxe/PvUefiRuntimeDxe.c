@@ -79,19 +79,40 @@ STATIC EFI_EVENT   mReadyToBootEvent;
 STATIC EFI_EVENT   mExitBootServicesEvent;
 STATIC EFI_EVENT   mKernelPageTablesEvent;
 
-STATIC
+
 EFI_STATUS
+PvUefiRuntimeCreateVirtualEvent (
+  VOID
+  );
+
+
+//
+// SetVirtualAddressMap: convert the pointers we use at runtime.
+//
+STATIC
+VOID
 EFIAPI
-PvUefiVariableLockRegister (
-  IN PVUEFI_VARIABLE_LOCK_PROTOCOL  *This,
-  IN CHAR16                         *VariableName,
-  IN EFI_GUID                       *VendorGuid
+PvUefiVirtualAddressChangeHandler (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
   )
 {
-  return PvUefiRegisterLockedVariable (VariableName, VendorGuid);
+  gRT->ConvertPointer (0, (VOID **)&mStatePtr);
+  gRT->ConvertPointer (0, (VOID **)&mRegisteredGetVariable);
+  mGoneVirtual = TRUE;
 }
 
 STATIC
+VOID
+EFIAPI
+PvUefiKernelPageTablesChangeHandler (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  PvUefiKernelPageTablesEnabled ();
+}
+
 BOOLEAN
 EFIAPI
 __attribute__ ((noinline))
@@ -101,26 +122,6 @@ PvUefiRuntimeRegistered (
 {
   return (BOOLEAN)(mRegisteredGetVariable != NULL);
 }
-
-STATIC
-BOOLEAN
-EFIAPI
-__attribute__ ((noinline))
-PvUefiRuntimeLocked (
-  VOID
-  )
-{
-  return (BOOLEAN)((mRegisteredGetVariable != NULL) && mStateB8);
-}
-
-
-BOOLEAN
-EFIAPI
-__attribute__ ((noinline))
-PvUefiRuntimeReady (
-  VOID
-  );
-
 
 EFI_STATUS
 EFIAPI
@@ -147,43 +148,6 @@ PvUefiRuntimeCommit (
   mStateC8 = TRUE;
   return EFI_SUCCESS;
 }
-
-STATIC
-EFI_STATUS
-EFIAPI
-PvUefiRuntimeQuery (
-  OUT BOOLEAN  *Ready
-  )
-{
-  *Ready = PvUefiRuntimeReady ();
-  return EFI_SUCCESS;
-}
-
-STATIC
-EFI_STATUS
-EFIAPI
-PvUefiRuntimeRegisterEntry (
-  IN PVUEFI_RUNTIME_LOCK_ENTRY  *Entry
-  )
-{
-  if ((Entry->Kind != 1) && (Entry->Kind != 2)) {
-    return EFI_UNSUPPORTED;
-  }
-
-  if (!PvUefiRuntimeRegistered ()) {
-    return EFI_NOT_READY;
-  }
-
-  if (PvUefiRuntimeLocked ()) {
-    return EFI_WRITE_PROTECTED;
-  }
-
-  return PvUefiRegisterLockedVariable (
-           (CHAR16 *)((UINT8 *)Entry + Entry->NameOffset),
-           &Entry->VendorGuid
-           );
-}
-
 
 EFI_STATUS
 EFIAPI
@@ -214,7 +178,6 @@ PvUefiRuntimeExport (
   return EFI_BUFFER_TOO_SMALL;
 }
 
-
 BOOLEAN
 EFIAPI
 __attribute__ ((noinline))
@@ -224,7 +187,6 @@ PvUefiRuntimeReady (
 {
   return (BOOLEAN)((mRegisteredGetVariable != NULL) && !mStateC8);
 }
-
 
 EFI_STATUS
 EFIAPI
@@ -244,85 +206,14 @@ PvUefiRuntimeBegin (
   return EFI_SUCCESS;
 }
 
-STATIC PVUEFI_VARIABLE_LOCK_PROTOCOL  mVariableLock = {
-  PvUefiVariableLockRegister
-};
-
-STATIC PVUEFI_RUNTIME_PROTOCOL  mRuntimeProtocol = {
-  0x00010000,
-  PvUefiRuntimeCommit,
-  PvUefiRuntimeQuery,
-  PvUefiRuntimeRegisterEntry,
-  PvUefiRuntimeExport,
-  PvUefiRuntimeBegin
-};
-
-//
-// Event-group handlers: set the host mode at ReadyToBoot (3) and ExitBootServices (5).
-//
-STATIC
-VOID
+BOOLEAN
 EFIAPI
-PvUefiReadyToBootHandler (
-  IN EFI_EVENT  Event,
-  IN VOID       *Context
-  )
-{
-  PvUefiSetMode (3);
-}
-
-STATIC
-VOID
-EFIAPI
-PvUefiExitBootServicesHandler (
-  IN EFI_EVENT  Event,
-  IN VOID       *Context
-  )
-{
-  PvUefiSetMode (5);
-}
-
-//
-// SetVirtualAddressMap: convert the pointers we use at runtime.
-//
-STATIC
-VOID
-EFIAPI
-PvUefiVirtualAddressChangeHandler (
-  IN EFI_EVENT  Event,
-  IN VOID       *Context
-  )
-{
-  gRT->ConvertPointer (0, (VOID **)&mStatePtr);
-  gRT->ConvertPointer (0, (VOID **)&mRegisteredGetVariable);
-  mGoneVirtual = TRUE;
-}
-
-STATIC
-VOID
-EFIAPI
-PvUefiKernelPageTablesChangeHandler (
-  IN EFI_EVENT  Event,
-  IN VOID       *Context
-  )
-{
-  PvUefiKernelPageTablesEnabled ();
-}
-
-EFI_STATUS
-// SysV (no EFIAPI): the image's PvUefiRuntimeRegister calls this as SysV.
-PvUefiRuntimeCreateVirtualEvent (
+__attribute__ ((noinline))
+PvUefiRuntimeLocked (
   VOID
   )
 {
-  return gBS->CreateEventEx (
-                EVT_NOTIFY_SIGNAL,
-                TPL_NOTIFY,
-                PvUefiVirtualAddressChangeHandler,
-                NULL,
-                &gEfiEventVirtualAddressChangeGuid,
-                &mSvamEvent
-                );
+  return (BOOLEAN)((mRegisteredGetVariable != NULL) && mStateB8);
 }
 
 EFI_STATUS
@@ -350,6 +241,103 @@ PvUefiRuntimeRegister (
 
   return Status;
 }
+
+EFI_STATUS
+// SysV (no EFIAPI): the image's PvUefiRuntimeRegister calls this as SysV.
+PvUefiRuntimeCreateVirtualEvent (
+  VOID
+  )
+{
+  return gBS->CreateEventEx (
+                EVT_NOTIFY_SIGNAL,
+                TPL_NOTIFY,
+                PvUefiVirtualAddressChangeHandler,
+                NULL,
+                &gEfiEventVirtualAddressChangeGuid,
+                &mSvamEvent
+                );
+}
+
+//
+// Event-group handlers: set the host mode at ReadyToBoot (3) and ExitBootServices (5).
+//
+VOID
+EFIAPI
+PvUefiReadyToBootHandler (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  PvUefiSetMode (3);
+}
+
+VOID
+EFIAPI
+PvUefiExitBootServicesHandler (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  PvUefiSetMode (5);
+}
+
+EFI_STATUS
+EFIAPI
+PvUefiVariableLockRegister (
+  IN PVUEFI_VARIABLE_LOCK_PROTOCOL  *This,
+  IN CHAR16                         *VariableName,
+  IN EFI_GUID                       *VendorGuid
+  )
+{
+  return PvUefiRegisterLockedVariable (VariableName, VendorGuid);
+}
+
+EFI_STATUS
+EFIAPI
+PvUefiRuntimeQuery (
+  OUT BOOLEAN  *Ready
+  )
+{
+  *Ready = PvUefiRuntimeReady ();
+  return EFI_SUCCESS;
+}
+
+EFI_STATUS
+EFIAPI
+PvUefiRuntimeRegisterEntry (
+  IN PVUEFI_RUNTIME_LOCK_ENTRY  *Entry
+  )
+{
+  if ((Entry->Kind != 1) && (Entry->Kind != 2)) {
+    return EFI_UNSUPPORTED;
+  }
+
+  if (!PvUefiRuntimeRegistered ()) {
+    return EFI_NOT_READY;
+  }
+
+  if (PvUefiRuntimeLocked ()) {
+    return EFI_WRITE_PROTECTED;
+  }
+
+  return PvUefiRegisterLockedVariable (
+           (CHAR16 *)((UINT8 *)Entry + Entry->NameOffset),
+           &Entry->VendorGuid
+           );
+}
+
+STATIC PVUEFI_VARIABLE_LOCK_PROTOCOL  mVariableLock = {
+  PvUefiVariableLockRegister
+};
+
+STATIC PVUEFI_RUNTIME_PROTOCOL  mRuntimeProtocol = {
+  0x00010000,
+  PvUefiRuntimeCommit,
+  PvUefiRuntimeQuery,
+  PvUefiRuntimeRegisterEntry,
+  PvUefiRuntimeExport,
+  PvUefiRuntimeBegin
+};
 
 EFI_STATUS
 EFIAPI
