@@ -955,6 +955,9 @@
   MdeModulePkg/Universal/BdsDxe/BdsDxe.inf {
     <LibraryClasses>
       XenPlatformLib|OvmfPkg/Library/XenPlatformLib/XenPlatformLib.inf
+      # GCE: BdsDxe routes QemuFwCfg's Td-guest probe through PvUefiTdxEnabled (its one Td probe),
+      # so no standalone MemEncryptTdxIsEnabled. See QemuFwCfgDxePvUefiTdxLib.inf (ours).
+      QemuFwCfgLib|OvmfPkg/Library/QemuFwCfgLib/QemuFwCfgDxePvUefiTdxLib.inf
 !ifdef $(CSM_ENABLE)
       NULL|OvmfPkg/Csm/CsmSupportLib/CsmSupportLib.inf
       NULL|OvmfPkg/Csm/LegacyBootManagerLib/LegacyBootManagerLib.inf

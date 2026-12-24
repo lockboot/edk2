@@ -1,0 +1,80 @@
+## @file
+#
+#  QemuFwCfgLib instance for BdsDxe only: identical to QemuFwCfgDxeLib.inf except its Td-guest probe
+#  is PvUefiTdxEnabled instead of the standalone MemEncryptTdxIsEnabled.
+#
+#  QemuFwCfgDxe.c calls `MemEncryptSevIsEnabled () || MemEncryptTdxIsEnabled ()` in two places
+#  (QemuFwCfgInitialize, InternalQemuFwCfgDmaBytes). BdsDxe also links PvUefiTdxProbeLib, whose
+#  PvUefiTdxEnabled is the same lazy Td-guest probe + cache. The GCE image routes QemuFwCfg's Td
+#  probe through PvUefiTdxEnabled, so BdsDxe has ONE Td probe (PvUefiTdxEnabled), not a second
+#  standalone MemEncryptTdxIsEnabled. The [BuildOptions] macro -DMemEncryptTdxIsEnabled=PvUefiTdxEnabled
+#  rewrites QemuFwCfgDxe.c's two calls (and the renamed MemEncryptTdxLib.h decl) at the preprocessor
+#  level; PvUefiTdxEnabled resolves at module link from PvUefiTdxProbeLib, and MemEncryptTdxLib's
+#  MemEncryptTdxIsEnabled body is then unreferenced in BdsDxe and dropped by --gc-sections.
+#
+#  This is the inverse of GooglePkg PvUefiTdxMemEncryptLib.inf (B94, Tcg2Dxe): there the module's one
+#  probe is MemEncryptTdxIsEnabled and PvUefiLib is redirected to it; here the module's one probe is
+#  PvUefiTdxEnabled and QemuFwCfgLib is redirected to it. Every other module keeps the default
+#  QemuFwCfgDxeLib.inf, as byte-identical AmdSevDxe/PlatformDxe (which keep standalone
+#  MemEncryptTdxIsEnabled) prove. The -D only (source unchanged) matches the single-TU layout, so
+#  BdsDxe's AutoGen __LINE__ and ctor order are unchanged.
+#
+#  Copyright (C) 2013, Red Hat, Inc.
+#  Copyright (c) 2008 - 2012, Intel Corporation. All rights reserved.<BR>
+#  Copyright (c) 2017, AMD Incorporated. All rights reserved.<BR>
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = QemuFwCfgDxePvUefiTdxLib
+  FILE_GUID                      = 2F1C8E7A-9D34-4B61-AE52-3C7D0B9F1A46
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = QemuFwCfgLib|DXE_DRIVER DXE_RUNTIME_DRIVER DXE_SMM_DRIVER UEFI_DRIVER
+
+  CONSTRUCTOR                    = QemuFwCfgInitialize
+
+#
+# The following information is for reference only and not required by the build tools.
+#
+#  VALID_ARCHITECTURES           = IA32 X64
+#
+
+[Sources]
+  QemuFwCfgLibInternal.h
+  QemuFwCfgLib.c
+  QemuFwCfgDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  OvmfPkg/OvmfPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  IoLib
+  MemoryAllocationLib
+  MemEncryptSevLib
+  MemEncryptTdxLib
+
+[Protocols]
+  gEdkiiIoMmuProtocolGuid                         ## SOMETIMES_CONSUMES
+
+[Depex]
+  gEdkiiIoMmuProtocolGuid OR gIoMmuAbsentProtocolGuid
+
+[Pcd]
+  gEfiMdeModulePkgTokenSpaceGuid.PcdCsmBoot           ## SOMETIMES_PRODUCES (GCE B7)
+  gEfiMdeModulePkgTokenSpaceGuid.PcdCsmEnable         ## SOMETIMES_PRODUCES (GCE B7)
+  gEfiMdeModulePkgTokenSpaceGuid.PcdGoogEarlyPci      ## SOMETIMES_PRODUCES (GCE B7)
+
+[BuildOptions]
+  # Route QemuFwCfg's Td-guest probe to PvUefiTdxEnabled (BdsDxe's single Td probe), matching the
+  # GCE image. Renames both the MemEncryptTdxLib.h decl and the two QemuFwCfgDxe.c call sites; the
+  # symbol resolves from PvUefiTdxProbeLib at module link. See the file header.
+  *_*_*_CC_FLAGS = -DMemEncryptTdxIsEnabled=PvUefiTdxEnabled
