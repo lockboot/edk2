@@ -57,6 +57,18 @@
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase    ## CONSUMES
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiRuntimeCommitEnable  ## CONSUMES
 
+[BuildOptions]
+  # (ours) Reconstruction aid, not GCE source. With -fdata-sections each global is its own
+  # .bss.<name> section; lld orders those by the obj's emission order, which our GlobalOpt
+  # scrambles relative to the image. PvUefiRuntimeDxe.symorder lists every .bss symbol in its
+  # current link order with only the 7 runtime-state globals permuted into declaration order, so
+  # the state block links in the image's layout (0x1f6a8: RegisteredGetVariable, StatePtr, B8, Bc,
+  # C0, C4, C8) while every other section keeps its slot. The 7 stay separate STATIC scalars, so
+  # GlobalOpt's BOOLEAN i1-shrink (PvUefiRuntimeReady/Locked) is preserved. The file is generated
+  # by tools/gen-symorder.py from this module's own .map (regenerate if the .bss set changes); see
+  # PATCHES.md.
+  *_*_*_DLINK_FLAGS = -Wl,--symbol-ordering-file=$(MODULE_DIR)/PvUefiRuntimeDxe.symorder
+
 [Depex]
   # BaseTools requires a [Depex] section for a DXE_RUNTIME_DRIVER. TRUE here is AND'ed with the library
   # depexes (DxePcdLib: gEfiPcdProtocolGuid; UefiDevicePathLibDevicePathProtocol: gEfiDevicePathUtilities-
