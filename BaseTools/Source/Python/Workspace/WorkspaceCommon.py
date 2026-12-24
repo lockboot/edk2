@@ -331,12 +331,18 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # PeiServicesTablePointerLibIdt, PeiServicesLib, BaseIoLibIntrinsicSev, BaseMemoryLibRepStr
         # (ours emits PeiServicesTablePointerLibIdt + BaseIoLibIntrinsicSev first). All six are
         # no-constructor, so reordering is ctor-safe; built left-to-right into the image order.
+        # B40 (rev): gapwalk showed the image also links FilterLibNull's six no-ctor stubs
+        # (RegisterFilterLibNull: FilterBefore*=mov al,1;ret, FilterAfter*=ret) FIRST in .text
+        # (0x899580), before PeiMemEncryptSevLib; our sort emits them mid-module (after CopyMem,
+        # ~0x149c). These are <5-insn stubs invisible to targetorder; pinned via gapwalk. Re-seat
+        # FilterLibNull to the very front (before PeiMemEncryptSevLib, now the head). No ctor.
         _b16 = [("PeiMemEncryptSevLib", "PeiServicesTablePointerLibIdt", "before"),
                 ("BaseLib", "PeiMemEncryptSevLib"),
                 ("PeiServicesTablePointerLibIdt", "BaseLib"),
                 ("PeiServicesLib", "PeiServicesTablePointerLibIdt"),
                 ("BaseIoLibIntrinsicSev", "PeiServicesLib"),
-                ("BaseMemoryLibRepStr", "BaseIoLibIntrinsicSev")]
+                ("BaseMemoryLibRepStr", "BaseIoLibIntrinsicSev"),
+                ("FilterLibNull", "PeiMemEncryptSevLib", "before")]
     elif Module.BaseName == "UiApp":
         # B23 rev: order portion. The real library-order mover is the no-ctor DxeMemEncryptSevLib:
         # the image links it right after TdxLib (order BaseIoLibIntrinsicSev, TdxLib,
