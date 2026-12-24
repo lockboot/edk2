@@ -1208,12 +1208,7 @@ ShouldProcessHashExtendEvent (
   BOOLEAN  CrtmOnPcr0;
   BOOLEAN  Result;
 
-  DEBUG ((
-    DEBUG_INFO,
-    "ShouldProcessHashExtendEvent called with PcrIndex %x, EventType %x\n",
-    PcrIndex,
-    EventType
-    ));
+  DEBUG ((DEBUG_INFO, "ShouldProcessHashExtendEvent called with PcrIndex %x, EventType %x\n", PcrIndex, EventType));
 
   if (*((UINT8 *)PvUefiGetFirmwareInfo () + 0x80) == 0) {
     CrtmOnPcr0 = (BOOLEAN)((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0));
@@ -1275,12 +1270,7 @@ TcgDxeHashLogExtendEvent (
   }
 
   if (!ShouldProcessHashExtendEvent (NewEventHdr->PCRIndex, NewEventHdr->EventType)) {
-    DEBUG ((
-      DEBUG_INFO,
-      "TcgDxeHashLogExtendEvent is disabled for PcrIndex %x, Event %x\n",
-      NewEventHdr->PCRIndex,
-      NewEventHdr->EventType
-      ));
+    DEBUG ((DEBUG_INFO, "TcgDxeHashLogExtendEvent is disabled for PcrIndex %x, Event %x\n", NewEventHdr->PCRIndex, NewEventHdr->EventType));
     return EFI_SUCCESS;
   }
 
@@ -1371,12 +1361,7 @@ Tcg2HashLogExtendEvent (
   NewEventHdr.EventSize = Event->Size - sizeof (UINT32) - Event->Header.HeaderSize;
   if ((Flags & PE_COFF_IMAGE) != 0) {
     if (!ShouldProcessHashExtendEvent (NewEventHdr.PCRIndex, NewEventHdr.EventType)) {
-      DEBUG ((
-        DEBUG_INFO,
-        "TreeHashLogExtendEvent is disabled for PcrIndex %x, Event %x\n",
-        NewEventHdr.PCRIndex,
-        NewEventHdr.EventType
-        ));
+      DEBUG ((DEBUG_INFO, "TreeHashLogExtendEvent is disabled for PcrIndex %x, Event %x\n", NewEventHdr.PCRIndex, NewEventHdr.EventType));
       return EFI_SUCCESS;
     }
 
@@ -1633,12 +1618,7 @@ SetupEventLog (
     if ((mTcgDxeData.BsCap.SupportedEventLogs & mTcg2EventInfo[Index].LogFormat) != 0) {
       mTcgDxeData.EventLogAreaStruct[Index].EventLogFormat = mTcg2EventInfo[Index].LogFormat;
       if (PcdGet8 (PcdTpm2AcpiTableRev) >= 4) {
-        Status = gBS->AllocatePages (
-                        AllocateAnyPages,
-                        EfiACPIMemoryNVS,
-                        EFI_SIZE_TO_PAGES (PcdGet32 (PcdTcgLogAreaMinLen)),
-                        &Lasa
-                        );
+        Status = gBS->AllocatePages (AllocateAnyPages, EfiACPIMemoryNVS, EFI_SIZE_TO_PAGES (PcdGet32 (PcdTcgLogAreaMinLen)), &Lasa);
       } else {
         Status = gBS->AllocatePages (
                         AllocateAnyPages,
@@ -1648,9 +1628,7 @@ SetupEventLog (
                         );
       }
 
-      if (EFI_ERROR (Status)) {
-        return Status;
-      }
+      if (EFI_ERROR (Status)) { return Status; }
 
       mTcgDxeData.EventLogAreaStruct[Index].Lasa                  = Lasa;
       mTcgDxeData.EventLogAreaStruct[Index].Laml                  = PcdGet32 (PcdTcgLogAreaMinLen);
