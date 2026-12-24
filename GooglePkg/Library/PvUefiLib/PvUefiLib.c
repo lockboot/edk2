@@ -370,14 +370,14 @@ PvUefiPortIOCall (
   )
 {
   UINT32  *Request;
-  UINT32  Status;
-  UINT32  Size;
+  UINT32  data;
+  UINT32  portio_size;
   UINTN   Index;
 
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
 
-  Status = PvUefiReadMagic ();
-  ASSERT (Status == 1);
+  data = PvUefiReadMagic ();
+  ASSERT (data == (1));
 
   // (comment layout here is ours, padded to the image's source-line count; recon anchors)
   // Announce the payload on the 0xAD90 channel: the presence magic, a version-1 marker (1),
@@ -387,16 +387,16 @@ PvUefiPortIOCall (
 
   // Size is gated by the negotiated feature bits: BIT17 -> 0x516C dwords, else
   // BIT16 -> 0x116C, else the base request of 0xC84.
-  Size = (mFeatures & BIT17) ? 0x516C : (mFeatures & BIT16) ? 0x116C : 0xC84;
-  PvUefiWriteMagic (Size);
+  portio_size = (mFeatures & BIT17) ? 0x516C : (mFeatures & BIT16) ? 0x116C : 0xC84;
+  PvUefiWriteMagic (portio_size);
 
   // Stream the request out. On SEV the dwords cross the port in the clear; on TDX
   // they move through the XMM file via TDCALL, leaving nothing in guest RAM.
   Request = (UINT32 *)&mRequest;
   if (PvUefiTdxEnabled ()) {
-    PvUefiStreamOut (Request, Size);
+    PvUefiStreamOut (Request, portio_size);
   } else {
-    for (Index = 0; Index < Size; Index++) {
+    for (Index = 0; Index < portio_size; Index++) {
       PvUefiWriteMagic (Request[Index]);
     }
   }
@@ -407,17 +407,17 @@ PvUefiPortIOCall (
     CpuPause ();
   }
 
-  Status = PvUefiReadMagic ();
-  ASSERT (Status == 1);
-  Status = PvUefiReadMagic ();
-  ASSERT (Status == Size);
+  data = PvUefiReadMagic ();
+  ASSERT (data == 1);
+  data = PvUefiReadMagic ();
+  ASSERT (data == portio_size);
 
   if (PvUefiTdxEnabled ()) {
-    PvUefiStreamIn (Request, Size);
+    PvUefiStreamIn (Request, portio_size);
     return;
   }
 
-  for (Index = 0; Index < Size; Index++) {
+  for (Index = 0; Index < portio_size; Index++) {
     Request[Index] = PvUefiReadMagic ();
   }
 }
@@ -841,7 +841,7 @@ PvUefiInitRequest (
   UINT32  Features;
   UINTN   RequestSize;
 
-  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d - PVUEFI_CALL=%d\n", __func__, __LINE__, Call));
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d - PVUEFI_CALL=%d\n", "InitRequest", __LINE__, Call));
   PvUefiNegotiateFeatures ();
 
   if (mRequestPa == 0) {
@@ -866,7 +866,7 @@ PvUefiInitRequest (
   DEBUG ((
     DEBUG_VARIABLE,
     "PvUefi: %a Ln%d - mRequest.Header.RequestSize=0x%Lx\n",
-    __func__,
+    "InitRequest",
     __LINE__,
     mRequest.Header.RequestSize
     ));
@@ -1482,29 +1482,29 @@ PvUefiInitFirmwareInfo (
 {
   EFI_STATUS  Status;
   UINTN       DataSize;
-  UINT32      Version;
+  UINT32      FirmwareVersion;
 
   if (!mFirmwareInfo.Initialized) {
-    DataSize = sizeof (Version);
+    DataSize = sizeof (FirmwareVersion);
     Status   = PvUefiGetVariable (
                  L"FirmwareVersion",
                  (EFI_GUID *)&mPvUefiFirmwareVersionGuid,
                  NULL,
                  &DataSize,
-                 &Version
+                 &FirmwareVersion
                  );
     if (Status != EFI_SUCCESS) {
 
       ASSERT (Status == EFI_NOT_FOUND);
 
-      Version = 0;
+      FirmwareVersion = 0;
     }
-    ASSERT (DataSize == sizeof (Version));
-    mFirmwareInfo.VersionPresent = (BOOLEAN)(Version != 0);
-    if (Version == 0)
+    ASSERT (DataSize == sizeof (FirmwareVersion));
+    mFirmwareInfo.VersionPresent = (BOOLEAN)(FirmwareVersion != 0);
+    if (FirmwareVersion == 0)
       UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"");
     else
-      UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"GCE Virtual Firmware v%u", Version);
+      UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"GCE Virtual Firmware v%u", FirmwareVersion);
     mFirmwareInfo.Initialized = TRUE;
   }
 }
