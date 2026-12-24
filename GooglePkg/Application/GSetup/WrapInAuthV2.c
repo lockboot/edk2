@@ -16,7 +16,7 @@ WrapInAuthV2 (
 
   NewSize = *Size + sizeof (EFI_VARIABLE_AUTHENTICATION_2);
   Print (L"Prepend auth2 - in size = %d out size = %d delta = %d\n", *Size, NewSize, sizeof (EFI_VARIABLE_AUTHENTICATION_2));
-  Auth    = AllocatePool (NewSize);
+  Auth    = AllocateZeroPool (NewSize);
   if (Auth == NULL) {
     return EFI_OUT_OF_RESOURCES;
   }

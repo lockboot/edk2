@@ -19,7 +19,7 @@ WrapInSignatureList (
   EFI_SIGNATURE_LIST *List;
 
   NewSize = *Size + (sizeof (EFI_SIGNATURE_LIST) + sizeof (EFI_GUID)); // header + signature owner
-  List    = AllocatePool (NewSize);
+  List    = AllocateZeroPool (NewSize);
   if (List == NULL) {
     return EFI_OUT_OF_RESOURCES;
   }

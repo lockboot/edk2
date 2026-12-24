@@ -43,7 +43,7 @@ AddBootOption (
 
   DescSize = StrSize (Line);
   Total    = DescSize + GetDevicePathSize (Dp) + 8;
-  Option   = AllocatePool (Total);
+  Option   = AllocateZeroPool (Total);
   if (Option == NULL) {
     Status = EFI_OUT_OF_RESOURCES;
     goto FreeDp;

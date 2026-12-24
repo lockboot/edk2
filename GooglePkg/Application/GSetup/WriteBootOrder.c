@@ -20,7 +20,7 @@ WriteBootOrder (
   }
 
   Size  = Count * sizeof (UINT16);
-  Order = AllocatePool (Size);
+  Order = AllocateZeroPool (Size);
   if (Order == NULL) {
     return EFI_OUT_OF_RESOURCES;
   }
