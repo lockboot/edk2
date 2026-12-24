@@ -13,7 +13,9 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Library/DebugLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/HashLib.h>
+#include <Library/PvUefiLib.h>
 #include <Protocol/Tcg2Protocol.h>
+#include <IndustryStandard/UefiTcgPlatform.h>
 
 typedef struct {
   EFI_GUID    Guid;
@@ -71,4 +73,38 @@ Tpm2SetHashToDigestList (
     sizeof (Digest->digests[0])
     );
   DigestList->count++;
+}
+
+/**
+  Decide whether a hash/extend event should be processed, per GCE firmware measurement policy.
+
+  @param[in] PcrIndex   The PCR index of the event.
+  @param[in] EventType  The TCG event type.
+
+  @retval TRUE   The event should be hashed, extended and logged.
+  @retval FALSE  The event should be skipped.
+**/
+BOOLEAN
+EFIAPI
+ShouldProcessHashExtendEvent (
+  IN UINT32  PcrIndex,
+  IN UINT32  EventType
+  )
+{
+  BOOLEAN  CrtmOnPcr0;
+  BOOLEAN  Result;
+
+  DEBUG ((DEBUG_INFO, "ShouldProcessHashExtendEvent called with PcrIndex %x, EventType %x\n", PcrIndex, EventType));
+
+  if (*((UINT8 *)PvUefiGetFirmwareInfo () + 0x80) == 0) {
+    CrtmOnPcr0 = (BOOLEAN)((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0));
+    Result     = TRUE;
+    if ((EventType != EV_EFI_GPT_EVENT) && (PcrIndex <= 6) && !CrtmOnPcr0) {
+      Result = (BOOLEAN)((EventType == EV_EFI_BOOT_SERVICES_APPLICATION) && (PcrIndex == 4));
+    }
+  } else {
+    Result = (BOOLEAN)((PcrIndex != 0) || ((EventType != EV_EFI_PLATFORM_FIRMWARE_BLOB) && (EventType != EV_POST_CODE)));
+  }
+
+  return Result;
 }

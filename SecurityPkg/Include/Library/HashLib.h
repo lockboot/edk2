@@ -164,4 +164,20 @@ RegisterHashInterfaceLib (
   IN HASH_INTERFACE  *HashInterface
   );
 
+/**
+  Decide whether a hash/extend event should be processed, per GCE firmware measurement policy.
+
+  @param[in] PcrIndex   The PCR index of the event.
+  @param[in] EventType  The TCG event type.
+
+  @retval TRUE   The event should be hashed, extended and logged.
+  @retval FALSE  The event should be skipped.
+**/
+BOOLEAN
+EFIAPI
+ShouldProcessHashExtendEvent (
+  IN UINT32  PcrIndex,
+  IN UINT32  EventType
+  );
+
 #endif

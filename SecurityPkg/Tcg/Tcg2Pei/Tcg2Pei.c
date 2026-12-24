@@ -435,28 +435,28 @@ LogHashEvent (
   return RetStatus;
 }
 
-BOOLEAN
-EFIAPI
-ShouldProcessHashExtendEvent (
-  IN UINT32  PcrIndex,
-  IN UINT32  EventType
-  )
-{
-  BOOLEAN  CrtmOnPcr0;
-  BOOLEAN  Result;
+// ShouldProcessHashExtendEvent moved to HashLibBaseCryptoRouterCommon.c (shared with Tcg2Dxe),
+// declared in <Library/HashLib.h>; the image emits it in that library's run. (B92)
 
-  DEBUG ((DEBUG_INFO, "ShouldProcessHashExtendEvent called with PcrIndex %x, EventType %x\n", PcrIndex, EventType));
-  if (*((UINT8 *)PvUefiGetFirmwareInfo () + 0x80) == 0) {
-    CrtmOnPcr0 = (BOOLEAN)((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0));
-    Result     = TRUE;
-    if ((EventType != EV_EFI_GPT_EVENT) && (PcrIndex <= 6) && !CrtmOnPcr0) {
-      Result = (BOOLEAN)((EventType == EV_EFI_BOOT_SERVICES_APPLICATION) && (PcrIndex == 4));
-    }
-  } else {
-    Result = (BOOLEAN)((PcrIndex != 0) || ((EventType != EV_EFI_PLATFORM_FIRMWARE_BLOB) && (EventType != EV_POST_CODE)));
-  }
-  return Result;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /**
   Do a hash operation on a data buffer, extend a specific TPM PCR with the hash result,

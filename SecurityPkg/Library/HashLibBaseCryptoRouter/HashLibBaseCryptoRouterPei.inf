@@ -35,6 +35,7 @@
   MdePkg/MdePkg.dec
   SecurityPkg/SecurityPkg.dec
   MdeModulePkg/MdeModulePkg.dec
+  GooglePkg/GooglePkg.dec
 
 [LibraryClasses]
   BaseLib
@@ -44,6 +45,7 @@
   MemoryAllocationLib
   PcdLib
   HobLib
+  PvUefiLib
 
 [Guids]
   ## SOMETIMES_CONSUMES   ## GUID

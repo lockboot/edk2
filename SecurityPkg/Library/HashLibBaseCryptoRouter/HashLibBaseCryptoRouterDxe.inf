@@ -34,6 +34,7 @@
 [Packages]
   MdePkg/MdePkg.dec
   SecurityPkg/SecurityPkg.dec
+  GooglePkg/GooglePkg.dec
 
 [LibraryClasses]
   BaseLib
@@ -42,6 +43,7 @@
   Tpm2CommandLib
   MemoryAllocationLib
   PcdLib
+  PvUefiLib
 
 [Pcd]
   gEfiSecurityPkgTokenSpaceGuid.PcdTpm2HashMask             ## CONSUMES
