@@ -35,6 +35,7 @@
   PeiDxeMemEncryptSevLibInternal.c
 
 [Sources.X64]
+  DxeMemEncryptSevLibKvmDetect.c
   X64/DxeSnpSystemRamValidate.c
   X64/MemEncryptSevLib.c
   X64/PeiDxeVirtualMemory.c
