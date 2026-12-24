@@ -476,8 +476,16 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # (lane2): the image runs DxeHobLib's constructor before DxePciLibI440FxQ35's
         # (InitializeConfigAccessMethod); ours emits Config first. Re-seat DxePciLibI440FxQ35 after
         # DxeHobLib.
+        # B80 (lane3): library head order. The image links BaseIoLibIntrinsicSev FIRST, then TdxLib;
+        # our sort emits TdxLib (GetTdInfo) at the front (the generic re-seat above does not fire for
+        # this module). Re-seat TdxLib right after BaseIoLibIntrinsicSev. The image also links
+        # RegisterFilterLibNull's no-ctor filter stubs (FilterBefore*=mov al,1;ret, FilterAfter*=ret)
+        # FIRST in .text, before BaseIoLibIntrinsicSev; re-seat FilterLibNull before it. Both no-ctor,
+        # ctor-safe; <5-insn stubs invisible to targetorder.
         _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort"),
-                ("DxePciLibI440FxQ35", "DxeHobLib")]
+                ("DxePciLibI440FxQ35", "DxeHobLib"),
+                ("TdxLib", "BaseIoLibIntrinsicSev"),
+                ("FilterLibNull", "BaseIoLibIntrinsicSev", "before")]
     for _op in _b16:
         _lib, _anchor = _op[0], _op[1]
         _before = len(_op) > 2 and _op[2] == "before"
