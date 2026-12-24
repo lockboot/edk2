@@ -292,8 +292,13 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # B19: the image links the two constructor-less NULL libs in the opposite order to our
         # sort tiebreak -- PeCoffExtraActionLibNull before BasePerformanceLibNull (our sort emits
         # Performance first). Single copy, so BaseName alone keys it. Re-seat ExtraActionLibNull
-        # right after BaseAcpiTimerLib (the instance just before the pair).
-        _b16 = [("PeCoffExtraActionLibNull", "BaseAcpiTimerLib")]
+        # right after BaseAcpiTimerLib (the instance just before the pair). B19 rev: the image
+        # also links OemHookStatusCodeLibNull (two ret-0 stubs) BEFORE PeCoffExtraActionLibNull,
+        # so the tiny-function order is OemHook, ExtraAction, BasePerformanceLibNull (these are
+        # <5-insn stubs invisible to targetorder; pinned via fnbound callgraph). Re-seat both
+        # after BaseAcpiTimerLib in that order (insert-after puts the later op first).
+        _b16 = [("PeCoffExtraActionLibNull", "BaseAcpiTimerLib"),
+                ("OemHookStatusCodeLibNull", "BaseAcpiTimerLib")]
     elif Module.BaseName == "GSetup":
         # B20: all 107 functions byte-exact; the whole diff is library link order. The image
         # orders BaseLib before BaseMemoryLibRepStr, BasePrintLib before BaseIoLibIntrinsicSev,
