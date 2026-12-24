@@ -1337,12 +1337,15 @@ ProcessCmdDumpBytes (
 **/
 STATIC
 VOID
+EFIAPI
 PopulatePciCrsFirmwareData (
   OUT PCI_CRS_FIRMWARE_DATA  *Data
   )
 {
   UINT64                Mmio32Base;
   UINT64                Mmio32Size;
+  UINT64                Mmio32End;
+  UINT64                Mmio32Length;
   UINT64                Mmio64Base;
   UINT64                Mmio64Size;
   BOOLEAN               Mmio64AllocationMade;
@@ -1355,15 +1358,17 @@ PopulatePciCrsFirmwareData (
 
   Mmio32Base              = PcdGet64 (PcdPciMmio32Base);
   Mmio32Size              = PcdGet64 (PcdPciMmio32Size);
+  Mmio32End               = (Mmio32Base != 0) ? (Mmio32Base + Mmio32Size - 1) : 0;
+  Mmio32Length            = (Mmio32Base != 0) ? Mmio32Size : 0;
   Data->PciWindow32Base   = Mmio32Base;
-  Data->PciWindow32End    = (Mmio32Base != 0) ? (Mmio32Base + Mmio32Size - 1) : 0;
-  Data->PciWindow32Length = (Mmio32Base != 0) ? Mmio32Size : 0;
+  Data->PciWindow32End    = Mmio32End;
+  Data->PciWindow32Length = Mmio32Length;
 
   Mmio64Base           = PcdGet64 (PcdPciMmio64Base);
   Mmio64AllocationMade = PcdGetBool (PcdPciMmio64GoogFlag);
   DEBUG ((DEBUG_INFO, "ACPI Pci64BitAllocationMade %d\n", Mmio64AllocationMade));
 
-  if ((Mmio64Base != 0) && Mmio64AllocationMade) {
+  if (Mmio64AllocationMade && (Mmio64Base != 0)) {
     Mmio64Size              = PcdGet64 (PcdPciMmio64Size);
     Data->PciWindow64Base   = Mmio64Base;
     Data->PciWindow64End    = Mmio64Base + Mmio64Size - 1;
@@ -1398,7 +1403,15 @@ PopulatePciCrsFirmwareData (
     if ((FwCfgSize % sizeof (UINT64)) == 0) {
       NumEntries = (INT32)(FwCfgSize / sizeof (UINT64));
 
-      if (NumEntries <= PCI_CRS_WHITELIST_MAX_ENTRIES) {
+      if (NumEntries > PCI_CRS_WHITELIST_MAX_ENTRIES) {
+        DEBUG ((
+          DEBUG_ERROR,
+          " %a: \"etc/pci-crs-whitelist\" has invalid number of entries: 0x%x, max entries: 0x%x, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
+          __FUNCTION__,
+          NumEntries,
+          PCI_CRS_WHITELIST_MAX_ENTRIES
+          ));
+      } else {
         QemuFwCfgSelectItem (FwCfgItem);
         QemuFwCfgReadBytes (FwCfgSize, Entries);
 
@@ -1412,14 +1425,6 @@ PopulatePciCrsFirmwareData (
           Data->PciWhitelist[Index].Base = Base;
           Data->PciWhitelist[Index].End  = Base + Length - 1;
         }
-      } else {
-        DEBUG ((
-          DEBUG_ERROR,
-          " %a: \"etc/pci-crs-whitelist\" has invalid number of entries: 0x%x, max entries: 0x%x, defaulting to ignore etc/pci-crs-whitelist behavior.\n",
-          __FUNCTION__,
-          NumEntries,
-          PCI_CRS_WHITELIST_MAX_ENTRIES
-          ));
       }
     } else {
       DEBUG ((
