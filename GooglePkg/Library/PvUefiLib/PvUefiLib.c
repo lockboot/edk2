@@ -240,6 +240,7 @@ PvUefiTdxEnabled (
   return mPvUefiTdxEnabled;
 }
 extern BOOLEAN  mGoneVirtual;
+#ifndef PVUEFI_INSTANCE_CRYPT
 BOOLEAN  PVUEFI_GV_ABI __attribute__ ((noinline))
 PvUefiGoneVirtual (
   VOID
@@ -247,6 +248,10 @@ PvUefiGoneVirtual (
 {
   return (BOOLEAN)(PVUEFI_GONE_VIRTUAL);
 }
+#else
+BOOLEAN  PVUEFI_GV_ABI  PvUefiGoneVirtual (VOID);
+#endif
+#line 267
 BOOLEAN
 PVUEFI_CONF_ABI
 PvUefiIsConfidential (

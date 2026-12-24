@@ -20,6 +20,10 @@
 
 [Sources]
   PvUefiLib.c
+  # Crypt-only constant-FALSE PvUefiGoneVirtual stub, in its own object so it is opaque to the
+  # PvUefiLib.c callers (doorbell branches survive DCE). Listed AFTER PvUefiLib.c so the object
+  # links after the crypt code, matching the image's placement of the stub (0x75c2).
+  PvUefiGoneVirtualCrypt.c
 
 [Packages]
   MdePkg/MdePkg.dec
