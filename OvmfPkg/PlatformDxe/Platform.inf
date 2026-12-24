@@ -32,6 +32,7 @@
   GooglePkg/GooglePkg.dec
 
 [LibraryClasses]
+  PvUefiLib
   BaseLib
   BaseMemoryLib
   DebugLib
@@ -39,7 +40,6 @@
   HiiLib
   MemoryAllocationLib
   PrintLib
-  PvUefiLib
   UefiBootServicesTableLib
   UefiHiiServicesLib
   UefiLib
