@@ -621,10 +621,10 @@ MakePagesPrivate (
 // (placeholder, ours)
 VOID *
 AllocateSharedPages (
-  IN UINTN  Pages
+  IN UINTN  NumPages
   )
 {
-  VOID  *Buffer;
+  VOID  *Pages;
 
 
 
@@ -632,13 +632,13 @@ AllocateSharedPages (
 
 
   ASSERT (!PvUefiGoneVirtual ());
-  DEBUG ((DEBUG_VARIABLE, "AllocateSharedPages: Pages: %lu\n", (UINT64)Pages));
-  Buffer = AllocatePages (Pages);
+  DEBUG ((DEBUG_VARIABLE, "AllocateSharedPages: Pages: %lu\n", (UINT64)NumPages));
+  Pages = AllocatePages (NumPages);
 
 
-  ASSERT (Buffer != NULL);
-  MakePagesShared (Buffer, Pages);
-  return Buffer;
+  ASSERT (Pages != NULL);
+  MakePagesShared (Pages, NumPages);
+  return Pages;
 }
 
 STATIC
