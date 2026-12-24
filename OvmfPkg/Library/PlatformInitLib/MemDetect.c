@@ -574,7 +574,11 @@ PlatformGetFirstNonAddress (
       __FUNCTION__,
       HotPlugMemoryEnd
       ));
-#line 582 // (placeholder, ours: image __LINE__)
+  //
+  // GCE's MemDetect.c spaces this bound check further down its source, so the
+  // ASSERT below carries image line 582. Reproduced as layout (leading blank
+  // lines), not a #line directive; keep the spacing to preserve __LINE__.
+  //
     ASSERT (HotPlugMemoryEnd >= PlatformInfoHob->FirstNonAddress);
     PlatformInfoHob->FirstNonAddress = HotPlugMemoryEnd;
   }
@@ -587,13 +591,9 @@ PlatformGetFirstNonAddress (
   PlatformInfoHob->PcdPciMmio64Size = ALIGN_VALUE (PlatformInfoHob->PcdPciMmio64Size, (UINT64)SIZE_1GB);
 
   //
-  // (placeholder, ours)
-  // (placeholder, ours)
-  // (placeholder, ours)
-  // (placeholder, ours)
+  // (layout spacing to the image's line numbering; keep -- no #line)
   //
-  // (placeholder, ours)
-#line 597 // (placeholder, ours: restore)
+
   //
   // The useful address space ends with the 64-bit PCI host aperture.
   //
@@ -928,12 +928,17 @@ PlatformAddressWidthInitialization (
       PhysMemAddressWidth = 52;
     }
   }
-#line 938 // (placeholder, ours: image __LINE__)
+
+  //
+  // GCE's MemDetect.c spaces the address-width clamp further down; the ASSERT
+  // below carries image line 938 (and 940 for the non-X64 branch). Reproduced
+  // as layout, not a #line directive; keep the spacing to preserve __LINE__.
+  //
+
   ASSERT (PhysMemAddressWidth <= 52);
  #else
   ASSERT (PhysMemAddressWidth <= 48);
  #endif
-#line 937 // (placeholder, ours: restore)
   PlatformInfoHob->PhysMemAddressWidth = PhysMemAddressWidth;
 }
 
@@ -963,12 +968,7 @@ QemuInitializeRamBelow1gb (
   }
 }
 
-//
-// (placeholder, ours)
-//
-//
-//
-//
+// (layout spacing to the image's line numbering; keep -- no #line)
 /**
   Peform Memory Detection for QEMU / KVM
 
