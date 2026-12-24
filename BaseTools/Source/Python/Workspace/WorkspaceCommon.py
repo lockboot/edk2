@@ -267,6 +267,27 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         _tdx = SortedLibraryList.pop(0)
         _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
         SortedLibraryList.insert(_names.index("BaseIoLibIntrinsicSev") + 1, _tdx)
+    #
+    # PATCHES B16: per-copy link-order overrides. A base name can map to several FFS files
+    # built from the SAME .inf with different <LibraryClasses> (OvmfPkgX64.dsc builds CpuMpPei
+    # twice: the MP copy links PeiMpInitLib, the UP copy MpInitLibUp). The DSC FILE_GUID
+    # override does NOT change Module.Guid -- both copies report the .inf's own FILE_GUID --
+    # so the copies are told apart by a distinguishing library instance, not the GUID. Each op
+    # moves one library instance to immediately after an anchor instance; applied in order.
+    #
+    _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
+    _b16 = []
+    if Module.BaseName == "CpuMpPei" and "PeiMpInitLib" in _names:
+        # MP copy (image FFS EDADEB9D): 447/447 functions byte-exact, whole diff is .text order.
+        # Image order: TdxLib after BaseIoLibIntrinsicSev; PvUefiLib after BaseSynchronizationLib
+        # (i.e. before MicrocodeLib). The UP copy (MpInitLibUp) keeps the sort's order.
+        _b16 = [("TdxLib", "BaseIoLibIntrinsicSev"), ("PvUefiLib", "BaseSynchronizationLib")]
+    for _lib, _anchor in _b16:
+        _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
+        if _lib in _names and _anchor in _names:
+            _inst = SortedLibraryList.pop(_names.index(_lib))
+            _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
+            SortedLibraryList.insert(_names.index(_anchor) + 1, _inst)
     Module.LibInstances = SortedLibraryList
     SortedLibraryList = [lib.SetReferenceModule(Module) for lib in SortedLibraryList]
     return SortedLibraryList
