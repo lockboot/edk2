@@ -2745,9 +2745,9 @@ DriverEntry (
 
   mTcgDxeData.BsCap.Size                   = sizeof (EFI_TCG2_BOOT_SERVICE_CAPABILITY);
   mTcgDxeData.BsCap.ProtocolVersion.Major  = 1;
-  mTcgDxeData.BsCap.ProtocolVersion.Minor  = 1;
+  mTcgDxeData.BsCap.ProtocolVersion.Minor  = 0;
   mTcgDxeData.BsCap.StructureVersion.Major = 1;
-  mTcgDxeData.BsCap.StructureVersion.Minor = 1;
+  mTcgDxeData.BsCap.StructureVersion.Minor = 0;
 
   DEBUG ((DEBUG_INFO, "Tcg2.ProtocolVersion  - %02x.%02x\n", mTcgDxeData.BsCap.ProtocolVersion.Major, mTcgDxeData.BsCap.ProtocolVersion.Minor));
   DEBUG ((DEBUG_INFO, "Tcg2.StructureVersion - %02x.%02x\n", mTcgDxeData.BsCap.StructureVersion.Major, mTcgDxeData.BsCap.StructureVersion.Minor));
