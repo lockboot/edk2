@@ -146,9 +146,9 @@ StrCaseCmp (
     Second++;
   }
 
-  A = ((CHAR16)(*First - L'a') < 26) ? (CHAR16)(*First - 0x20) : *First;
-  B = ((CHAR16)(*Second - L'a') < 26) ? (CHAR16)(*Second - 0x20) : *Second;
-  return (INTN)A - (INTN)B;
+  return (INTN)(CHAR16)(((CHAR16)(*First - L'a') < 26) ? (CHAR16)(*First - 0x20) : *First) -
+         (INTN)(CHAR16)(((CHAR16)(*Second - L'a') < 26) ? (CHAR16)(*Second - 0x20) :
+                        *Second);
 }
 
 /**
