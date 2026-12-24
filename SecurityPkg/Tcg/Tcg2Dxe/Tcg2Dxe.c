@@ -1362,28 +1362,28 @@ Tcg2HashLogExtendEvent (
   if ((Flags & PE_COFF_IMAGE) != 0) {
     if (!ShouldProcessHashExtendEvent (NewEventHdr.PCRIndex, NewEventHdr.EventType)) {
       DEBUG ((DEBUG_INFO, "TreeHashLogExtendEvent is disabled for PcrIndex %x, Event %x\n", NewEventHdr.PCRIndex, NewEventHdr.EventType));
-      return EFI_SUCCESS;
-    }
-
-    Status = MeasurePeImageAndExtend (
-               NewEventHdr.PCRIndex,
-               DataToHash,
-               (UINTN)DataToHashLen,
-               &DigestList
-               );
-    if (!EFI_ERROR (Status)) {
-      if ((Flags & EFI_TCG2_EXTEND_ONLY) == 0) {
-        Status = TcgDxeLogHashEvent (&DigestList, &NewEventHdr, Event->Event);
+      Status = EFI_SUCCESS;
+    } else {
+      Status = MeasurePeImageAndExtend (
+                 NewEventHdr.PCRIndex,
+                 DataToHash,
+                 (UINTN)DataToHashLen,
+                 &DigestList
+                 );
+      if (!EFI_ERROR (Status)) {
+        if ((Flags & EFI_TCG2_EXTEND_ONLY) == 0) {
+          Status = TcgDxeLogHashEvent (&DigestList, &NewEventHdr, Event->Event);
+        }
       }
-    }
 
-    if (Status == EFI_DEVICE_ERROR) {
-      DEBUG ((DEBUG_ERROR, "MeasurePeImageAndExtend - %r. Disable TPM.\n", Status));
-      mTcgDxeData.BsCap.TPMPresentFlag = FALSE;
-      REPORT_STATUS_CODE (
-        EFI_ERROR_CODE | EFI_ERROR_MINOR,
-        (PcdGet32 (PcdStatusCodeSubClassTpmDevice) | EFI_P_EC_INTERFACE_ERROR)
-        );
+      if (Status == EFI_DEVICE_ERROR) {
+        DEBUG ((DEBUG_ERROR, "MeasurePeImageAndExtend - %r. Disable TPM.\n", Status));
+        mTcgDxeData.BsCap.TPMPresentFlag = FALSE;
+        REPORT_STATUS_CODE (
+          EFI_ERROR_CODE | EFI_ERROR_MINOR,
+          (PcdGet32 (PcdStatusCodeSubClassTpmDevice) | EFI_P_EC_INTERFACE_ERROR)
+          );
+      }
     }
   } else {
     Status = TcgDxeHashLogExtendEvent (
