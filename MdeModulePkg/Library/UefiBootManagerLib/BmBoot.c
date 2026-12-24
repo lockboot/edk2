@@ -2627,9 +2627,7 @@ EfiBootManagerRefreshAllBootOption (
   UINTN                                 Index;
   EDKII_PLATFORM_BOOT_MANAGER_PROTOCOL  *PlatformBootManager;
 
-  //
   // GCE: with PcdCsmBoot set only the legacy boot options are refreshed.
-  //
   if (PcdGetBool (PcdCsmBoot)) {
     if (mBmRefreshLegacyBootOption != NULL) {
       mBmRefreshLegacyBootOption ();
@@ -2640,6 +2638,8 @@ EfiBootManagerRefreshAllBootOption (
     return;
   }
 
+  // (placeholder, ours)
+  // (placeholder, ours)
   BootOptions = BmEnumerateBootOptions (&BootOptionCount);
 
   //
