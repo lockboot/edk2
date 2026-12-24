@@ -166,6 +166,9 @@
 [LibraryClasses]
   # GCE PvUefi host-call library (reconstructed). Peer owns final link-order placement.
   PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiLib.inf
+  # PvUefiTdxEnabled split into its own object (image places it apart from the PvUefiLib cluster);
+  # per-module link-order seating via the BaseTools override table.
+  PvUefiTdxProbeLib|GooglePkg/Library/PvUefiTdxProbeLib/PvUefiTdxProbeLib.inf
   # GCE fallback-shim emulation (reconstructed; consumed by PlatformBootManagerLib).
   FallbackEmulationLib|GooglePkg/Library/FallbackEmulationLib/FallbackEmulationLib.inf
   PcdLib|MdePkg/Library/BasePcdLibNull/BasePcdLibNull.inf

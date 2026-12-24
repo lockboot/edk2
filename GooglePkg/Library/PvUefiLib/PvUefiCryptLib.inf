@@ -42,6 +42,7 @@
   PerformanceLib
   PrintLib
   MemEncryptTdxLib
+  PvUefiTdxProbeLib
 
 [Pcd]
   # PcdGet64 (extern const / memory load), not FixedPcdGet64 (folded immediate), to match the image

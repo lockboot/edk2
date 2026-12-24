@@ -116,8 +116,8 @@ UINT64             mRequestPa;         // in-place request PA (defaults to &mReq
 UINT64             mRequestSharedPA;   // fixed shared-region PA (PcdOvmfPvUefiSharedMemBase)
 VOID               *mRequestSharedVA;  // fixed shared-region VA
 UINT32             mFeatures;          // negotiated feature word (reg 3)
-BOOLEAN            mPvUefiTdxChecked;
-BOOLEAN            mPvUefiTdxEnabled;
+extern BOOLEAN  EFIAPI  PvUefiTdxEnabled (VOID); // def+caches moved to PvUefiTdxProbeLib (B50)
+
 // TRUE after SetVirtualAddressMap (then runtime streams via PvUefiPortIOCall); set by the DXE runtime SVAM handler. recon.md.
 BOOLEAN            mPvUefiGoneVirtual;
 
@@ -226,19 +226,19 @@ PvUefiSnpKnownApicIdsSupported (
 }
 #endif
 #line 246
-BOOLEAN
-EFIAPI
-PvUefiTdxEnabled (
-  VOID
-  )
-{
-  if (!mPvUefiTdxChecked) {
-    mPvUefiTdxEnabled = TdIsEnabled ();
-    mPvUefiTdxChecked = TRUE;
-  }
+// PvUefiTdxEnabled definition + its mPvUefiTdxChecked/mPvUefiTdxEnabled caches moved to
+// PvUefiTdxProbeLib (B50). Blank lines below keep PvUefiLib.c line-neutral (every later __LINE__).
 
-  return mPvUefiTdxEnabled;
-}
+
+
+
+
+
+
+
+
+
+
 extern BOOLEAN  mGoneVirtual;
 #ifndef PVUEFI_INSTANCE_CRYPT
 BOOLEAN  PVUEFI_GV_ABI __attribute__ ((noinline))

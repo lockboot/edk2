@@ -1,0 +1,26 @@
+## @file
+#  PvUefiTdxProbeLib: the lazy cached TDX-guest probe (PvUefiTdxEnabled) split into its own
+#  object/library so the linker can seat its function section apart from the PvUefiLib .text run,
+#  matching the GCE image (where PvUefiTdxEnabled is not inside the PvUefiLib cluster).
+#
+#  No constructor and no [Guids]: adding this as a dependency does not add a
+#  ProcessLibraryConstructorList entry or shift any consumer's AutoGen __LINE__ offsets. Per-module
+#  link-order seating is handled by the BaseTools library-order override table.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PvUefiTdxProbeLib
+  FILE_GUID                      = 7C1E3A28-9D4B-4E16-8B3F-2A6C0D5E9F41
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = PvUefiTdxProbeLib
+
+[Sources]
+  PvUefiTdxProbe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  BaseLib
