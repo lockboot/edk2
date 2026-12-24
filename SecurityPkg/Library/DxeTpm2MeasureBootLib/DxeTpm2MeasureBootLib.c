@@ -147,6 +147,7 @@ Tcg2MeasureGptTable (
   EFI_CC_EVENT                 *CcEvent;
   EFI_GPT_DATA                 *GptData;
   UINT32                       EventSize;
+  UINTN                        TotalSize;
   EFI_TCG2_PROTOCOL            *Tcg2Protocol;
   EFI_CC_MEASUREMENT_PROTOCOL  *CcProtocol;
   EFI_CC_MR_INDEX              MrIndex;
@@ -257,7 +258,12 @@ Tcg2MeasureGptTable (
   //
   EventSize = (UINT32)(sizeof (EFI_GPT_DATA) - sizeof (GptData->Partitions)
                        + NumberOfPartition * PrimaryHeader->SizeOfPartitionEntry);
-  EventPtr = (UINT8 *)AllocateZeroPool (EventSize + sizeof (EFI_TCG2_EVENT) - sizeof (Tcg2Event->Event));
+  TotalSize = EventSize + (sizeof (EFI_TCG2_EVENT) - sizeof (Tcg2Event->Event));
+  if (TotalSize <= NumberOfPartition * PrimaryHeader->SizeOfPartitionEntry) {
+    Status = EFI_OUT_OF_RESOURCES;
+    goto Exit;
+  }
+  EventPtr = (UINT8 *)AllocateZeroPool (TotalSize);
   if (EventPtr == NULL) {
     Status = EFI_OUT_OF_RESOURCES;
     goto Exit;
@@ -359,12 +365,6 @@ Exit:
   return Status;
 }
 
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
 // (placeholder, ours)
 // (placeholder, ours)
 // (placeholder, ours)
