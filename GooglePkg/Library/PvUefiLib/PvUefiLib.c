@@ -1409,27 +1409,23 @@ PvUefiInitFirmwareInfo (
                  &DataSize,
                  &Version
                  );
-    if (EFI_ERROR (Status)) {
+    if (Status != EFI_SUCCESS) {
       if (Status != EFI_NOT_FOUND) {
-        ASSERT_EFI_ERROR (Status);
+        ASSERT (FALSE);
       }
       Version = 0;
     }
     ASSERT (DataSize == sizeof (Version));
     mFirmwareInfo.VersionPresent = (BOOLEAN)(Version != 0);
-    if (Version == 0) {
+    if (Version == 0)
       UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"", Version);
-    } else {
+    else
       UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"GCE Virtual Firmware v%u", Version);
-    }
-
     mFirmwareInfo.Initialized = TRUE;
   }
 }
-
 CHAR16 *
-PvUefiGetFirmwareInfo (
-  )
+PvUefiGetFirmwareInfo (VOID)
 {
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
   PvUefiInitFirmwareInfo ();
