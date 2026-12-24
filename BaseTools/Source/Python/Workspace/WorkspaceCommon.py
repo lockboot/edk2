@@ -304,10 +304,18 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # orders BaseLib before BaseMemoryLibRepStr, BasePrintLib before BaseIoLibIntrinsicSev,
         # and UefiFileHandleLib, UefiLib before UefiApplicationEntryPoint. Single copy, keyed by
         # BaseName. Re-seat to reproduce the image's object order.
+        # B42: the image also links BaseDebugPrintErrorLevelLib (its sole 7-byte function
+        # GetDebugPrintErrorLevel) right before BasePrintLib, after BaseMemoryLibRepStr's
+        # InternalMemCopyMem; our sort emits it after BasePrintLib (between SPrintLength and
+        # BaseIoLibIntrinsicSev's IoRead8). That tiny no-ctor lib is invisible to targetorder
+        # (<5 insns), so it read 100% in order while the 7-byte misplacement shifted the whole
+        # BasePrintLib cluster and showed up as a cascade of misaligned rip-displacements.
+        # Re-seat it before BasePrintLib; ctor-safe (no constructor).
         _b16 = [("BaseMemoryLibRepStr", "BaseLib"),
                 ("BasePrintLib", "BaseMemoryLibRepStr"),
                 ("UefiFileHandleLib", "UefiRuntimeServicesTableLib"),
-                ("UefiLib", "UefiFileHandleLib")]
+                ("UefiLib", "UefiFileHandleLib"),
+                ("BaseDebugPrintErrorLevelLib", "BasePrintLib", "before")]
     elif Module.BaseName == "DxeCore":
         # B24: order portion of a (c) module. The image links BaseIoLibIntrinsicSev (no ctor)
         # FIRST, before BaseXApicX2ApicLib; our sort emits it ~5th. 16-function mover. The
