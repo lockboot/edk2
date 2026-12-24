@@ -303,6 +303,13 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
                 ("BasePrintLib", "BaseMemoryLibRepStr"),
                 ("UefiFileHandleLib", "UefiRuntimeServicesTableLib"),
                 ("UefiLib", "UefiFileHandleLib")]
+    elif Module.BaseName == "UiApp":
+        # B23: order portion of a (c) module. The only real library-order mover is the no-ctor
+        # DxeMemEncryptSevLib, which the image links AFTER BaseIoLibIntrinsicSev (our sort emits it
+        # before). The "PvUefiLib x5" targetorder movers are an LCS artifact (PvUefiLib has the
+        # same neighbours in both, and it has a constructor - left untouched). Flips once lane4/
+        # lane5 close UiApp's 3 non-exact code functions.
+        _b16 = [("DxeMemEncryptSevLib", "BaseIoLibIntrinsicSev")]
     elif Module.BaseName == "TdTcg2Dxe":
         # B21: all functions byte-exact; the diff is library link order. Image order (vs ours):
         # BaseIoLibIntrinsicSev first (before DxePcdLib), TdxLib after DxePcdLib,
