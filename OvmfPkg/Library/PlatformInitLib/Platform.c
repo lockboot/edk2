@@ -959,28 +959,5 @@ PlatformInitEmuVariableNvStore (
   IN VOID  *EmuVariableNvStore
   )
 {
-  UINT8   *Base;
-  UINT32  Size;
-  UINT32  EmuVariableNvStoreSize;
-
-  EmuVariableNvStoreSize = 2 * PcdGet32 (PcdFlashNvStorageFtwSpareSize);
-  if ((EmuVariableNvStore == NULL) || (EmuVariableNvStoreSize == 0)) {
-    DEBUG ((DEBUG_ERROR, "Invalid EmuVariableNvStore parameter.\n"));
-    return EFI_INVALID_PARAMETER;
-  }
-
-  Base = (UINT8 *)(UINTN)PcdGet32 (PcdOvmfFlashNvStorageVariableBase);
-  Size = (UINT32)PcdGet32 (PcdFlashNvStorageVariableSize);
-  ASSERT (Size < EmuVariableNvStoreSize);
-
-  if (!PlatformValidateNvVarStore (Base, PcdGet32 (PcdCfvRawDataSize))) {
-    ASSERT (FALSE);
-    return EFI_INVALID_PARAMETER;
-  }
-
-  DEBUG ((DEBUG_INFO, "Init EmuVariableNvStore with the content in FlashNvStorage\n"));
-
-  CopyMem (EmuVariableNvStore, Base, Size);
-
   return EFI_SUCCESS;
 }

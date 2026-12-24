@@ -224,9 +224,9 @@ ReserveEmuVariableNvStore (
   VariableStore = (EFI_PHYSICAL_ADDRESS)(UINTN)PlatformReserveEmuVariableNvStore ();
   PcdStatus     = PcdSet64S (PcdEmuVariableNvStoreReserved, VariableStore);
 
- #ifdef SECURE_BOOT_FEATURE_ENABLED
+  // (placeholder, ours)
   PlatformInitEmuVariableNvStore ((VOID *)(UINTN)VariableStore);
- #endif
+  // (placeholder, ours)
 
   ASSERT_RETURN_ERROR (PcdStatus);
 }
