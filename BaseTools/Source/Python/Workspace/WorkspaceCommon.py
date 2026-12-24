@@ -365,6 +365,17 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
                 ("DxeAcpiTimerLib", "DxeHobLib"),
                 ("BasePerformanceLibNull", "DxeAcpiTimerLib"),
                 ("BoringSslLib", "BasePerformanceLibNull")]
+    elif Module.BaseName == "Tcg2Dxe":
+        # B30: the diff is library link order at the module head (code functions byte-exact bar
+        # the 4-instruction extend-rule residual). Image head order: BaseIoLibIntrinsicSev,
+        # AmdSvsmLib, TdxLib, DxePcdLib, DxeMemEncryptSevLib; our sort emits DxeMemEncryptSevLib,
+        # AmdSvsmLib, DxePcdLib before BaseIoLibIntrinsicSev/TdxLib. All five are no-constructor,
+        # so the reorder is ctor-safe (ProcessLibraryConstructorList unchanged). Single copy,
+        # keyed by BaseName. Build the image order left-to-right.
+        _b16 = [("BaseIoLibIntrinsicSev", "DxeMemEncryptSevLib", "before"),
+                ("AmdSvsmLib", "BaseIoLibIntrinsicSev"),
+                ("TdxLib", "AmdSvsmLib"),
+                ("DxePcdLib", "TdxLib")]
     for _op in _b16:
         _lib, _anchor = _op[0], _op[1]
         _before = len(_op) > 2 and _op[2] == "before"
