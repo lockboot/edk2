@@ -102,16 +102,6 @@ PvUefiVirtualAddressChangeHandler (
   mGoneVirtual = TRUE;
 }
 
-STATIC
-VOID
-EFIAPI
-PvUefiKernelPageTablesChangeHandler (
-  IN EFI_EVENT  Event,
-  IN VOID       *Context
-  )
-{
-  PvUefiKernelPageTablesEnabled ();
-}
 
 BOOLEAN
 EFIAPI
@@ -256,6 +246,16 @@ PvUefiRuntimeCreateVirtualEvent (
                 &gEfiEventVirtualAddressChangeGuid,
                 &mSvamEvent
                 );
+}
+
+VOID
+EFIAPI
+PvUefiKernelPageTablesChangeHandler (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
+  )
+{
+  PvUefiKernelPageTablesEnabled ();
 }
 
 //
