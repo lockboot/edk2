@@ -288,6 +288,12 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # the residual is .text order of two library instances. Image order: PvUefiLib after
         # BasePeCoffGetEntryPointLib (before MicrocodeLib), DebugAgentLibNull after MicrocodeLib.
         _b16 = [("PvUefiLib", "BasePeCoffGetEntryPointLib"), ("DebugAgentLibNull", "MicrocodeLib")]
+    elif Module.BaseName == "PeiCore":
+        # B19: the image links the two constructor-less NULL libs in the opposite order to our
+        # sort tiebreak -- PeCoffExtraActionLibNull before BasePerformanceLibNull (our sort emits
+        # Performance first). Single copy, so BaseName alone keys it. Re-seat ExtraActionLibNull
+        # right after BaseAcpiTimerLib (the instance just before the pair).
+        _b16 = [("PeCoffExtraActionLibNull", "BaseAcpiTimerLib")]
     for _lib, _anchor in _b16:
         _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
         if _lib in _names and _anchor in _names:
