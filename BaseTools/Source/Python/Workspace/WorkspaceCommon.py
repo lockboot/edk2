@@ -376,6 +376,18 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
                 ("AmdSvsmLib", "BaseIoLibIntrinsicSev"),
                 ("TdxLib", "AmdSvsmLib"),
                 ("DxePcdLib", "TdxLib")]
+    elif Module.BaseName == "Tcg2Pei":
+        # B31: library link order at the module head and middle (code residual is the
+        # ShouldProcessHashExtendEvent scheduler tie-break, like Tcg2Dxe). Image order (vs ours):
+        # PeiMemEncryptSevLib right after AmdSvsmLib (before TdxLib); BasePerformanceLibNull right
+        # after BaseAcpiTimerLib (before Tpm2DeviceLibDTpmSvsm); the whole PvUefiLib block right
+        # after BoringSslLib, which sits right after Tpm2DeviceLibDTpmSvsm. Our sort emits
+        # PeiMemEncryptSevLib after BaseIoLibIntrinsicSev, BasePerformanceLibNull after
+        # Tpm2CommandLib, and PvUefiLib near the end (after PeiReportStatusCodeLib). All three
+        # movers are no-constructor, so the reorder is ctor-safe. Single copy, keyed by BaseName.
+        _b16 = [("PeiMemEncryptSevLib", "AmdSvsmLib"),
+                ("BasePerformanceLibNull", "BaseAcpiTimerLib"),
+                ("PvUefiLib", "BoringSslLib")]
     elif Module.BaseName == "AmdSevDxe":
         # B32: the image runs DxeCcProbeLib's constructor right after PlatformDebugLibIoPort's
         # (slot 2); our topological sort emits DxeCcProbeLib late, so ProcessLibraryConstructorList
