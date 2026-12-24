@@ -320,6 +320,18 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # slots later. The PvUefiLib x5 movers are the LCS artifact (left untouched). Flips once
         # PlatformPei's non-exact code functions land (lane4).
         _b16 = [("MemEncryptTdxLib", "BasePerformanceLibNull")]
+    elif Module.BaseName == "PvUefiPei":
+        # B26: 110/110 function-exact; the diff is library link order (and the resulting +128 of
+        # alignment padding). Image head order: PeiMemEncryptSevLib, BaseLib,
+        # PeiServicesTablePointerLibIdt, PeiServicesLib, BaseIoLibIntrinsicSev, BaseMemoryLibRepStr
+        # (ours emits PeiServicesTablePointerLibIdt + BaseIoLibIntrinsicSev first). All six are
+        # no-constructor, so reordering is ctor-safe; built left-to-right into the image order.
+        _b16 = [("PeiMemEncryptSevLib", "PeiServicesTablePointerLibIdt", "before"),
+                ("BaseLib", "PeiMemEncryptSevLib"),
+                ("PeiServicesTablePointerLibIdt", "BaseLib"),
+                ("PeiServicesLib", "PeiServicesTablePointerLibIdt"),
+                ("BaseIoLibIntrinsicSev", "PeiServicesLib"),
+                ("BaseMemoryLibRepStr", "BaseIoLibIntrinsicSev")]
     elif Module.BaseName == "UiApp":
         # B23 rev: order portion. The real library-order mover is the no-ctor DxeMemEncryptSevLib:
         # the image links it right after TdxLib (order BaseIoLibIntrinsicSev, TdxLib,
