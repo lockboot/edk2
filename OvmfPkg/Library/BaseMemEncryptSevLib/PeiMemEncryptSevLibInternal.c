@@ -17,34 +17,15 @@
 #include <Register/Cpuid.h>
 #include <Uefi/UefiBaseType.h>
 
-/**
-   Read the workarea to determine whether SEV is enabled. If enabled,
-   then return the SevEsWorkArea pointer.
-
-  **/
-STATIC
-SEC_SEV_ES_WORK_AREA *
-EFIAPI
-GetSevEsWorkArea (
-  VOID
-  )
-{
-  OVMF_WORK_AREA  *WorkArea;
-
-  WorkArea = (OVMF_WORK_AREA *)FixedPcdGet32 (PcdOvmfWorkAreaBase);
-
-  //
-  // If its not SEV guest then SevEsWorkArea is not valid.
-  //
-  if ((WorkArea == NULL) || (WorkArea->Header.GuestType != CcGuestTypeAmdSev)) {
-    return NULL;
-  }
-
-  return (SEC_SEV_ES_WORK_AREA *)FixedPcdGet32 (PcdSevEsWorkAreaBase);
-}
+UINT64   mSevEncryptionMask = 0;
+UINT32   mSevStatus         = 0;
+BOOLEAN  mSevStatusChecked  = FALSE;
 
 /**
-  Read the SEV Status MSR value from the workarea
+  Reads and caches the SEV status MSR value and the encryption mask by
+  probing CPUID and the SEV_STATUS MSR directly.
+
+  @return  The cached SEV_STATUS MSR value.
 
   **/
 STATIC
@@ -54,14 +35,30 @@ InternalMemEncryptSevStatus (
   VOID
   )
 {
-  SEC_SEV_ES_WORK_AREA  *SevEsWorkArea;
+  UINT32                            RegEax;
+  UINT32                            RegEbx;
+  CPUID_MEMORY_ENCRYPTION_INFO_EAX  Eax;
 
-  SevEsWorkArea = GetSevEsWorkArea ();
-  if (SevEsWorkArea == NULL) {
-    return 0;
+  if (!mSevStatusChecked) {
+    //
+    // Check if the memory encryption leaf exists.
+    //
+    AsmCpuid (CPUID_EXTENDED_FUNCTION, &RegEax, NULL, NULL, NULL);
+    if (RegEax >= CPUID_MEMORY_ENCRYPTION_INFO) {
+      //
+      // CPUID Fn8000_001F[EAX] Bit 1 (Sev supported), [EBX] Bits 5:0 (C-bit position)
+      //
+      AsmCpuid (CPUID_MEMORY_ENCRYPTION_INFO, &Eax.Uint32, &RegEbx, NULL, NULL);
+      if (Eax.Bits.SevBit) {
+        mSevEncryptionMask = LShiftU64 (1, RegEbx & 0x3F);
+        mSevStatus         = AsmReadMsr32 (MSR_SEV_STATUS);
+      }
+    }
+
+    mSevStatusChecked = TRUE;
   }
 
-  return (UINT32)(UINTN)SevEsWorkArea->SevStatusMsrValue;
+  return mSevStatus;
 }
 
 /**
@@ -132,12 +129,7 @@ MemEncryptSevGetEncryptionMask (
   VOID
   )
 {
-  SEC_SEV_ES_WORK_AREA  *SevEsWorkArea;
+  InternalMemEncryptSevStatus ();
 
-  SevEsWorkArea = GetSevEsWorkArea ();
-  if (SevEsWorkArea == NULL) {
-    return 0;
-  }
-
-  return SevEsWorkArea->EncryptionMask;
+  return mSevEncryptionMask;
 }
