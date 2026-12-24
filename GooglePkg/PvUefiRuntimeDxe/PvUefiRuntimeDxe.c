@@ -70,8 +70,8 @@ STATIC VOID        *mRegisteredGetVariable = NULL;
 STATIC VOID        *mStatePtr = NULL;
 STATIC BOOLEAN     mStateB8;
 UINT32             mStateBc;
-STATIC UINT32      mStateC0;
-STATIC UINT32      mStateC4;
+UINT32             mStateC0;
+UINT32             mStateC4;
 STATIC BOOLEAN     mStateC8;
 BOOLEAN            mGoneVirtual;
 STATIC EFI_EVENT   mSvamEvent;
@@ -301,8 +301,8 @@ PvUefiKernelPageTablesChangeHandler (
   PvUefiKernelPageTablesEnabled ();
 }
 
-STATIC
 EFI_STATUS
+EFIAPI
 PvUefiRuntimeCreateVirtualEvent (
   VOID
   )
@@ -317,8 +317,8 @@ PvUefiRuntimeCreateVirtualEvent (
                 );
 }
 
-STATIC
 EFI_STATUS
+EFIAPI
 PvUefiRuntimeRegister (
   IN VOID  *GetVariable
   )
