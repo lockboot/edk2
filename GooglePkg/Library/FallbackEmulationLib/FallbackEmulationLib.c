@@ -809,7 +809,7 @@ CompareCsvTargetToBootLoader (
   IsDir          = TRUE;
 
   OpenStatus = OpenFile (CsvDir, &Shim, FileName, &ShimInfoSize, &ShimInfo, &IsDir);
-  if (IsDir || (Shim == NULL) || EFI_ERROR (OpenStatus)) {
+  if (EFI_ERROR (OpenStatus) || (Shim == NULL) || IsDir) {
     if (EFI_ERROR (OpenStatus)) {
       Status = OpenStatus;
     }
