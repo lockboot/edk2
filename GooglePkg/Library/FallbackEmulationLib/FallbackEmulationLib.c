@@ -992,7 +992,7 @@ ParseCsvAndAddBootOption (
         if (EFI_ERROR (Status)) {
           DEBUG ((DEBUG_WARN, "Unable to add load option %r.\n", Status));
         } else {
-          DEBUG ((DEBUG_INFO, "Fallback Success: Added boot option to %x.\n", Option.OptionNumber));
+          DEBUG ((DEBUG_INFO, "Fallback Success: Added boot option to %x.\n", (UINT32)Option.OptionNumber));
         }
       }
     }
@@ -1017,7 +1017,7 @@ Dump:
       DEBUG ((DEBUG_INFO, "\n"));
     }
 
-    DEBUG ((DEBUG_INFO, "%c(0x%x), ", *Ptr, (UINT8)*Ptr));
+    DEBUG ((DEBUG_INFO, "%c(0x%x), ", (UINT8)*Ptr, *Ptr));
   }
 
   DEBUG ((DEBUG_INFO, "\n"));
