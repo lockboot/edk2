@@ -686,11 +686,11 @@ STATIC
 VOID
 CopyFromSharedPages (
   IN VOID   *Dst,
-  IN VOID   *Shared,
-  IN UINTN  Size
+  IN UINTN  Size,
+  IN VOID   *Shared
   )
 {
-  if ((Size != 0) && PvUefiIsConfidential ()) {
+  if ((Size != 0) & PvUefiIsConfidential ()) {
     CopyMem (Dst, Shared, Size);
   }
 }
@@ -1267,8 +1267,8 @@ PvUefiPkcs7GetSigners (
     if (mRequest.Header.RequestSize == 0) {
       ASSERT (StackIn == mRequest.u.Pkcs7GetSigners.BufferSize);
       ASSERT (CertIn == mRequest.u.Pkcs7GetSigners.CertSize);
-      CopyFromSharedPages (CertStack, StackShared, *StackLength);
-      CopyFromSharedPages (TrustedCert, CertShared, *CertLength);
+      CopyFromSharedPages (CertStack, *StackLength, StackShared);
+      CopyFromSharedPages (TrustedCert, *CertLength, CertShared);
     }
 
     FreeSharedPages (StackShared, StackIn);
