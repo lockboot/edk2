@@ -4960,7 +4960,7 @@ TdVmCall (
 **/
 UINT64
 EFIAPI
-TdVmCallStreamGce (
+TdVmCallGce (
   IN UINT64    Selector,
   IN UINT64    ByteCount,
   IN UINT64    Direction,

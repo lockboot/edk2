@@ -296,7 +296,6 @@
   X64/ReadEflags.nasm| MSFT
 
   X64/TdCall.nasm
-  X64/TdVmCallStream.nasm
   X64/TdVmcall.nasm
   X64/TdProbe.c
 

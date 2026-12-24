@@ -309,7 +309,7 @@ PvUefiStreamOut (
       : "r" (Buffer + Index)
       : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm14", "xmm15", "memory"
       );
-    TdVmCallStreamGce (0x1E, 0x100, 1, 0xAD90, 0, NULL);
+    TdVmCallGce (0x1E, 0x100, 1, 0xAD90, 0, NULL);
     ByteCount -= 0x100;
   }
   if (Index < Total) {
@@ -323,7 +323,7 @@ PvUefiStreamOut (
       : "r" (Staging)
       : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", "xmm8", "xmm9", "xmm10", "xmm11", "xmm12", "xmm13", "xmm14", "xmm15", "memory"
       );
-    TdVmCallStreamGce (0x1E, ByteCount, 1, 0xAD90, 0, NULL);
+    TdVmCallGce (0x1E, ByteCount, 1, 0xAD90, 0, NULL);
   }
 }
 VOID
@@ -341,7 +341,7 @@ PvUefiStreamIn (
   Total     = (UINT32)Count;
   ByteCount = Total * sizeof (UINT32);
   for (Index = 0; Index + 0x40 <= Total; Index += 0x40) {
-    TdVmCallStreamGce (0x1E, 0x100, 0, 0xAD90, 0, &Status);
+    TdVmCallGce (0x1E, 0x100, 0, 0xAD90, 0, &Status);
     __asm__ __volatile__ (
       "movdqu %%xmm0, (%0) \n\t"  "movdqu %%xmm1, 0x10(%0) \n\t"  "movdqu %%xmm2, 0x20(%0) \n\t"  "movdqu %%xmm3, 0x30(%0) \n\t"
       "movdqu %%xmm4, 0x40(%0) \n\t"  "movdqu %%xmm5, 0x50(%0) \n\t"  "movdqu %%xmm6, 0x60(%0) \n\t"  "movdqu %%xmm7, 0x70(%0) \n\t"
@@ -354,7 +354,7 @@ PvUefiStreamIn (
     ByteCount -= 0x100;
   }
   if (Index < Total) {
-    TdVmCallStreamGce (0x1E, ByteCount, 0, 0xAD90, 0, &Status);
+    TdVmCallGce (0x1E, ByteCount, 0, 0xAD90, 0, &Status);
     __asm__ __volatile__ (
       "movdqu %%xmm0, (%0) \n\t"  "movdqu %%xmm1, 0x10(%0) \n\t"  "movdqu %%xmm2, 0x20(%0) \n\t"  "movdqu %%xmm3, 0x30(%0) \n\t"
       "movdqu %%xmm4, 0x40(%0) \n\t"  "movdqu %%xmm5, 0x50(%0) \n\t"  "movdqu %%xmm6, 0x60(%0) \n\t"  "movdqu %%xmm7, 0x70(%0) \n\t"
