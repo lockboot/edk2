@@ -50,7 +50,7 @@ PvUefiPeiGetNextVariableName (
   return PvUefiGetNextVariableName (VariableNameSize, VariableName, VariableGuid);
 }
 
-STATIC CONST EFI_PEI_READ_ONLY_VARIABLE2_PPI  mPvUefiReadOnlyVariable2Ppi = {
+CONST EFI_PEI_READ_ONLY_VARIABLE2_PPI  mPvUefiReadOnlyVariable2Ppi = {
   PvUefiPeiGetVariable,
   PvUefiPeiGetNextVariableName
 };
