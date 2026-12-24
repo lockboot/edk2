@@ -423,9 +423,14 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # PeiMemEncryptSevLib after BaseIoLibIntrinsicSev, BasePerformanceLibNull after
         # Tpm2CommandLib, and PvUefiLib near the end (after PeiReportStatusCodeLib). All three
         # movers are no-constructor, so the reorder is ctor-safe. Single copy, keyed by BaseName.
+        # B95 (lane5): gapwalk shows the image links RegisterFilterLibNull's no-constructor
+        # filter stubs (FilterBefore*/After* Io/MmIo/Msr) between TdxLib (TdSharedPageMask) and
+        # BaseIoLibIntrinsicSev (IoOr8); our sort emits them late, after IoWriteFifo8. Re-seat
+        # FilterLibNull before BaseIoLibIntrinsicSev. No ctor, ctor-safe (same item as B40/B48).
         _b16 = [("PeiMemEncryptSevLib", "AmdSvsmLib"),
                 ("BasePerformanceLibNull", "BaseAcpiTimerLib"),
-                ("PvUefiLib", "BoringSslLib")]
+                ("PvUefiLib", "BoringSslLib"),
+                ("FilterLibNull", "BaseIoLibIntrinsicSev", "before")]
     elif Module.BaseName == "SecurityStubDxe":
         # B49 (lane4): library head order (SecurityStubDxe's own functions are lane2's). The image
         # links BaseIoLibIntrinsicSev FIRST (IoRead8 at .text 0x240), then AmdSvsmLib, CcExitLib,
