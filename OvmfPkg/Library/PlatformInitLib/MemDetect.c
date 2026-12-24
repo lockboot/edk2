@@ -51,6 +51,9 @@ PlatformQemuUc32BaseInitialization (
   IN OUT EFI_HOB_PLATFORM_INFO  *PlatformInfoHob
   )
 {
+  FIRMWARE_CONFIG_ITEM  FwCfgItem;
+  UINTN                 FwCfgSize;
+
   if (PlatformInfoHob->HostBridgeDevId == 0xffff /* microvm */) {
     return;
   }
@@ -93,6 +96,12 @@ PlatformQemuUc32BaseInitialization (
   //
   PlatformInfoHob->Uc32Size = GetPowerOfTwo32 ((UINT32)(SIZE_4GB - PlatformInfoHob->LowMemory));
   PlatformInfoHob->Uc32Base = (UINT32)(SIZE_4GB - PlatformInfoHob->Uc32Size);
+  if (QemuFwCfgFindFile ("etc/pci-mmio32-hole-base", &FwCfgItem, &FwCfgSize) == RETURN_SUCCESS) {
+    QemuFwCfgSelectItem (FwCfgItem);
+    QemuFwCfgReadBytes (sizeof (PlatformInfoHob->Uc32Base), &PlatformInfoHob->Uc32Base);
+    PlatformInfoHob->Uc32Size = GetPowerOfTwo32 ((UINT32)(SIZE_4GB - PlatformInfoHob->Uc32Base));
+  }
+
   //
   // Assuming that LowerMemorySize is at least 1 byte, Uc32Size is at most 2GB.
   // Therefore Uc32Base is at least 2GB.
@@ -343,15 +352,6 @@ GetPvhMemmapEntries (
 
 //
 // (placeholder, ours)
-//
-//
-//
-//
-//
-//
-//
-//
-//
 //
 //
 //
