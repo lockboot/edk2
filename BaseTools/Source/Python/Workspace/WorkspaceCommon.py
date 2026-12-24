@@ -348,13 +348,18 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
     elif Module.BaseName == "TdTcg2Dxe":
         # B21: all functions byte-exact; the diff is library link order. Image order (vs ours):
         # BaseIoLibIntrinsicSev first (before DxePcdLib), TdxLib after DxePcdLib,
-        # UefiMemoryAllocationLib after BaseLib, BoringSslLib last (after DxeAcpiTimerLib).
-        # Single copy, keyed by BaseName. ("before" anchor used for the IoLib head move.)
+        # UefiMemoryAllocationLib after BaseLib. Rev (lane3, gapwalk): the image links
+        # BasePerformanceLibNull right after DxeAcpiTimerLib and before BoringSslLib -- its three
+        # no-ctor stubs (StartPerformanceMeasurementEx/EndPerformanceMeasurementEx = xor;ret,
+        # PerformanceMeasurementEnabled = 9B) sit between AcpiTimerLibConstructor and SHA384_Init in
+        # the image, but our sort emits them ~0x76c0 (the ~0x3000 cascade gapwalk pinned). No
+        # constructor, so ctor-safe. Single copy, keyed by BaseName.
         _b16 = [("BaseIoLibIntrinsicSev", "DxePcdLib", "before"),
                 ("TdxLib", "DxePcdLib"),
                 ("UefiMemoryAllocationLib", "BaseLib"),
                 ("DxeAcpiTimerLib", "DxeHobLib"),
-                ("BoringSslLib", "DxeAcpiTimerLib")]
+                ("BasePerformanceLibNull", "DxeAcpiTimerLib"),
+                ("BoringSslLib", "BasePerformanceLibNull")]
     for _op in _b16:
         _lib, _anchor = _op[0], _op[1]
         _before = len(_op) > 2 and _op[2] == "before"
