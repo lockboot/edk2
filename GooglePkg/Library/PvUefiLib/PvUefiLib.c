@@ -830,10 +830,48 @@ PvUefiMaxDataSize (
 
 
 
+STATIC VOID PvUefiInitRequest (UINT32 Call);
+EFI_STATUS  EFIAPI  PvUefiLogBootInfo (IN UINT32 Event, IN EFI_STATUS Status);
+EFI_STATUS
+EFIAPI
+PvUefiLogBootInfoEvent3 (
+  VOID
+  )
+{
+  return PvUefiLogBootInfo (3, 0);
+}
+#line 1309
+EFI_STATUS
+EFIAPI
+PvUefiLogBootInfo (
+  IN  UINT32      Event,
+  IN  EFI_STATUS  Status
+  )
+{
+  UINT64  *Args;
 
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
 
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
 
-VOID
+  PvUefiInitRequest (PvUefiCallLogBootInfo);
+
+  Args    = (UINT64 *)mRequest.Raw;
+  Args[0] = Event;
+  Args[1] = (UINT64)Status;
+
+  PvUefiCall ();
+
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
+  }
+
+  return (EFI_STATUS)mRequest.Header.RequestSize;
+}
+#line 804
+STATIC VOID
 PvUefiInitRequest (
   UINT32  Call
   )
@@ -1380,45 +1418,7 @@ PvUefiX509GetTbsCert (
 // PvUefiLogBootInfo's numbering so its embedded __LINE__, and every later __LINE__ in this file, is
 // unchanged for every PvUefiLib consumer.
 //
-EFI_STATUS  EFIAPI  PvUefiLogBootInfo (IN UINT32 Event, IN EFI_STATUS Status);
-EFI_STATUS
-EFIAPI
-PvUefiLogBootInfoEvent3 (
-  VOID
-  )
-{
-  return PvUefiLogBootInfo (3, 0);
-}
-#line 1309
-EFI_STATUS
-EFIAPI
-PvUefiLogBootInfo (
-  IN  UINT32      Event,
-  IN  EFI_STATUS  Status
-  )
-{
-  UINT64  *Args;
-
-  if (!PvUefiGoneVirtual ()) {
-    PERF_FUNCTION_BEGIN ();
-  }
-
-  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
-
-  PvUefiInitRequest (PVUEFI_CALL_LOG_BOOT_INFO);
-
-  Args    = (UINT64 *)mRequest.Raw;
-  Args[0] = Event;
-  Args[1] = (UINT64)Status;
-
-  PvUefiCall ();
-
-  if (!PvUefiGoneVirtual ()) {
-    PERF_FUNCTION_END ();
-  }
-
-  return (EFI_STATUS)mRequest.Header.RequestSize;
-}
+#line 1338
 
 //
 // (placeholder, ours) -- 13 source lines held here, line-for-line. Google's PvUefiLib.c keeps
