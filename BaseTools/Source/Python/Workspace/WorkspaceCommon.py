@@ -253,6 +253,20 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
     # The DAG Topo sort produces the destructor order, so the list of constructors must generated in the reverse order
     #
     SortedLibraryList.reverse()
+    #
+    # PATCHES B1: match Google's image link order for the TDX I/O backend. In a handful of
+    # modules BaseTools' reverse-topo sort + Q LIFO pushes TdxLib -- the no-constructor
+    # backend that BaseIoLibIntrinsicSev's TDX path calls -- to the very FRONT of the link
+    # list (slot 1), far from its consumer. Google's Blaze link instead keeps it next to
+    # that consumer. Only when TdxLib has landed at the front do we re-seat it immediately
+    # after BaseIoLibIntrinsicSev. Modules where the sort already placed TdxLib near IoLib
+    # (not at the front) are left untouched, so their byte-identical layout is preserved.
+    #
+    _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
+    if _names[:1] == ["TdxLib"] and "BaseIoLibIntrinsicSev" in _names:
+        _tdx = SortedLibraryList.pop(0)
+        _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
+        SortedLibraryList.insert(_names.index("BaseIoLibIntrinsicSev") + 1, _tdx)
     Module.LibInstances = SortedLibraryList
     SortedLibraryList = [lib.SetReferenceModule(Module) for lib in SortedLibraryList]
     return SortedLibraryList
