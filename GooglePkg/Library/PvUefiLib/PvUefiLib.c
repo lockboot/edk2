@@ -911,63 +911,54 @@ PvUefiGetVariable (
   UINTN       OutSize;
   BOOLEAN     TooSmall;
 
-  if (VendorGuid == NULL) {
-    return EFI_INVALID_PARAMETER;
-  }
-
-  if (VariableName == NULL) {
-    return EFI_INVALID_PARAMETER;
-  }
-
-  if (DataSize == NULL) {
-    return EFI_INVALID_PARAMETER;
-  }
-
-  if (!PvUefiGoneVirtual ()) {
-    PERF_FUNCTION_BEGIN ();
-  }
-
-  Size = *DataSize;
-  DEBUG ((DEBUG_VARIABLE, "PvUefi: GetVariable(%s, %g, %d)\n", VariableName, VendorGuid, *DataSize));
-
-  PvUefiInitRequest (PvUefiCallGetVariable);
-
-  MaxSize = PvUefiMaxDataSize ();
-  if (*DataSize > MaxSize) {
-    DEBUG ((DEBUG_VARIABLE, "PvUefi: Changing data size to maximun size: %d\n", MaxSize));
-    Size = MaxSize;
-  }
-
-  StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
-  mRequest.u.GetVariable.VendorGuid = *VendorGuid;
-  if (Data != NULL) {
-    mRequest.u.GetVariable.DataSize = Size;
-  }
-
-  PvUefiCall ();
-
-  Status = (EFI_STATUS)mRequest.Header.RequestSize;
-  if (!EFI_ERROR (Status)) {
-    OutSize   = mRequest.u.GetVariable.DataSize;
-    Status    = EFI_BUFFER_TOO_SMALL;
-    TooSmall  = (BOOLEAN)(*DataSize < OutSize);
-    *DataSize = OutSize;
-    if (!TooSmall) {
-      Status = EFI_INVALID_PARAMETER;
+  Status = EFI_INVALID_PARAMETER;
+  if ((VendorGuid != NULL) && (VariableName != NULL) && (DataSize != NULL)) {
+    Size = *DataSize;
+    if (!PvUefiGoneVirtual ()) {
+      PERF_FUNCTION_BEGIN ();
     }
 
-    if (!(TooSmall || (Data == NULL))) {
-      CopyMem (Data, mRequest.u.GetVariable.Data, OutSize);
-      if (Attributes != NULL) {
-        *Attributes = mRequest.u.GetVariable.Attributes;
+    DEBUG ((DEBUG_VARIABLE, "PvUefi: GetVariable(%s, %g, %d)\n", VariableName, VendorGuid, *DataSize));
+
+    PvUefiInitRequest (PvUefiCallGetVariable);
+
+    MaxSize = PvUefiMaxDataSize ();
+    if (*DataSize > MaxSize) {
+      DEBUG ((DEBUG_VARIABLE, "PvUefi: Changing data size to maximun size: %d\n", MaxSize));
+      Size = MaxSize;
+    }
+
+    StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
+    mRequest.u.GetVariable.VendorGuid = *VendorGuid;
+    if (Data != NULL) {
+      mRequest.u.GetVariable.DataSize = Size;
+    }
+
+    PvUefiCall ();
+
+    Status = (EFI_STATUS)mRequest.Header.RequestSize;
+    if (!EFI_ERROR (Status)) {
+      OutSize   = mRequest.u.GetVariable.DataSize;
+      Status    = EFI_BUFFER_TOO_SMALL;
+      TooSmall  = (BOOLEAN)(*DataSize < OutSize);
+      *DataSize = OutSize;
+      if (!TooSmall) {
+        Status = EFI_INVALID_PARAMETER;
       }
 
-      Status = (EFI_STATUS)mRequest.Header.RequestSize;
-    }
-  }
+      if (!(TooSmall || (Data == NULL))) {
+        CopyMem (Data, mRequest.u.GetVariable.Data, OutSize);
+        if (Attributes != NULL) {
+          *Attributes = mRequest.u.GetVariable.Attributes;
+        }
 
-  if (!PvUefiGoneVirtual ()) {
-    PERF_FUNCTION_END ();
+        if (!PvUefiGoneVirtual ()) {
+          PERF_FUNCTION_END ();
+        }
+
+        return (EFI_STATUS)mRequest.Header.RequestSize;
+      }
+    }
   }
 
   return Status;
@@ -1145,6 +1136,15 @@ PvUefiRegisterLockedVariable (
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
+
+
+
+
+
+
+
+
+
 
 
 
