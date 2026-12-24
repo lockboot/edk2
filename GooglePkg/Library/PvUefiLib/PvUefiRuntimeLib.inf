@@ -20,6 +20,8 @@
 
 [Sources]
   PvUefiLib.c
+  # Split for link placement (ours, PATCHES B46).
+  PvUefiConfidential.c
 
 [Packages]
   MdePkg/MdePkg.dec

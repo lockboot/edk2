@@ -240,39 +240,39 @@ PvUefiSnpKnownApicIdsSupported (
 
 
 extern BOOLEAN  mGoneVirtual;
+// Confidential predicates split for link placement (ours, PATCHES B46).
+
+
+
+
+BOOLEAN  PVUEFI_GV_ABI    PvUefiGoneVirtual (VOID);
 #ifndef PVUEFI_INSTANCE_CRYPT
-BOOLEAN  PVUEFI_GV_ABI __attribute__ ((noinline))
-PvUefiGoneVirtual (
-  VOID
-  )
-{
-  return (BOOLEAN)(PVUEFI_GONE_VIRTUAL);
-}
-#else
-BOOLEAN  PVUEFI_GV_ABI  PvUefiGoneVirtual (VOID);
+BOOLEAN  PVUEFI_CONF_ABI  PvUefiIsConfidential (VOID);
+BOOLEAN                   PvUefiRequestInPlace (VOID);
 #endif
+
 #line 267
-BOOLEAN
-PVUEFI_CONF_ABI
-PvUefiIsConfidential (
-  VOID
-  )
-{
-  return (BOOLEAN)(MemEncryptSevIsEnabled () || PvUefiTdxEnabled ());
-}
-STATIC
-BOOLEAN
-PvUefiRequestInPlace (
-  VOID
-  ) __attribute__ ((noinline));
-STATIC
-BOOLEAN
-PvUefiRequestInPlace (
-  VOID
-  )
-{
-  return (BOOLEAN)(!PvUefiIsConfidential () || PvUefiGoneVirtual ());
-}
+#ifdef PVUEFI_INSTANCE_CRYPT
+BOOLEAN  PVUEFI_CONF_ABI  PvUefiIsConfidential (VOID) { return (BOOLEAN)(MemEncryptSevIsEnabled () || PvUefiTdxEnabled ()); }
+STATIC BOOLEAN PvUefiRequestInPlace (VOID) __attribute__ ((noinline));
+STATIC BOOLEAN PvUefiRequestInPlace (VOID) { return (BOOLEAN)(!PvUefiIsConfidential () || PvUefiGoneVirtual ()); }
+#endif
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 VOID
 PvUefiStreamOut (
