@@ -1039,7 +1039,7 @@ ProcessCsv (
   VOID        *Csv;
   UINTN       CsvSize;
 
-  if (!((CsvDir != NULL) && (CsvFile != NULL) && (BootLoader != NULL) && (DeviceHandle != NULL))) {
+  if ((CsvDir == NULL) || (CsvFile == NULL) || (BootLoader == NULL) || (DeviceHandle == NULL)) {
     DEBUG ((DEBUG_WARN, "%a: One Handle was NULL\n", __func__));
     return EFI_INVALID_PARAMETER;
   }
