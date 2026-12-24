@@ -437,7 +437,12 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # TdxLib; our sort emits AmdSvsmLib (AmdSvsmSnpGetCaa) first, pushing BaseIoLibIntrinsicSev
         # later. targetorder confirms the target head run order. Re-seat BaseIoLibIntrinsicSev before
         # AmdSvsmLib. No constructor, so ProcessLibraryConstructorList is unchanged.
-        _b16 = [("BaseIoLibIntrinsicSev", "AmdSvsmLib", "before")]
+        # B101 (lane6): the image links BasePerformanceLibNull's stubs (LogPerformanceMeasurement,
+        # LogPerformanceMeasurementEnabled) right after DxeAcpiTimerLib's AcpiTimerLibConstructor;
+        # our sort emits them ~2883 bytes later (after PvUefiTdxProbeLib/MemEncryptTdx). Re-seat
+        # BasePerformanceLibNull right after DxeAcpiTimerLib. No constructor, so ctor-safe.
+        _b16 = [("BaseIoLibIntrinsicSev", "AmdSvsmLib", "before"),
+                ("BasePerformanceLibNull", "DxeAcpiTimerLib")]
     elif Module.BaseName == "AmdSevDxe":
         # B32: the image runs DxeCcProbeLib's constructor right after PlatformDebugLibIoPort's
         # (slot 2); our topological sort emits DxeCcProbeLib late, so ProcessLibraryConstructorList
