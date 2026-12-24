@@ -698,8 +698,8 @@ CopyFromSharedPages (
 STATIC
 VOID
 FreeSharedPages (
-  IN UINTN  Size,
-  IN VOID   *Buffer
+  IN VOID   *Buffer,
+  IN UINTN  Size
   )
 {
   UINTN  Pages;
@@ -1171,9 +1171,9 @@ PvUefiAuthenticodeVerify (
 
   PvUefiCall ();
 
-  FreeSharedPages (DataSize, AuthShared);
-  FreeSharedPages (CertSize, CertShared);
-  FreeSharedPages (HashSize, HashShared);
+  FreeSharedPages (AuthShared, DataSize);
+  FreeSharedPages (CertShared, CertSize);
+  FreeSharedPages (HashShared, HashSize);
 
   PERF_FUNCTION_END ();
 
@@ -1262,11 +1262,11 @@ PvUefiPkcs7GetSigners (
       CopyFromSharedPages (TrustedCert, CertShared, *CertLength);
     }
 
-    FreeSharedPages (StackIn, StackShared);
-    FreeSharedPages (CertIn, CertShared);
+    FreeSharedPages (StackShared, StackIn);
+    FreeSharedPages (CertShared, CertIn);
   }
 
-  FreeSharedPages (P7Length, P7Shared);
+  FreeSharedPages (P7Shared, P7Length);
 
   PERF_FUNCTION_END ();
 
@@ -1298,10 +1298,10 @@ PvUefiX509GetTbsCert (
     // the caller's Cert buffer.
     //
     *TBSCert = (UINT8 *)Cert +
-               ((UINTN)mRequest.u.X509GetTbsCert.TbsCert - (UINTN)CertShared);
+               ((UINTN)mRequest.u.X509GetTbsCert.TbsCert - (UINTN)mRequest.u.X509GetTbsCert.Cert);
     *TBSCertSize = mRequest.u.X509GetTbsCert.TbsCertSize;
   }
-  FreeSharedPages (CertSize, CertShared);
+  FreeSharedPages (CertShared, CertSize);
   PERF_FUNCTION_END ();
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
