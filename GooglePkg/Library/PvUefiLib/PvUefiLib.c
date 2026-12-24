@@ -289,7 +289,7 @@ PvUefiRequestInPlace (
 VOID
 PvUefiStreamOut (
   IN  CONST UINT32  *Buffer,
-  IN  UINTN         Count
+  IN  UINT32        Count
   )
 {
   UINT32  Index;
@@ -329,7 +329,7 @@ PvUefiStreamOut (
 VOID
 PvUefiStreamIn (
   OUT UINT32  *Buffer,
-  IN  UINTN   Count
+  IN  UINT32  Count
   )
 {
   UINT32  Index;
