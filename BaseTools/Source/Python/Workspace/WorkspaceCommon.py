@@ -411,7 +411,14 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
                 ("BaseIoLibIntrinsicSev", "AmdSvsmLib", "before")]
     elif Module.BaseName == "PlatformDxe":
         # B33: DxeCcProbeLib right after PlatformDebugLibIoPort, as the image (see B32/G117).
-        _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort")]
+        # B41 (lane4): library head order. Image: BaseIoLibIntrinsicSev, TdxLib,
+        # DxeMemEncryptSevLib; our sort emits DxeMemEncryptSevLib, TdxLib, BaseIoLibIntrinsicSev.
+        # Re-seat BaseIoLibIntrinsicSev to the front (before DxeMemEncryptSevLib) and TdxLib right
+        # after it. All three are no-constructor, so ctor-safe (ProcessLibraryConstructorList
+        # unchanged by these; the DxeCcProbeLib op above is the only ctor move).
+        _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort"),
+                ("BaseIoLibIntrinsicSev", "DxeMemEncryptSevLib", "before"),
+                ("TdxLib", "BaseIoLibIntrinsicSev")]
     elif Module.BaseName == "PvUefiRuntimeDxe":
         # B34: DxeCcProbeLib right after PlatformDebugLibIoPort, as the image (see B32/G117). Residual
         # (lane2): the image runs DxeHobLib's constructor before DxePciLibI440FxQ35's
