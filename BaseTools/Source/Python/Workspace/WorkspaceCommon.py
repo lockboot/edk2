@@ -438,7 +438,12 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort"),
                 ("UefiDevicePathLibDevicePathProtocol", "UefiRuntimeServicesTableLib"),
                 ("BaseIoLibIntrinsicSev", "AmdSvsmLib", "before"),
-                ("FilterLibNull", "BaseIoLibIntrinsicSev", "before")]
+                ("FilterLibNull", "BaseIoLibIntrinsicSev", "before"),
+                # B62: PvUefiTdxProbeLib's PvUefiTdxEnabled is emitted before
+                # BasePerformanceLibNull's LogPerformanceMeasurement/LogPerformanceMeasurementEnabled;
+                # the image links PvUefiTdxProbeLib after them (same sub-5-insn item as B60/B61).
+                # No ctor, ctor-safe.
+                ("PvUefiTdxProbeLib", "BasePerformanceLibNull")]
     elif Module.BaseName == "PlatformDxe":
         # B33: DxeCcProbeLib right after PlatformDebugLibIoPort, as the image (see B32/G117).
         # B41 (lane4): library head order. Image: BaseIoLibIntrinsicSev, TdxLib,
