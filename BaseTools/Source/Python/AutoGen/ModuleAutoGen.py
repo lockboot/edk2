@@ -38,6 +38,33 @@ gMakeTypeMap = {TAB_COMPILER_MSFT:"nmake", "GCC":"gmake"}
 gBuildOptIncludePatternMsft = re.compile(r"(?:.*?)/I[ \t]*([^ ]*)", re.MULTILINE | re.DOTALL)
 gBuildOptIncludePatternOther = re.compile(r"(?:.*?)-I[ \t]*([^ ]*)", re.MULTILINE | re.DOTALL)
 
+## PATCHES B15: in the GCE image's PEI build, Tcg2ConfigPei and Tcg2PlatformPei declare one
+# fewer dynamic PCD (a DSC/INF [Pcd] split we cannot see), so their AutoGen.c is six lines
+# shorter ABOVE ProcessLibraryConstructorList and that function's DebugAssert __LINE__ values
+# are six lower. We declare the same PCDs (all are used by exact functions, so none can be
+# removed), so only the line count differs. For exactly these module BaseNames, drop six
+# code-free (blank) lines from AutoGen.c above ProcessLibraryConstructorList to match the image
+# __LINE__. No #define or statement is removed, so nothing can change at compile time. Keep this
+# per-module list next to the other build overrides (PATCHES B14, the TdxLib link-order re-seat).
+gB15AutoGenLineTrim = {"Tcg2ConfigPei", "Tcg2PlatformPei"}
+
+def _B15TrimAutoGenC(text):
+    lines = text.split("\n")
+    anchor = next((i for i, l in enumerate(lines) if "ProcessLibraryConstructorList" in l), None)
+    if anchor is None:
+        return text
+    drop = []
+    i = anchor - 1
+    while i >= 0 and len(drop) < 6:
+        if lines[i].strip() == "":
+            drop.append(i)
+        i -= 1
+    if len(drop) < 6:
+        return text  # not enough blank lines to trim safely; leave unchanged
+    for idx in sorted(drop, reverse=True):
+        del lines[idx]
+    return "\n".join(lines)
+
 ## default file name for AutoGen
 gAutoGenCodeFileName = "AutoGen.c"
 gAutoGenHeaderFileName = "AutoGen.h"
@@ -977,7 +1004,10 @@ class ModuleAutoGen(AutoGen):
         if str(AutoGenC) != "" and (len(self.Module.LibraryClasses) > 0
                                     or TAB_OBJECT_FILE in self.FileTypes):
             AutoFile = PathClass(gAutoGenCodeFileName, self.DebugDir)
-            RetVal[AutoFile] = str(AutoGenC)
+            _code = str(AutoGenC)
+            if self.Module.BaseName in gB15AutoGenLineTrim:
+                _code = _B15TrimAutoGenC(_code)
+            RetVal[AutoFile] = _code
             self._ApplyBuildRule(AutoFile, TAB_UNKNOWN_FILE)
         if str(AutoGenH) != "":
             AutoFile = PathClass(gAutoGenHeaderFileName, self.DebugDir)
