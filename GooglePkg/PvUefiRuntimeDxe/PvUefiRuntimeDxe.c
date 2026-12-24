@@ -73,7 +73,7 @@ UINT32             mStateBc;
 STATIC UINT32      mStateC0;
 STATIC UINT32      mStateC4;
 STATIC BOOLEAN     mStateC8;
-STATIC BOOLEAN     mGoneVirtual;
+BOOLEAN            mGoneVirtual;
 STATIC EFI_EVENT   mSvamEvent;
 STATIC EFI_EVENT   mReadyToBootEvent;
 STATIC EFI_EVENT   mExitBootServicesEvent;
