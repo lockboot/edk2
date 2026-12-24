@@ -443,7 +443,7 @@ AmdSevInitialize (
 {
   UINT64         EncryptionMask;
   RETURN_STATUS  PcdStatus;
-
+  RETURN_STATUS  Status;
   //
   // Check if SEV is enabled
   //
@@ -531,12 +531,12 @@ AmdSevInitialize (
   PcdStatus = PcdSet64S (PcdPvUefiRequestSize, FixedPcdGet64 (PcdOvmfPvUefiSharedMemSize));
   ASSERT_RETURN_ERROR (PcdStatus);
 
-  PcdStatus = MemEncryptSevClearPageEncMask (
+  Status = MemEncryptSevClearPageEncMask (
                 0,
                 FixedPcdGet64 (PcdOvmfPvUefiSharedMemBase),
                 EFI_SIZE_TO_PAGES (FixedPcdGet64 (PcdOvmfPvUefiSharedMemSize))
                 );
-  ASSERT_RETURN_ERROR (PcdStatus);
+  ASSERT_RETURN_ERROR (Status);
 
   BuildMemoryAllocationHob (
     FixedPcdGet64 (PcdOvmfPvUefiSharedMemBase),

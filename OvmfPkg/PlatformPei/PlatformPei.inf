@@ -48,8 +48,8 @@
   gEfiMemoryTypeInformationGuid
   gFdtHobGuid
   gUefiOvmfPkgPlatformInfoGuid
-  gTcg800155PlatformIdEventHobGuid              ## SOMETIMES_PRODUCES
   gGhcbApicIdsGuid
+  gTcg800155PlatformIdEventHobGuid              ## SOMETIMES_PRODUCES
   # AutoGen __LINE__ count fillers (placeholder, ours); see commit message.
   gEfiAcpiTableGuid
   gEfiAcpi10TableGuid
