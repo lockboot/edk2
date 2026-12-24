@@ -582,6 +582,34 @@ MeasureCRTMVersion (
            );
 }
 
+// B99: the image emits MeasureNonHostInfo immediately before GetFvName in Tcg2Pei.obj; place its
+// definition here (its only caller is PeimEntryMP). The #line below restores GetFvName's original
+// line number so every downstream DebugAssert __LINE__ (the G46 calibration) is unchanged.
+EFI_STATUS
+MeasureNonHostInfo (
+  VOID
+  )
+{
+  GCE_NONHOST_INFO   NonHostInfo;
+  TCG_PCR_EVENT_HDR  TcgEventHdr;
+
+  BuildNonHostInfo (&NonHostInfo);
+
+  TcgEventHdr.PCRIndex  = 0;
+  TcgEventHdr.EventType = EV_NONHOST_INFO;
+  TcgEventHdr.EventSize = sizeof (NonHostInfo);
+
+  return HashLogExtendEvent (
+           &mEdkiiTcgPpi,
+           0,
+           (UINT8 *)&NonHostInfo,
+           sizeof (NonHostInfo),
+           &TcgEventHdr,
+           (UINT8 *)&NonHostInfo
+           );
+}
+
+#line 585
 /**
   Get the FvName from the FV header.
 
@@ -1207,30 +1235,4 @@ Done:
   ASSERT_EFI_ERROR (Status2);
 
   return Status;
-}
-
-// GCE_NONHOST_INFO and BuildNonHostInfo live in PvUefiLib (declared in PvUefiLib.h); the image
-// emits BuildNonHostInfo at the end of PvUefiLib.obj, after PvUefiGetFirmwareInfo.
-EFI_STATUS
-MeasureNonHostInfo (
-  VOID
-  )
-{
-  GCE_NONHOST_INFO   NonHostInfo;
-  TCG_PCR_EVENT_HDR  TcgEventHdr;
-
-  BuildNonHostInfo (&NonHostInfo);
-
-  TcgEventHdr.PCRIndex  = 0;
-  TcgEventHdr.EventType = EV_NONHOST_INFO;
-  TcgEventHdr.EventSize = sizeof (NonHostInfo);
-
-  return HashLogExtendEvent (
-           &mEdkiiTcgPpi,
-           0,
-           (UINT8 *)&NonHostInfo,
-           sizeof (NonHostInfo),
-           &TcgEventHdr,
-           (UINT8 *)&NonHostInfo
-           );
 }
