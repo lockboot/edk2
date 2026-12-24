@@ -335,6 +335,7 @@ Tcg2MeasureGptTable (
     //
     // If Tcg2Protocol is installed, then Measure GPT data with this protocol.
     //
+    if (PcdGetBool (PcdCcMeasureAlsoToTpm)) {
     Status = Tcg2Protocol->HashLogExtendEvent (
                              Tcg2Protocol,
                              0,
@@ -347,6 +348,7 @@ Tcg2MeasureGptTable (
     }
 
     DEBUG ((DEBUG_INFO, "DxeTpm2MeasureBootHandler - Tcg2 MeasureGptTable - %r\n", Status));
+    }
   }
 
 Exit:
@@ -365,8 +367,6 @@ Exit:
   return Status;
 }
 
-// (placeholder, ours)
-// (placeholder, ours)
 // (placeholder, ours)
 // (placeholder, ours)
 // (placeholder, ours)
@@ -529,6 +529,7 @@ Tcg2MeasurePeImage (
                            );
     DEBUG ((DEBUG_INFO, "DxeTpm2MeasureBootHandler - Cc MeasurePeImage - %r\n", Status));
   } else if (Tcg2Protocol != NULL) {
+    if (PcdGetBool (PcdCcMeasureAlsoToTpm)) {
     Status = Tcg2Protocol->HashLogExtendEvent (
                              Tcg2Protocol,
                              PE_COFF_IMAGE,
@@ -537,6 +538,7 @@ Tcg2MeasurePeImage (
                              Tcg2Event
                              );
     DEBUG ((DEBUG_INFO, "DxeTpm2MeasureBootHandler - Tcg2 MeasurePeImage - %r\n", Status));
+    }
   }
 
   if (Status == EFI_VOLUME_FULL) {
@@ -620,8 +622,6 @@ GetMeasureBootProtocols (
   return (Tcg2Protocol == NULL && CcProtocol == NULL) ? EFI_UNSUPPORTED : EFI_SUCCESS;
 }
 
-// (placeholder, ours)
-// (placeholder, ours)
 // (placeholder, ours)
 // (placeholder, ours)
 // (placeholder, ours)
