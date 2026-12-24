@@ -427,10 +427,16 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # filter stubs (FilterBefore*/After* Io/MmIo/Msr) between TdxLib (TdSharedPageMask) and
         # BaseIoLibIntrinsicSev (IoOr8); our sort emits them late, after IoWriteFifo8. Re-seat
         # FilterLibNull before BaseIoLibIntrinsicSev. No ctor, ctor-safe (same item as B40/B48).
+        # B98: the image links PvUefiTdxProbeLib's PvUefiTdxEnabled right BEFORE
+        # BasePerformanceLibNull's stubs (target cluster order: PvUefiTdxEnabled, then the five perf
+        # stubs, then TisPcPresenceCheck); our sort emits the perf stubs first, PvUefiTdxEnabled
+        # after. Re-seat PvUefiTdxProbeLib before BasePerformanceLibNull. No ctor, ctor-safe. (Note:
+        # opposite direction from PlatformPei's B91, where the image has it AFTER -- per-module.)
         _b16 = [("PeiMemEncryptSevLib", "AmdSvsmLib"),
                 ("BasePerformanceLibNull", "BaseAcpiTimerLib"),
                 ("PvUefiLib", "BoringSslLib"),
-                ("FilterLibNull", "BaseIoLibIntrinsicSev", "before")]
+                ("FilterLibNull", "BaseIoLibIntrinsicSev", "before"),
+                ("PvUefiTdxProbeLib", "BasePerformanceLibNull", "before")]
     elif Module.BaseName == "SecurityStubDxe":
         # B49 (lane4): library head order (SecurityStubDxe's own functions are lane2's). The image
         # links BaseIoLibIntrinsicSev FIRST (IoRead8 at .text 0x240), then AmdSvsmLib, CcExitLib,
