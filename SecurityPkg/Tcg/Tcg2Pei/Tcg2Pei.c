@@ -982,12 +982,7 @@ FirmwareVolumeInfoPpiNotifyCallback (
 
   return MeasureFvImage ((EFI_PHYSICAL_ADDRESS)(UINTN)Fv->FvInfo, Fv->FvInfoSize);
 }
-
-EFI_STATUS
-MeasureNonHostInfo (
-  VOID
-  );
-
+EFI_STATUS MeasureNonHostInfo (VOID);
 /**
   Do measurement after memory is ready.
 
