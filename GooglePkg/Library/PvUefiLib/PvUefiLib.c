@@ -975,50 +975,49 @@ PvUefiGetNextVariableName (
   EFI_STATUS  Status;
   UINTN       Need;
 
-  // (placeholder, ours) -- the image's PvUefiGetNextVariableName does not validate its
-  // parameters; the NULL check is absent here. Holds the source __LINE__ anchor count.
-  //
-
   if (!PvUefiGoneVirtual ()) {
     PERF_FUNCTION_BEGIN ();
   }
 
-  DEBUG ((
-    DEBUG_VARIABLE,
-    "PvUefi: GetNextVariableName(%d, %s, %g)\n",
-    *VariableNameSize,
-    VariableName,
-    VendorGuid
-    ));
+  Status = EFI_INVALID_PARAMETER;
+  if ((VariableNameSize != NULL) && (VariableName != NULL) && (VendorGuid != NULL)) {
+    DEBUG ((
+      DEBUG_VARIABLE,
+      "PvUefi: GetNextVariableName(%d, %s, %g)\n",
+      *VariableNameSize,
+      VariableName,
+      VendorGuid
+      ));
 
-  PvUefiInitRequest (PvUefiCallGetNextVariableName);
+    PvUefiInitRequest (PvUefiCallGetNextVariableName);
 
-  mRequest.u.GetNextVariableName.NameSize = *VariableNameSize;
-  StrnCpyS (mRequest.u.GetNextVariableName.VariableName, 0x80, VariableName, 0x7f);
-  mRequest.u.GetNextVariableName.VendorGuid = *VendorGuid;
+    mRequest.u.GetNextVariableName.NameSize = *VariableNameSize;
+    StrnCpyS (mRequest.u.GetNextVariableName.VariableName, 0x80, VariableName, 0x7f);
+    mRequest.u.GetNextVariableName.VendorGuid = *VendorGuid;
 
-  PvUefiCall ();
+    PvUefiCall ();
 
-  Status = (EFI_STATUS)mRequest.Header.RequestSize;
-  if (!EFI_ERROR (Status)) {
-    Need = (StrLen (mRequest.u.GetNextVariableName.VariableName) << 1) + 2;
-    if (*VariableNameSize < Need) {
-      *VariableNameSize = Need;
-      Status            = EFI_BUFFER_TOO_SMALL;
-    } else {
-      *VendorGuid = mRequest.u.GetNextVariableName.VendorGuid;
-      StrnCpyS (
-        VariableName,
-        *VariableNameSize >> 1,
-        mRequest.u.GetNextVariableName.VariableName,
-        (*VariableNameSize >> 1) - 1
-        );
-      Status = EFI_SUCCESS;
+    Status = (EFI_STATUS)mRequest.Header.RequestSize;
+    if (!EFI_ERROR (Status)) {
+      Need = (StrLen (mRequest.u.GetNextVariableName.VariableName) << 1) + 2;
+      if (*VariableNameSize < Need) {
+        *VariableNameSize = Need;
+        Status            = EFI_BUFFER_TOO_SMALL;
+      } else {
+        *VendorGuid = mRequest.u.GetNextVariableName.VendorGuid;
+        StrnCpyS (
+          VariableName,
+          *VariableNameSize >> 1,
+          mRequest.u.GetNextVariableName.VariableName,
+          (*VariableNameSize >> 1) - 1
+          );
+        if (!PvUefiGoneVirtual ()) {
+          PERF_FUNCTION_END ();
+        }
+
+        Status = EFI_SUCCESS;
+      }
     }
-  }
-
-  if (!PvUefiGoneVirtual ()) {
-    PERF_FUNCTION_END ();
   }
 
   return Status;
@@ -1136,6 +1135,7 @@ PvUefiRegisterLockedVariable (
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
+
 
 
 
