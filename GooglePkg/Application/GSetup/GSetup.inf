@@ -55,6 +55,7 @@
   FileHandleLib
 
 [Guids]
+  gEfiFileInfoGuid
   gEfiGlobalVariableGuid
   gEfiImageSecurityDatabaseGuid
   gEfiCertX509Guid
@@ -75,7 +76,6 @@
   gEfiFirmwareFileSystem3Guid
 
 [Protocols]
-  gEfiSimpleFileSystemProtocolGuid
   gEfiDevicePathProtocolGuid
 
 [Pcd]
