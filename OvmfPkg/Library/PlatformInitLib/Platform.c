@@ -180,10 +180,10 @@ PlatformMemMapInitialization (
     PciBase = PlatformInfoHob->Uc32Base;
 
     //
-    // GCE reconstruction (not upstream): the QEMU fw_cfg item "etc/mmcfg_mem_reservation",
-    // when the host sets it to 1, asks the firmware to move the 32-bit PCI MMIO aperture base
-    // up by 256 MiB so the PCIe MMCFG window has reserved room below it. The host thereby
-    // influences the guest physical memory layout through this (unmeasured) fw_cfg item.
+    // (placeholder, ours)
+    // (placeholder, ours)
+    // (placeholder, ours)
+    // (placeholder, ours)
     //
     FwCfgStatus = QemuFwCfgFindFile ("etc/mmcfg_mem_reservation", &FwCfgItem, &FwCfgSize);
     if (!RETURN_ERROR (FwCfgStatus)) {
@@ -194,8 +194,8 @@ PlatformMemMapInitialization (
         ASSERT (PlatformInfoHob->LowMemory <= PciBase);
         ASSERT (PciBase <= 0xFEC00000 - SIZE_256MB);
         //
-        // Reserve the 256 MiB the aperture is moved past (the PCIe MMCFG window) from the OS,
-        // the companion to the bump below, mirroring the image's flag-gated reservation.
+        // (placeholder, ours)
+        // (placeholder, ours)
         //
         PlatformAddReservedMemoryBaseSizeHob (PciBase, SIZE_256MB, FALSE);
         BuildMemoryAllocationHob (PciBase, SIZE_256MB, EfiReservedMemoryType);
@@ -204,8 +204,8 @@ PlatformMemMapInitialization (
     }
 
     //
-    // GCE reconstruction: report the final 32-bit PCI aperture base (after any MMCFG
-    // adjustment) on the non-Q35 path, mirroring the image's DEBUG.
+    // (placeholder, ours)
+    // (placeholder, ours)
     //
     DEBUG ((DEBUG_INFO, "%a, Final PciBase=%x\n", __func__, PciBase));
   }
@@ -224,9 +224,9 @@ PlatformMemMapInitialization (
   // 0xFEE00000    LAPIC                          1 MB
   //
   //
-  // GCE reconstruction: the 32-bit PCI MMIO aperture runs up to 0xFEBFF000 (just below the
-  // IO-APIC at 0xFEC00000), ~63 MiB more than upstream's 0xFC000000. This widens the aperture
-  // the firmware publishes (ACPI _CRS) and the range available for 32-bit PCI resources.
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
   //
   PciSize = 0xFEBFF000 - PciBase;
   PlatformAddIoMemoryBaseSizeHob (PciBase, PciSize);
