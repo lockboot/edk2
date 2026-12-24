@@ -424,9 +424,17 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # Re-seat BaseIoLibIntrinsicSev to the front (before DxeMemEncryptSevLib) and TdxLib right
         # after it. All three are no-constructor, so ctor-safe (ProcessLibraryConstructorList
         # unchanged by these; the DxeCcProbeLib op above is the only ctor move).
+        # B47: library TAIL order. Image: UefiHiiServicesLib, BasePerformanceLibNull, UefiHiiLib,
+        # PvUefiLib; our sort emits BasePerformanceLibNull, UefiHiiServicesLib, PvUefiLib, UefiHiiLib.
+        # Re-seat BasePerformanceLibNull after UefiHiiServicesLib, and the PvUefiLib object cluster
+        # (PvUefiLib.obj + PvUefiConfidential.obj) after UefiHiiLib. Both movers are no-constructor
+        # (UefiHiiServicesLib keeps its ctor slot; moving a no-ctor lib past it leaves the ctor list
+        # unchanged), so ctor-safe.
         _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort"),
                 ("BaseIoLibIntrinsicSev", "DxeMemEncryptSevLib", "before"),
-                ("TdxLib", "BaseIoLibIntrinsicSev")]
+                ("TdxLib", "BaseIoLibIntrinsicSev"),
+                ("BasePerformanceLibNull", "UefiHiiServicesLib"),
+                ("PvUefiLib", "UefiHiiLib")]
     elif Module.BaseName == "PvUefiRuntimeDxe":
         # B34: DxeCcProbeLib right after PlatformDebugLibIoPort, as the image (see B32/G117). Residual
         # (lane2): the image runs DxeHobLib's constructor before DxePciLibI440FxQ35's
