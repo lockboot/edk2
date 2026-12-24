@@ -131,8 +131,8 @@ Pkcs7GetSigners (
   //
   // Upstream argument checks.
   //
-  if ((P7Length > INT_MAX) || (P7Data == NULL) || (CertStack == NULL) ||
-      (StackLength == NULL) || (TrustedCert == NULL) || (CertLength == NULL))
+  if ((P7Data == NULL) || (CertStack == NULL) || (StackLength == NULL) ||
+      (TrustedCert == NULL) || (CertLength == NULL) || (P7Length > INT_MAX))
   {
     return FALSE;
   }
@@ -148,9 +148,8 @@ Pkcs7GetSigners (
   //
   // Pass 1: query the required buffer sizes from the host (NULL output buffers).
   //
-  if (!EFI_ERROR (
-         PvUefiPkcs7GetSigners (WrapData, WrapDataSize, NULL, &CertBufSize, NULL, &TrustedBufSize)
-         ))
+  if (PvUefiPkcs7GetSigners (WrapData, WrapDataSize, NULL, &CertBufSize, NULL, &TrustedBufSize) ==
+      EFI_SUCCESS)
   {
     CertBuf    = AllocatePool (CertBufSize);
     TrustedBuf = AllocatePool (TrustedBufSize);
@@ -158,16 +157,14 @@ Pkcs7GetSigners (
     //
     // Pass 2: fetch the signer certificate stack and the trusted certificate.
     //
-    if (!EFI_ERROR (
-           PvUefiPkcs7GetSigners (
-             WrapData,
-             WrapDataSize,
-             CertBuf,
-             &CertBufSize,
-             TrustedBuf,
-             &TrustedBufSize
-             )
-           ))
+    if (PvUefiPkcs7GetSigners (
+          WrapData,
+          WrapDataSize,
+          CertBuf,
+          &CertBufSize,
+          TrustedBuf,
+          &TrustedBufSize
+          ) == EFI_SUCCESS)
     {
       *CertStack   = CertBuf;
       *StackLength = CertBufSize;
