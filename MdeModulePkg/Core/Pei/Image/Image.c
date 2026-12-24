@@ -737,20 +737,20 @@ PeiLoadImageLoadImage (
   CHAR8  EfiFileName[512];
   INT32  Index;
   INT32  StartIndex;
-  VOID   *LoadedEntryPoint = (VOID *)(UINTN)*EntryPoint;
+  VOID   *LoadedEntryPoint;
 
   //
   // Print debug message: Loading PEIM at 0x12345678 EntryPoint=0x12345688 Driver.efi
   //
   if (Machine != EFI_IMAGE_MACHINE_IA64) {
-    DEBUG ((DEBUG_INFO | DEBUG_LOAD, "Loading PEIM at 0x%11p EntryPoint=0x%11p ", (VOID *)(UINTN)ImageAddress, LoadedEntryPoint));
+    DEBUG ((DEBUG_INFO | DEBUG_LOAD, "Loading PEIM at 0x%11p EntryPoint=0x%11p ", (VOID *)(UINTN)ImageAddress, (VOID *)(UINTN)*EntryPoint));
   } else {
     //
     // For IPF Image, the real entry point should be print.
     //
     DEBUG ((DEBUG_INFO | DEBUG_LOAD, "Loading PEIM at 0x%11p EntryPoint=0x%11p ", (VOID *)(UINTN)ImageAddress, (VOID *)(UINTN)(*(UINT64 *)(UINTN)*EntryPoint)));
   }
-
+  LoadedEntryPoint = (VOID *)(UINTN)*EntryPoint;
   DEBUG ((DEBUG_INFO | DEBUG_LOAD, "Loading PEIM at 0x%11p EntryPoint=0x%11p ", (VOID *)(UINTN)ImageAddress, LoadedEntryPoint));
   //
   // Print Module Name by PeImage PDB file name.
