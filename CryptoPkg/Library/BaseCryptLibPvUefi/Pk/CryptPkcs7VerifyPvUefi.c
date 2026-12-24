@@ -32,7 +32,6 @@ STATIC CONST UINT8  mPkcs7SignedDataOid[9] = {
   @retval TRUE   Wrapping succeeded (or input was already wrapped).
   @retval FALSE  Allocation failure.
 **/
-STATIC
 BOOLEAN
 PvUefiWrapPkcs7Data (
   IN  CONST UINT8  *P7Data,
