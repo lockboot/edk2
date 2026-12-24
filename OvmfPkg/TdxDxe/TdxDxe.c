@@ -460,34 +460,34 @@ Cleanup:
 STATIC
 VOID
 TdxDxeEnableTdFeatures (
-  VOID
+  TD_RETURN_DATA  *ReturnData
   )
 {
-  TD_RETURN_DATA  ReturnData = { 0 };
+  TD_RETURN_DATA  SysReturnData = { 0 };
   UINT64          Features0;
   UINTN           TdStatus;
 
-  TdStatus = TdCall (TDCALL_TDG_SYS_RD, 0, TD_FIELD_FEATURES0, 0, &ReturnData);
+  TdStatus = TdCall (TDCALL_TDG_SYS_RD, 0, TD_FIELD_FEATURES0, 0, &SysReturnData);
   if (TdStatus != 0) {
     DEBUG ((DEBUG_WARN, "Failed to read TD features0 bits\n"));
     DEBUG ((DEBUG_WARN, "Failed to enable TD guest topology enumeration support\n"));
     return;
   }
 
-  Features0 = ReturnData.Generic.Data[2];
+  Features0 = SysReturnData.Generic.Data[2];
 
   //
   // Reduced #VE: fewer virtualization exceptions delivered to the guest.
   //
   if ((Features0 & TD_FEATURES0_REDUCED_VE) != 0) {
-    SetMem64 (&ReturnData, sizeof (ReturnData), 0);
-    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, 0, &ReturnData);
+    SetMem64 (ReturnData, sizeof (*ReturnData), 0);
+    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, 0, ReturnData);
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "VMM did not provide a valid topology configuration\n"));
-    } else if (ReturnData.Generic.Data[2] == 0) {
+    } else if (ReturnData->Generic.Data[2] == 0) {
       DEBUG ((DEBUG_WARN, "VMM did not configure X2APIC_IDs properly.\n"));
     } else {
-      TdStatus = TdCallGce (TDCALL_TDG_VM_WR, TD_FIELD_TDCS_CTL, TDCS_CTL_REDUCED_VE, TDCS_CTL_REDUCED_VE, 0, &ReturnData);
+      TdStatus = TdCallGce (TDCALL_TDG_VM_WR, TD_FIELD_TDCS_CTL, TDCS_CTL_REDUCED_VE, TDCS_CTL_REDUCED_VE, 0, ReturnData);
       if (TdStatus != 0) {
         DEBUG ((DEBUG_WARN, "Failed to enable TD guest reduced VE support\n"));
       } else {
@@ -502,21 +502,21 @@ TdxDxeEnableTdFeatures (
   // TD guest topology enumeration.
   //
   if ((Features0 & TD_FEATURES0_TOPOLOGY_ENUM) != 0) {
-    SetMem64 (&ReturnData, sizeof (ReturnData), 0);
-    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, 0, &ReturnData);
+    SetMem64 (ReturnData, sizeof (*ReturnData), 0);
+    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, 0, ReturnData);
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "VMM did not provide a valid topology configuration\n"));
-    } else if (ReturnData.Generic.Data[2] == 0) {
+    } else if (ReturnData->Generic.Data[2] == 0) {
       DEBUG ((DEBUG_WARN, "VMM did not configure X2APIC_IDs properly.\n"));
     } else {
-      TdStatus = TdCallGce (TDCALL_TDG_VM_WR, TD_FIELD_TDCS_CTL, TDCS_CTL_TOPOLOGY_ENUM, TDCS_CTL_TOPOLOGY_ENUM, 0, &ReturnData);
+      TdStatus = TdCallGce (TDCALL_TDG_VM_WR, TD_FIELD_TDCS_CTL, TDCS_CTL_TOPOLOGY_ENUM, TDCS_CTL_TOPOLOGY_ENUM, 0, ReturnData);
       if (TdStatus != 0) {
         DEBUG ((DEBUG_WARN, "Failed to enable TD guest enum topologysupport\n"));
       }
     }
 
-    SetMem64 (&ReturnData, sizeof (ReturnData), 0);
-    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_TDCS_CTL, 0, 0, &ReturnData);
+    SetMem64 (ReturnData, sizeof (*ReturnData), 0);
+    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_TDCS_CTL, 0, 0, ReturnData);
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "Failed to read TDCS_FIELD_CTL bits\n"));
       DEBUG ((DEBUG_WARN, "Failed to enable TD guest topology enumeration support\n"));
@@ -631,7 +631,7 @@ TdxDxeEntryPoint (
     return EFI_SUCCESS;
   }
   TdxDxeRequestTdQuote ();
-  TdxDxeEnableTdFeatures ();
+  TdxDxeEnableTdFeatures (&TdReturnData);
 
   SetMmioSharedBit ();
 
