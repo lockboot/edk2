@@ -12,6 +12,13 @@
       NULL|SecurityPkg/Library/HashInstanceLibSha256/HashInstanceLibSha256.inf
       NULL|SecurityPkg/Library/HashInstanceLibSha384/HashInstanceLibSha384.inf
       NULL|SecurityPkg/Library/HashInstanceLibSha512/HashInstanceLibSha512.inf
+      # B94: Tcg2Dxe is the only module that links QemuFwCfgLib, which pulls in
+      # BaseMemEncryptTdxLib's MemEncryptTdxIsEnabled (the single Td probe + cache at 0x49b2,
+      # QemuFwCfg's 2 callers). This PvUefiLib instance redirects its 3 Td probes to that same
+      # function (-DPvUefiTdxEnabled=MemEncryptTdxIsEnabled) so no separate PvUefiTdxEnabled symbol
+      # survives (one probe, one cache, 5 callers), as in the image. Every other module keeps the
+      # default PvUefiLib.inf (standalone PvUefiTdxEnabled), as byte-identical AmdSevDxe proves.
+      PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiTdxMemEncryptLib.inf
     <PcdsFixedAtBuild>
       # GCE: the TCG event-log area minimum length is 256 KiB in the image (not the 64 KiB
       # SecurityPkg default), a per-module override on the measurement drivers that allocate the

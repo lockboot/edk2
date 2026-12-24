@@ -1,0 +1,87 @@
+## @file
+#  PvUefiLib instance for Tcg2Dxe only: identical to the default PvUefiLib.inf except its Td-guest
+#  probe is MemEncryptTdxIsEnabled instead of the standalone PvUefiTdxEnabled.
+#
+#  Tcg2Dxe is the one module that links QemuFwCfgLib, which already pulls in BaseMemEncryptTdxLib's
+#  MemEncryptTdxIsEnabled (the single lazy TdIsEnabled probe + cache at the 0x49b2 slot, called by
+#  QemuFwCfgInitialize and InternalQemuFwCfgDmaBytes). The [BuildOptions] macro
+#  -DPvUefiTdxEnabled=MemEncryptTdxIsEnabled redirects PvUefiLib.c's three Td-probe calls
+#  (PvUefiPortIOCall x2, PvUefiIsConfidential x1) to that same function at the preprocessor level, so
+#  no separate PvUefiTdxEnabled symbol or .bss cache exists in Tcg2Dxe: one probe, one cache, five
+#  callers, matching the GCE image. PvUefiLib.c is unchanged (the redirect is a -D only, as with the
+#  existing PVUEFI_* macros below and the PVUEFI_INSTANCE_CRYPT split).
+#
+#  Same single translation unit and [Guids] __LINE__ calibration as the default instance, so
+#  Tcg2Dxe's AutoGen __LINE__ offset is unchanged. MemEncryptTdxLib replaces PvUefiTdxProbeLib in
+#  [LibraryClasses] (both constructor-free, so ProcessLibraryConstructorList is unchanged). Every
+#  other module keeps the default PvUefiLib.inf (standalone PvUefiTdxEnabled), as the byte-identical
+#  AmdSevDxe proves.
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = PvUefiTdxMemEncryptLib
+  FILE_GUID                      = 7551512E-BA1E-4912-9A9A-60319A7FBADD
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = PvUefiLib
+
+[Sources]
+  PvUefiLib.c
+  # Split for link placement (ours, PATCHES B46).
+  PvUefiConfidential.c
+  # Constant-FALSE GoneVirtual stub in its own object (ours, PATCHES G149).
+  PvUefiGoneVirtual.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  OvmfPkg/OvmfPkg.dec
+  GooglePkg/GooglePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  MemEncryptSevLib
+  IoLib
+  MemoryAllocationLib
+  PcdLib
+  PerformanceLib
+  PrintLib
+  MemEncryptTdxLib
+
+[Pcd]
+  # PcdGet64 (extern const / memory load), not FixedPcdGet64 (folded immediate), to match the image
+  # and keep the sizeof<=SharedMemSize assert alive (non-const operand).
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize
+
+[Guids]
+  # These GUID declarations calibrate this INF to the image's AutoGen __LINE__ offset (+11 lines
+  # before ProcessLibraryConstructorList in every PvUefiLib consumer). They are unreferenced
+  # (GLOBAL_REMOVE_IF_UNREFERENCED -> linker-stripped), leave no trace in the image, and the exact
+  # set is unrecoverable; the tokens are ours, chosen for uniform absence across consumers. An
+  # earlier +29 fit over-counted by 18 (a dynamic PcdPvUefiRequest* pair = 12, plus 6 GUIDs): those
+  # 18 lines were AmdSvsmLib's SnpSecrets [Pcd] pair double-counted, now supplied by the real
+  # AmdSvsmLib everywhere. See the G12/G25/G47 AutoGen correction and tools/pvuefi-recon.md.
+  gEfiCertX509Guid
+  gEfiCertX509Sha256Guid
+  gEfiCertX509Sha384Guid
+  gEfiCertX509Sha512Guid
+  gEfiCertPkcs7Guid
+  gEfiCertRsa2048Guid
+  gEfiCertRsa2048Sha1Guid
+  gEfiCertRsa2048Sha256Guid
+  gEfiCertTypeRsa2048Sha256Guid
+  gEfiCertSha1Guid
+  gEfiCertSha224Guid
+
+[BuildOptions]
+  # PvUefiGoneVirtual is out-of-line in every instance. The base instance reads the module global
+  # mPvUefiGoneVirtual (external, never written in a boot-time module: runtime-FALSE but NOT a
+  # compile-time constant, so the confidential && PvUefiGoneVirtual () doorbell branches survive DCE
+  # as in the image); only the runtime instance (PvUefiRuntimeLib.inf) consults EfiGoneVirtual ().
+  # Macro keeps the body one physical line (__LINE__ anchors). B94: -DPvUefiTdxEnabled=... redirects
+  # the Td-guest probe to MemEncryptTdxIsEnabled for Tcg2Dxe (see the file header).
+  *_*_*_CC_FLAGS = -DPVUEFI_GONE_VIRTUAL=mPvUefiGoneVirtual -DPVUEFI_CONF_ABI=EFIAPI -DPVUEFI_GV_ABI= -DPvUefiTdxEnabled=MemEncryptTdxIsEnabled
