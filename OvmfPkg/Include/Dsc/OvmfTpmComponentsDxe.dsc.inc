@@ -12,6 +12,11 @@
       NULL|SecurityPkg/Library/HashInstanceLibSha256/HashInstanceLibSha256.inf
       NULL|SecurityPkg/Library/HashInstanceLibSha384/HashInstanceLibSha384.inf
       NULL|SecurityPkg/Library/HashInstanceLibSha512/HashInstanceLibSha512.inf
+    <PcdsFixedAtBuild>
+      # GCE: the TCG event-log area minimum length is 256 KiB in the image (not the 64 KiB
+      # SecurityPkg default), a per-module override on the measurement drivers that allocate the
+      # log (Tcg2Dxe and TdTcg2Dxe); every other consumer keeps the 0x10000 default.
+      gEfiSecurityPkgTokenSpaceGuid.PcdTcgLogAreaMinLen|0x40000
   }
   SecurityPkg/Tcg/Tcg2Config/Tcg2ConfigDxe.inf
 !if $(GCE_BLOBS) == TRUE

@@ -1214,6 +1214,11 @@
     <LibraryClasses>
       HashLib|SecurityPkg/Library/HashLibTdx/HashLibTdx.inf
       NULL|SecurityPkg/Library/HashInstanceLibSha384/HashInstanceLibSha384.inf
+    <PcdsFixedAtBuild>
+      # GCE: the TD event-log area minimum length is 256 KiB in the image (not the 64 KiB
+      # SecurityPkg default), a per-module override -- only TdTcg2Dxe and Tcg2Dxe (the measurement
+      # drivers that allocate the log) carry it; every other consumer keeps the 0x10000 default.
+      gEfiSecurityPkgTokenSpaceGuid.PcdTcgLogAreaMinLen|0x40000
   }
 !endif
 
