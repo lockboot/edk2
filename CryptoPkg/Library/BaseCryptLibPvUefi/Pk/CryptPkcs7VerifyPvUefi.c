@@ -61,7 +61,7 @@ PvUefiWrapPkcs7Data (
     // Wrap PKCS#7 signedData in a ContentInfo structure: a 19-byte header then the data.
     //
     *WrapDataSize = P7Length + 19;
-    *WrapData     = AllocatePool (*WrapDataSize);
+    *WrapData     = malloc (*WrapDataSize);
     if (*WrapData == NULL) {
       *WrapFlag = Wrapped;
       return FALSE;
@@ -151,8 +151,8 @@ Pkcs7GetSigners (
   if (PvUefiPkcs7GetSigners (WrapData, WrapDataSize, NULL, &CertBufSize, NULL, &TrustedBufSize) ==
       EFI_SUCCESS)
   {
-    CertBuf    = AllocatePool (CertBufSize);
-    TrustedBuf = AllocatePool (TrustedBufSize);
+    CertBuf    = malloc (CertBufSize);
+    TrustedBuf = malloc (TrustedBufSize);
 
     //
     // Pass 2: fetch the signer certificate stack and the trusted certificate.
@@ -172,8 +172,8 @@ Pkcs7GetSigners (
       *CertLength  = TrustedBufSize;
       Result       = TRUE;
     } else {
-      FreePool (CertBuf);
-      FreePool (TrustedBuf);
+      free (CertBuf);
+      free (TrustedBuf);
     }
   }
 
@@ -181,7 +181,7 @@ Pkcs7GetSigners (
   // Free the wrapper buffer only if we allocated it (input was not already wrapped).
   //
   if (!Wrapped) {
-    FreePool (WrapData);
+    free (WrapData);
   }
 
   if (!Result) {
@@ -207,7 +207,7 @@ Pkcs7FreeSigners (
   )
 {
   if (Certs != NULL) {
-    FreePool (Certs);
+    free (Certs);
   }
 }
 

@@ -46,6 +46,7 @@
   ../BaseCryptLibNull/Pk/CryptRsaPssNull.c
   ../BaseCryptLibNull/Pk/CryptRsaPssSignNull.c
   ../BaseCryptLibNull/Bn/CryptBnNull.c
+  ../BaseCryptLib/SysCall/BaseMemAllocation.c
 
 [Packages]
   MdePkg/MdePkg.dec
