@@ -1284,7 +1284,10 @@ PvUefiX509GetTbsCert (
 {
   VOID  *CertShared;
 
-  PERF_FUNCTION_BEGIN ();
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
+
   DEBUG ((DEBUG_VARIABLE, "PvUefi: X509GetTbsCert()\n"));
 
   CertShared = AllocateAndCopyToSharedPages ((VOID *)Cert, CertSize);
@@ -1302,7 +1305,11 @@ PvUefiX509GetTbsCert (
     *TBSCertSize = mRequest.u.X509GetTbsCert.TbsCertSize;
   }
   FreeSharedPages (CertShared, CertSize);
-  PERF_FUNCTION_END ();
+
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
+  }
+
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
 #endif
