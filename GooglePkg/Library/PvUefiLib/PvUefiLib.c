@@ -112,8 +112,8 @@ struct {
   UINT8                GuardAfter[SIZE_4KB];
 } mRequestWrapper;
 #define  mRequest  (mRequestWrapper.mRequestStruct)
-UINT64             mRequestPa;         // in-place request PA (defaults to &mRequest)
-UINT64             mRequestSharedPA;   // fixed shared-region PA (PcdOvmfPvUefiSharedMemBase)
+UINT64             mRequestPa = 0;         // in-place request PA (defaults to &mRequest)
+UINT64             mRequestSharedPA = 0;   // fixed shared-region PA (PcdOvmfPvUefiSharedMemBase)
 VOID               *mRequestSharedVA;  // fixed shared-region VA
 UINT32             mFeatures;          // negotiated feature word (reg 3)
 extern BOOLEAN  EFIAPI  PvUefiTdxEnabled (VOID); // def+caches moved to PvUefiTdxProbeLib (B50)
