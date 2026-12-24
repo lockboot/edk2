@@ -293,11 +293,11 @@ X509GetTBSCert (
   //
   // Upstream argument checks, then delegate the ASN.1 parse to the host via PvUefiLib.
   //
-  if ((CertSize > INT_MAX) || (Cert == NULL) || (TBSCert == NULL) || (TBSCertSize == NULL)) {
+  if ((Cert == NULL) || (TBSCert == NULL) || (TBSCertSize == NULL) || (CertSize > INT_MAX)) {
     return FALSE;
   }
 
-  return (BOOLEAN)!EFI_ERROR (PvUefiX509GetTbsCert (Cert, CertSize, TBSCert, TBSCertSize));
+  return (BOOLEAN)(PvUefiX509GetTbsCert (Cert, CertSize, TBSCert, TBSCertSize) == EFI_SUCCESS);
 }
 
 /**
