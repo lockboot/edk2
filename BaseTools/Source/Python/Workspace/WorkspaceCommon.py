@@ -402,8 +402,13 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # ctor list too. Residual (lane2): the image runs UefiRuntimeServicesTableLib's constructor
         # before UefiDevicePathLib's (ours emits DevicePath first); re-seat
         # UefiDevicePathLibDevicePathProtocol after UefiRuntimeServicesTableLib.
+        # B45: with the module function-exact, the remaining diff is .text link order. The image
+        # links BaseIoLibIntrinsicSev FIRST (before AmdSvsmLib/CcExitLib/BaseCpuLib/
+        # BaseCacheMaintenanceLib); our sort emits those four before it (same head pattern as
+        # DxeCore B24). No-constructor libs, ctor-safe. Re-seat BaseIoLibIntrinsicSev before AmdSvsmLib.
         _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort"),
-                ("UefiDevicePathLibDevicePathProtocol", "UefiRuntimeServicesTableLib")]
+                ("UefiDevicePathLibDevicePathProtocol", "UefiRuntimeServicesTableLib"),
+                ("BaseIoLibIntrinsicSev", "AmdSvsmLib", "before")]
     elif Module.BaseName == "PlatformDxe":
         # B33: DxeCcProbeLib right after PlatformDebugLibIoPort, as the image (see B32/G117).
         _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort")]
