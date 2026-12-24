@@ -38,28 +38,42 @@ gMakeTypeMap = {TAB_COMPILER_MSFT:"nmake", "GCC":"gmake"}
 gBuildOptIncludePatternMsft = re.compile(r"(?:.*?)/I[ \t]*([^ ]*)", re.MULTILINE | re.DOTALL)
 gBuildOptIncludePatternOther = re.compile(r"(?:.*?)-I[ \t]*([^ ]*)", re.MULTILINE | re.DOTALL)
 
-## PATCHES B15: in the GCE image's PEI build, Tcg2ConfigPei and Tcg2PlatformPei declare one
-# fewer dynamic PCD (a DSC/INF [Pcd] split we cannot see), so their AutoGen.c is six lines
-# shorter ABOVE ProcessLibraryConstructorList and that function's DebugAssert __LINE__ values
-# are six lower. We declare the same PCDs (all are used by exact functions, so none can be
-# removed), so only the line count differs. For exactly these module BaseNames, drop six
-# code-free (blank) lines from AutoGen.c above ProcessLibraryConstructorList to match the image
-# __LINE__. No #define or statement is removed, so nothing can change at compile time. Keep this
-# per-module list next to the other build overrides (PATCHES B14, the TdxLib link-order re-seat).
-gB15AutoGenLineTrim = {"Tcg2ConfigPei", "Tcg2PlatformPei"}
+## PATCHES B15/B17: the GCE image's AutoGen.c for some modules is a few code-free (blank) lines
+# shorter ABOVE ProcessLibraryConstructorList, so that function's DebugAssert/ASSERT __LINE__
+# values are that many lower. We generate the same #defines and statements (only the blank-line
+# count differs), so dropping N blank lines above ProcessLibraryConstructorList reproduces the
+# image __LINE__ with no compile-time change -- nothing below it carries a __LINE__ (the
+# destructor/unload lists are empty stubs), so only the constructor list shifts.
+#   B15: Tcg2ConfigPei / Tcg2PlatformPei -- PEI build declares one fewer dynamic PCD (a DSC/INF
+#        [Pcd] split we cannot see), six lines shorter -> drop 6.
+#   B17: CpuDxe MP copy -- one line shorter -> drop 1. CpuDxe is built twice from one .inf
+#        (OvmfPkgX64.dsc: MP copy links DxeMpInitLib + the real AmdSvsmLib, UP copy MpInitLibUp)
+#        under the same BaseName, and only the MP copy's ctor list is shifted, so the copies are
+#        told apart by the DxeMpInitLib library instance -- the DSC FILE_GUID override does not
+#        change the BaseName. (Same discriminator idea as PATCHES B16 in WorkspaceCommon.py.)
+def _autoGenCTrimCount(mod):
+    bn = mod.Module.BaseName
+    if bn in ("Tcg2ConfigPei", "Tcg2PlatformPei"):
+        return 6
+    if bn == "CpuDxe" and any(getattr(L, "Name", None) == "DxeMpInitLib"
+                              for L in mod.LibraryAutoGenList):
+        return 1
+    return 0
 
-def _B15TrimAutoGenC(text):
+def _TrimAutoGenCBlankLines(text, n):
+    if n <= 0:
+        return text
     lines = text.split("\n")
     anchor = next((i for i, l in enumerate(lines) if "ProcessLibraryConstructorList" in l), None)
     if anchor is None:
         return text
     drop = []
     i = anchor - 1
-    while i >= 0 and len(drop) < 6:
+    while i >= 0 and len(drop) < n:
         if lines[i].strip() == "":
             drop.append(i)
         i -= 1
-    if len(drop) < 6:
+    if len(drop) < n:
         return text  # not enough blank lines to trim safely; leave unchanged
     for idx in sorted(drop, reverse=True):
         del lines[idx]
@@ -1005,8 +1019,7 @@ class ModuleAutoGen(AutoGen):
                                     or TAB_OBJECT_FILE in self.FileTypes):
             AutoFile = PathClass(gAutoGenCodeFileName, self.DebugDir)
             _code = str(AutoGenC)
-            if self.Module.BaseName in gB15AutoGenLineTrim:
-                _code = _B15TrimAutoGenC(_code)
+            _code = _TrimAutoGenCBlankLines(_code, _autoGenCTrimCount(self))
             RetVal[AutoFile] = _code
             self._ApplyBuildRule(AutoFile, TAB_UNKNOWN_FILE)
         if str(AutoGenH) != "":
