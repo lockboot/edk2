@@ -129,6 +129,38 @@ MemEncryptSevSnpIsEnabled (
   return ConfidentialComputingGuestHas (CCAttrAmdSevSnp);
 }
 
+STATIC BOOLEAN  mSevLiveMigrationStatus        = FALSE;
+STATIC BOOLEAN  mSevLiveMigrationStatusChecked = FALSE;
+
+BOOLEAN
+EFIAPI
+KvmDetectSevLiveMigrationFeature (
+  VOID
+  );
+
+/**
+  Returns a boolean to indicate whether SEV live migration is enabled.
+
+  @retval TRUE           SEV live migration is enabled.
+  @retval FALSE          SEV live migration is not enabled.
+**/
+BOOLEAN
+EFIAPI
+MemEncryptSevLiveMigrationIsEnabled (
+  VOID
+  )
+{
+  if (!mSevLiveMigrationStatusChecked) {
+    if (KvmDetectSevLiveMigrationFeature ()) {
+      mSevLiveMigrationStatus = TRUE;
+    }
+
+    mSevLiveMigrationStatusChecked = TRUE;
+  }
+
+  return mSevLiveMigrationStatus;
+}
+
 /**
   Returns a boolean to indicate whether SEV-ES is enabled.
 
@@ -182,9 +214,6 @@ MemEncryptSevGetEncryptionMask (
 }
 
 #define KVM_FEATURE_MIGRATION_CONTROL  17
-
-STATIC BOOLEAN  mSevLiveMigrationStatus        = FALSE;
-STATIC BOOLEAN  mSevLiveMigrationStatusChecked = FALSE;
 
 /**
   Figures out if we are running inside KVM HVM and if the KVM HVM supports
@@ -240,27 +269,4 @@ KvmDetectSevLiveMigrationFeature (
   }
 
   return FALSE;
-}
-
-/**
-  Returns a boolean to indicate whether SEV live migration is enabled.
-
-  @retval TRUE           SEV live migration is enabled.
-  @retval FALSE          SEV live migration is not enabled.
-**/
-BOOLEAN
-EFIAPI
-MemEncryptSevLiveMigrationIsEnabled (
-  VOID
-  )
-{
-  if (!mSevLiveMigrationStatusChecked) {
-    if (KvmDetectSevLiveMigrationFeature ()) {
-      mSevLiveMigrationStatus = TRUE;
-    }
-
-    mSevLiveMigrationStatusChecked = TRUE;
-  }
-
-  return mSevLiveMigrationStatus;
 }
