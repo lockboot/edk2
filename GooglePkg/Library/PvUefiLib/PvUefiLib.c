@@ -704,14 +704,14 @@ FreeSharedPages (
 {
   UINTN  Pages;
 
-  if ((Size == 0) || !PvUefiIsConfidential ()) {
-    return;
+  if ((Size != 0) & PvUefiIsConfidential ()) {
+    Pages = EFI_SIZE_TO_PAGES (Size);
+    MakePagesPrivate (Buffer, Pages);
+    FreePages (Buffer, Pages);
   }
-
-  Pages = EFI_SIZE_TO_PAGES (Size);
-  MakePagesPrivate (Buffer, Pages);
-  FreePages (Buffer, Pages);
 }
+
+
 
 #endif
 // (placeholder, ours: image comment gap before PvUefiInitRequest; code-free padding)
