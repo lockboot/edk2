@@ -1190,6 +1190,7 @@ PvUefiAuthenticodeVerify (
   VOID  *CertShared;
   VOID  *HashShared;
 
+  PERF_FUNCTION_BEGIN ();
   DEBUG ((DEBUG_VARIABLE, "PvUefi: AuthenticodeVerify()\n"));
 
   AuthShared = AllocateAndCopyToSharedPages ((VOID *)AuthData, DataSize);
@@ -1212,6 +1213,8 @@ PvUefiAuthenticodeVerify (
   FreeSharedPages (CertSize, CertShared);
   FreeSharedPages (HashSize, HashShared);
 
+  PERF_FUNCTION_END ();
+
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
 
@@ -1232,6 +1235,7 @@ PvUefiPkcs7GetSigners (
   UINTN  StackIn;
   UINTN  CertIn;
 
+  PERF_FUNCTION_BEGIN ();
   DEBUG ((DEBUG_VARIABLE, "PvUefi: Pkcs7GetSigners()\n"));
 
   StackIn = *StackLength;
@@ -1302,6 +1306,8 @@ PvUefiPkcs7GetSigners (
 
   FreeSharedPages (P7Length, P7Shared);
 
+  PERF_FUNCTION_END ();
+
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
 
@@ -1316,6 +1322,7 @@ PvUefiX509GetTbsCert (
 {
   VOID  *CertShared;
 
+  PERF_FUNCTION_BEGIN ();
   DEBUG ((DEBUG_VARIABLE, "PvUefi: X509GetTbsCert()\n"));
 
   CertShared = AllocateAndCopyToSharedPages ((VOID *)Cert, CertSize);
@@ -1338,6 +1345,8 @@ PvUefiX509GetTbsCert (
   }
 
   FreeSharedPages (CertSize, CertShared);
+
+  PERF_FUNCTION_END ();
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
