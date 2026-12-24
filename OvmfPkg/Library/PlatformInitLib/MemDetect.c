@@ -587,12 +587,12 @@ PlatformGetFirstNonAddress (
   PlatformInfoHob->PcdPciMmio64Size = ALIGN_VALUE (PlatformInfoHob->PcdPciMmio64Size, (UINT64)SIZE_1GB);
 
   //
-  // The 64-bit PCI host aperture should also be "naturally" aligned. The
-  // alignment is determined by rounding the size of the aperture down to the
-  // next smaller or equal power of two. That is, align the aperture by the
-  // largest BAR size that can fit into it.
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
+  // (placeholder, ours)
   //
-  PlatformInfoHob->PcdPciMmio64Base = ALIGN_VALUE (PlatformInfoHob->PcdPciMmio64Base, GetPowerOfTwo64 (PlatformInfoHob->PcdPciMmio64Size));
+  // (placeholder, ours)
 
   //
   // The useful address space ends with the 64-bit PCI host aperture.
