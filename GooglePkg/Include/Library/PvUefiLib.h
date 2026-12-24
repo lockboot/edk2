@@ -147,6 +147,16 @@ PvUefiLogBootInfo (
   IN  EFI_STATUS  Status
   );
 
+//
+// 0-arg out-of-line wrapper (name ours; Google's unknown) around PvUefiLogBootInfo (3, 0). GCE's
+// AmdSevDxe AllowUnacceptedMemory calls this instead of PvUefiLogBootInfo directly; in the image it
+// is defined immediately before PvUefiLogBootInfo in PvUefiLib.c and tail-calls it.
+//
+EFI_STATUS
+EFIAPI
+PvUefiLogBootInfoEvent3 (
+  VOID
+  );
 
 
 

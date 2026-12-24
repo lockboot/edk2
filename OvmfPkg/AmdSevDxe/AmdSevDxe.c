@@ -199,7 +199,7 @@ AllowUnacceptedMemory (
   IN  OVMF_SEV_MEMORY_ACCEPTANCE_PROTOCOL  *This
   )
 {
-  PvUefiLogBootInfo (3, 0);
+  PvUefiLogBootInfoEvent3 ();
   mAcceptAllMemoryAtEBS = FALSE;
   return EFI_SUCCESS;
 }

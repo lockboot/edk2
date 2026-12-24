@@ -1306,6 +1306,25 @@ PvUefiX509GetTbsCert (
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
 #endif
+//
+// GCE's AmdSevDxe AllowUnacceptedMemory logs boot event 3 through this 0-arg out-of-line wrapper
+// (name ours; Google's unknown), placed immediately before PvUefiLogBootInfo as in the image.
+// External linkage keeps it out-of-line at -Oz, so AmdSevDxe emits a call and the wrapper tail-calls
+// PvUefiLogBootInfo. A forward declaration is needed because the wrapper precedes the definition
+// (PvUefiLib.c does not include its own header). The #line directive below restores
+// PvUefiLogBootInfo's numbering so its embedded __LINE__, and every later __LINE__ in this file, is
+// unchanged for every PvUefiLib consumer.
+//
+EFI_STATUS  EFIAPI  PvUefiLogBootInfo (IN UINT32 Event, IN EFI_STATUS Status);
+EFI_STATUS
+EFIAPI
+PvUefiLogBootInfoEvent3 (
+  VOID
+  )
+{
+  return PvUefiLogBootInfo (3, 0);
+}
+#line 1309
 EFI_STATUS
 EFIAPI
 PvUefiLogBootInfo (
