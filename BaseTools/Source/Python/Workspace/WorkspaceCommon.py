@@ -303,12 +303,24 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
                 ("BasePrintLib", "BaseMemoryLibRepStr"),
                 ("UefiFileHandleLib", "UefiRuntimeServicesTableLib"),
                 ("UefiLib", "UefiFileHandleLib")]
-    for _lib, _anchor in _b16:
+    elif Module.BaseName == "TdTcg2Dxe":
+        # B21: all functions byte-exact; the diff is library link order. Image order (vs ours):
+        # BaseIoLibIntrinsicSev first (before DxePcdLib), TdxLib after DxePcdLib,
+        # UefiMemoryAllocationLib after BaseLib, BoringSslLib last (after DxeAcpiTimerLib).
+        # Single copy, keyed by BaseName. ("before" anchor used for the IoLib head move.)
+        _b16 = [("BaseIoLibIntrinsicSev", "DxePcdLib", "before"),
+                ("TdxLib", "DxePcdLib"),
+                ("UefiMemoryAllocationLib", "BaseLib"),
+                ("DxeAcpiTimerLib", "DxeHobLib"),
+                ("BoringSslLib", "DxeAcpiTimerLib")]
+    for _op in _b16:
+        _lib, _anchor = _op[0], _op[1]
+        _before = len(_op) > 2 and _op[2] == "before"
         _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
         if _lib in _names and _anchor in _names:
             _inst = SortedLibraryList.pop(_names.index(_lib))
             _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
-            SortedLibraryList.insert(_names.index(_anchor) + 1, _inst)
+            SortedLibraryList.insert(_names.index(_anchor) + (0 if _before else 1), _inst)
     Module.LibInstances = SortedLibraryList
     SortedLibraryList = [lib.SetReferenceModule(Module) for lib in SortedLibraryList]
     return SortedLibraryList
