@@ -586,9 +586,9 @@ FindBootCsvDirectory (
     //
     if (BootInfo->CsvDir != SubDir) {
       CloseStatus = SubDir->Close (SubDir);
-      if (!EFI_ERROR (Status)) {
-        Status = CloseStatus;
-      }
+      Status = EFI_ERROR (Status) ? Status
+               : EFI_ERROR (CloseStatus) ? CloseStatus
+               : EFI_SUCCESS;
     }
 
     if (EFI_ERROR (Status)) {
@@ -685,23 +685,23 @@ GetBootInfo (
 Done:
   if (Root != NULL) {
     CloseStatus = Root->Close (Root);
-    if (!EFI_ERROR (Status)) {
-      Status = CloseStatus;
-    }
+    Status = EFI_ERROR (Status) ? Status
+             : EFI_ERROR (CloseStatus) ? CloseStatus
+             : EFI_SUCCESS;
   }
 
   if ((EfiDir != NULL) && (EfiDir != BootInfo->EfiDir)) {
     CloseStatus = EfiDir->Close (EfiDir);
-    if (!EFI_ERROR (Status)) {
-      Status = CloseStatus;
-    }
+    Status = EFI_ERROR (Status) ? Status
+             : EFI_ERROR (CloseStatus) ? CloseStatus
+             : EFI_SUCCESS;
   }
 
   if ((BootLoader != NULL) && (BootLoader != BootInfo->BootLoader)) {
     CloseStatus = BootLoader->Close (BootLoader);
-    if (!EFI_ERROR (Status)) {
-      Status = CloseStatus;
-    }
+    Status = EFI_ERROR (Status) ? Status
+             : EFI_ERROR (CloseStatus) ? CloseStatus
+             : EFI_SUCCESS;
   }
 
   if (Info != NULL) {
