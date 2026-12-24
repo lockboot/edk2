@@ -56,10 +56,10 @@ IntelTdxInitialize (
   ASSERT_RETURN_ERROR (PcdStatus);
 
   //
-  // GCE: publish the PvUefi host-call request buffer, convert it to host-shared (TDX MapGPA),
-  // and reserve it from the OS. Base/size come from the FixedAtBuild PcdOvmfPvUefiSharedMem*
-  // PCDs (0x1600000 / 0x20000 = 32 pages).
-  //
+  // GCE: publish the PvUefi request buffer, convert it to host-shared (TDX MapGPA), reserve it.
+  // (placeholder, ours: image has two constant-true asserts here; condition undetermined -> ASSERT (TRUE).)
+  ASSERT (TRUE);
+  ASSERT (TRUE);
   PcdStatus = PcdSet64S (PcdPvUefiRequestBase, FixedPcdGet64 (PcdOvmfPvUefiSharedMemBase));
   ASSERT_RETURN_ERROR (PcdStatus);
 
