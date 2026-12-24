@@ -584,7 +584,7 @@ FindBootCsvDirectory (
     //
     // Keep the directory open if it is the one holding the CSV(s).
     //
-    if (BootInfo->CsvDir != SubDir) {
+    if ((SubDir != NULL) && (BootInfo->CsvDir != SubDir)) {
       CloseStatus = SubDir->Close (SubDir);
       Status = EFI_ERROR (Status) ? Status
                : EFI_ERROR (CloseStatus) ? CloseStatus
