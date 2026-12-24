@@ -218,10 +218,11 @@ GetFileInfo (
   OUT    BOOLEAN            *IsDir
   )
 {
-  EFI_STATUS  Status;
-  UINTN       Size;
+  EFI_STATUS      Status;
+  UINTN           Size;
+  EFI_FILE_INFO   *Info;
 
-  if ((IsDir == NULL) || (BufferSize == NULL) || (File == NULL) || (Buffer == NULL)) {
+  if ((Buffer == NULL) || (File == NULL) || (BufferSize == NULL) || (IsDir == NULL)) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -266,18 +267,19 @@ GetFileInfo (
     return EFI_INVALID_PARAMETER;
   }
 
-  if (Size < (*Buffer)->Size) {
+  Info = *Buffer;
+  if (Size < Info->Size) {
     DEBUG ((
       DEBUG_WARN,
       "%a: GetInfo size %d but struct had size %d.\n",
       __func__,
       (UINT32)Size,
-      (UINT32)(*Buffer)->Size
+      (UINT32)Info->Size
       ));
     return EFI_INVALID_PARAMETER;
   }
 
-  *IsDir = (BOOLEAN)(((*Buffer)->Attribute & EFI_FILE_DIRECTORY) != 0);
+  *IsDir = (BOOLEAN)((Info->Attribute & EFI_FILE_DIRECTORY) != 0);
   return Status;
 }
 
