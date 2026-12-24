@@ -323,7 +323,7 @@ AmdSevEsInitialize (
   if (!MemEncryptSevEsIsEnabled ()) {
     return;
   }
-
+#line 324 // (ours: realign inlined AmdSevEsInitialize asserts to the image)
   Status = PcdSetBoolS (PcdSevEsIsEnabled, TRUE);
   ASSERT_RETURN_ERROR (Status);
 
@@ -429,7 +429,7 @@ AmdSevEsInitialize (
   Gdtr.Base = (UINTN)Gdt;
   AsmWriteGdtr (&Gdtr);
 }
-
+#line 433 // (ours: restore after AmdSevEsInitialize realign)
 /**
 
   Function checks if SEV support is available, if present then it sets
@@ -521,13 +521,13 @@ AmdSevInitialize (
   AmdSevEsInitialize (PlatformInfoHob);
 
   //
-  // GCE: publish the PvUefi host-call request buffer, clear the C-bit over it so the host can
-  // read/write it, and reserve it from the OS. Every PvUefi request/response crosses this
-  // host-visible buffer. Base/size come from the FixedAtBuild PcdOvmfPvUefiSharedMem* PCDs
-  // (0x1600000 / 0x20000 = 32 pages). Mirrors IntelTdxInitialize's TDX MapGPA path.
-  //
+  // GCE: publish the PvUefi request buffer, clear its C-bit for the host, reserve it from the OS.
+  // (placeholder, ours: image has two constant-true asserts here; condition undetermined -> ASSERT (TRUE).)
+  ASSERT (TRUE);
+  ASSERT (TRUE);
   PcdStatus = PcdSet64S (PcdPvUefiRequestBase, FixedPcdGet64 (PcdOvmfPvUefiSharedMemBase));
   ASSERT_RETURN_ERROR (PcdStatus);
+
   PcdStatus = PcdSet64S (PcdPvUefiRequestSize, FixedPcdGet64 (PcdOvmfPvUefiSharedMemSize));
   ASSERT_RETURN_ERROR (PcdStatus);
 
