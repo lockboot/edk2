@@ -423,10 +423,10 @@ OpenFile (
 **/
 EFI_STATUS
 FindBootCsvWithinDirectory (
-  IN OUT UINTN               *BufferSize,
-  IN OUT EFI_FILE_INFO       **Buffer,
+  IN     EFI_FILE_PROTOCOL   *Dir,
   IN OUT FALLBACK_BOOT_INFO  *BootInfo,
-  IN     EFI_FILE_PROTOCOL   *Dir
+  IN OUT EFI_FILE_INFO       **Buffer,
+  IN OUT UINTN               *BufferSize
   )
 {
   EFI_STATUS         Status;
@@ -437,7 +437,7 @@ FindBootCsvWithinDirectory (
   EFI_FILE_PROTOCOL  *Csv;
   BOOLEAN            IsDir;
 
-  if ((BufferSize == NULL) || (Buffer == NULL) || (BootInfo == NULL) || (Dir == NULL)) {
+  if ((Dir == NULL) || (BootInfo == NULL) || (Buffer == NULL) || (BufferSize == NULL)) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -520,10 +520,10 @@ FindBootCsvWithinDirectory (
 **/
 EFI_STATUS
 FindBootCsvDirectory (
-  IN OUT UINTN               *BufferSize,
-  IN OUT EFI_FILE_INFO       **Buffer,
+  IN     EFI_FILE_PROTOCOL   *EfiDir,
   IN OUT FALLBACK_BOOT_INFO  *BootInfo,
-  IN     EFI_FILE_PROTOCOL   *EfiDir
+  IN OUT EFI_FILE_INFO       **Buffer,
+  IN OUT UINTN               *BufferSize
   )
 {
   EFI_STATUS         Status;
@@ -533,7 +533,7 @@ FindBootCsvDirectory (
   EFI_FILE_PROTOCOL  *SubDir;
   BOOLEAN            IsDir;
 
-  if ((BufferSize == NULL) || (Buffer == NULL) || (BootInfo == NULL) || (EfiDir == NULL)) {
+  if ((EfiDir == NULL) || (BootInfo == NULL) || (Buffer == NULL) || (BufferSize == NULL)) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -578,7 +578,7 @@ FindBootCsvDirectory (
     if (!IsDir) {
       DEBUG ((DEBUG_INFO, "%a: Skipping previous file as it is not a dir\n", __func__));
     } else {
-      Status = FindBootCsvWithinDirectory (BufferSize, Buffer, BootInfo, SubDir);
+      Status = FindBootCsvWithinDirectory (SubDir, BootInfo, Buffer, BufferSize);
     }
 
     //
@@ -655,7 +655,7 @@ GetBootInfo (
   }
 
   BootInfo->EfiDir = EfiDir;
-  Status           = FindBootCsvDirectory (&InfoSize, &Info, BootInfo, EfiDir);
+  Status           = FindBootCsvDirectory (EfiDir, BootInfo, &Info, &InfoSize);
   if (EFI_ERROR (Status)) {
     goto Done;
   }
