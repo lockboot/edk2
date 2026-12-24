@@ -28,3 +28,10 @@
   #  the published image only exposes the GUID values. Produced by PvUefiRuntimeDxe.
   gPvUefiVariableLockProtocolGuid = { 0xCD3D0A05, 0x9E24, 0x437C, { 0xA8, 0x91, 0x1E, 0xE0, 0x53, 0xDB, 0x76, 0x38 } }
   gPvUefiRuntimeProtocolGuid      = { 0x81D1675C, 0x86F6, 0x48DF, { 0xBD, 0x95, 0x9A, 0x6E, 0x4F, 0x09, 0x25, 0xC3 } }
+
+[Guids]
+  ## Vendor GUID of the host-provided "FirmwareVersion" UEFI variable (value from the image; name
+  #  ours). Referenced only by PvUefiLib's firmware-info fetch; listed in [Guids] of the modules
+  #  that reach it (Tcg2Dxe/Tcg2Pei) so AutoGen emits it, seated in their GUID cluster via the
+  #  BaseTools per-module GUID-order override (B97, ours) to match the image.
+  gPvUefiFirmwareVersionGuid = { 0xA2858E46, 0xA37F, 0x456A, { 0x8C, 0x79, 0x0C, 0x1F, 0xE4, 0x8B, 0x65, 0xFF } }

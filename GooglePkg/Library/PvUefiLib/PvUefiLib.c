@@ -124,10 +124,10 @@ BOOLEAN            mPvUefiGoneVirtual;
 // Firmware-info cache (lazy); struct so Tcg2Dxe reads VersionPresent at Info+0x80 (image bss layout). recon.md.
 typedef struct { CHAR16 Info[0x40]; BOOLEAN VersionPresent; BOOLEAN Reserved81; BOOLEAN Initialized; } PVUEFI_FIRMWARE_INFO;
 PVUEFI_FIRMWARE_INFO  mFirmwareInfo;  // Info +0x00; VersionPresent +0x80; Initialized +0x82; returns &Info
-// Vendor GUID of the host-provided "FirmwareVersion" UEFI variable (UINT32 version word).
-STATIC CONST EFI_GUID  mPvUefiFirmwareVersionGuid = {
-  0xA2858E46, 0xA37F, 0x456A, { 0x8C, 0x79, 0x0C, 0x1F, 0xE4, 0x8B, 0x65, 0xFF }
-};
+// Vendor GUID of the host-provided "FirmwareVersion" UEFI variable (UINT32 version word); value in
+// GooglePkg.dec, listed in [Guids] of the modules that reach it (Tcg2Dxe/Tcg2Pei) so AutoGen emits
+// it in their GUID cluster (B97 per-module GUID-order override). Other consumers gc the reference,
+extern EFI_GUID  gPvUefiFirmwareVersionGuid;  // so this stays line-neutral for every consumer.
 
 // Forward decl: PvUefiPortIOCall is the runtime confidential transport (see PvUefiCall's gate; recon.md).
 VOID  PvUefiPortIOCall (VOID);
@@ -1488,7 +1488,7 @@ PvUefiInitFirmwareInfo (
     DataSize = sizeof (FirmwareVersion);
     Status   = PvUefiGetVariable (
                  L"FirmwareVersion",
-                 (EFI_GUID *)&mPvUefiFirmwareVersionGuid,
+                 &gPvUefiFirmwareVersionGuid,
                  NULL,
                  &DataSize,
                  &FirmwareVersion

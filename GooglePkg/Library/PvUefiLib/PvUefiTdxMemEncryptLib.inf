@@ -75,7 +75,10 @@
   gEfiCertRsa2048Sha256Guid
   gEfiCertTypeRsa2048Sha256Guid
   gEfiCertSha1Guid
-  gEfiCertSha224Guid
+  # B97 (ours): real GUID in this calibration slot (was unreferenced placeholder gEfiCertSha224Guid).
+  # Referenced by PvUefiLib's firmware-info fetch, so kept + seated at 0x1a738 (GenC.py per-module
+  # GUID-order override); count stays 11 so the +11 AutoGen __LINE__ calibration holds for Tcg2Dxe.
+  gPvUefiFirmwareVersionGuid
 
 [BuildOptions]
   # PvUefiGoneVirtual is out-of-line in every instance. The base instance reads the module global

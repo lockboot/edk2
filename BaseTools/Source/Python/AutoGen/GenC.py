@@ -1562,7 +1562,19 @@ def CreateGuidDefinitionCode(Info, AutoGenC, AutoGenH):
     #
     # GUIDs
     #
-    for Key in Info.GuidList:
+    # B97 (ours): per-module GUID emission-order override. The image seats a module-referenced GUID
+    # out of BaseTools' default library-collection order; each entry moves <Mover> to immediately
+    # after <After> so the emitted .data GUID cluster matches the image. A no-op when either key is
+    # absent, so every other module stays byte-identical. Keyed by module BASE_NAME.
+    _GuidOrderOverride = {
+        "Tcg2Dxe": [("gPvUefiFirmwareVersionGuid", "gEfiDxeServicesTableGuid")],
+    }
+    GuidKeys = list(Info.GuidList)
+    for Mover, After in _GuidOrderOverride.get(Info.Name, ()):
+        if Mover in GuidKeys and After in GuidKeys:
+            GuidKeys.remove(Mover)
+            GuidKeys.insert(GuidKeys.index(After) + 1, Mover)
+    for Key in GuidKeys:
         if not Info.IsLibrary:
             AutoGenC.Append('GLOBAL_REMOVE_IF_UNREFERENCED %s %s = %s;\n' % (GuidType, Key, Info.GuidList[Key]))
         AutoGenH.Append('extern %s %s;\n' % (GuidType, Key))
