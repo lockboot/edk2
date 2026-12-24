@@ -351,7 +351,7 @@ PvUefiRuntimeDxeInitialize (
   )
 {
   EFI_STATUS            Status;
-  EFI_PHYSICAL_ADDRESS  SharedBase;
+  UINT32                SharedBase;
 
   Status = gBS->CreateEventEx (
                   EVT_NOTIFY_SIGNAL,
@@ -361,6 +361,14 @@ PvUefiRuntimeDxeInitialize (
                   &gEfiEventReadyToBootGuid,
                   &mReadyToBootEvent
                   );
+//
+// The image lays this function out higher in its PvUefiRuntimeDxe.c than ours,
+// with wider spacing between the event/protocol blocks, so the DebugAssert
+// __LINE__ immediates differ. Realign each ASSERT to the image's source line
+// with a number-only #line (keeps __FILE__); this function is last in the file
+// so nothing below is affected. (#line realignment, ours.)
+//
+#line 133
   ASSERT_EFI_ERROR (Status);
 
   Status = gBS->CreateEventEx (
@@ -371,6 +379,7 @@ PvUefiRuntimeDxeInitialize (
                   &gEfiEventExitBootServicesGuid,
                   &mExitBootServicesEvent
                   );
+#line 144
   ASSERT_EFI_ERROR (Status);
 
   SystemTable->RuntimeServices->GetVariable         = PvUefiGetVariable;
@@ -384,6 +393,7 @@ PvUefiRuntimeDxeInitialize (
                   &mVariableLock,
                   NULL
                   );
+#line 161
   ASSERT_EFI_ERROR (Status);
 
   Status = gBS->InstallProtocolInterface (
@@ -392,6 +402,7 @@ PvUefiRuntimeDxeInitialize (
                   EFI_NATIVE_INTERFACE,
                   NULL
                   );
+#line 173
   ASSERT_EFI_ERROR (Status);
 
   Status = gBS->InstallProtocolInterface (
@@ -400,6 +411,7 @@ PvUefiRuntimeDxeInitialize (
                   EFI_NATIVE_INTERFACE,
                   NULL
                   );
+#line 185
   ASSERT_EFI_ERROR (Status);
 
   Status = gBS->CreateEventEx (
@@ -410,9 +422,10 @@ PvUefiRuntimeDxeInitialize (
                   &gEfiEventVirtualAddressChangeGuid,
                   &mKernelPageTablesEvent
                   );
+#line 198
   ASSERT_EFI_ERROR (Status);
 
-  SharedBase = (EFI_PHYSICAL_ADDRESS)PcdGet64 (PcdOvmfPvUefiSharedMemBase);
+  SharedBase = (UINT32)PcdGet64 (PcdOvmfPvUefiSharedMemBase);
   if (SharedBase != 0) {
     Status = gDS->AddMemorySpace (
                     EfiGcdMemoryTypeMemoryMappedIo,
@@ -420,6 +433,7 @@ PvUefiRuntimeDxeInitialize (
                     SIZE_4KB,
                     EFI_MEMORY_RUNTIME | EFI_MEMORY_UC
                     );
+#line 211
     ASSERT_EFI_ERROR (Status);
 
     Status = gDS->SetMemorySpaceAttributes (
@@ -427,10 +441,12 @@ PvUefiRuntimeDxeInitialize (
                     SIZE_4KB,
                     EFI_MEMORY_RUNTIME | EFI_MEMORY_UC
                     );
+#line 214
     ASSERT_EFI_ERROR (Status);
   }
 
   Status = PvUefiRuntimeRegister (PvUefiGetVariable);
+#line 218
   ASSERT_EFI_ERROR (Status);
 
   Status = gBS->InstallMultipleProtocolInterfaces (
@@ -439,6 +455,7 @@ PvUefiRuntimeDxeInitialize (
                   &mRuntimeProtocol,
                   NULL
                   );
+#line 226
   ASSERT_EFI_ERROR (Status);
 
   return Status;
