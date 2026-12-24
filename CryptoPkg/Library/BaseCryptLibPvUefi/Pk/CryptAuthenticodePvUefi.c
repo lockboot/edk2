@@ -59,7 +59,7 @@ AuthenticodeVerify (
              HashSize,
              &Time
              );
-  if (!EFI_ERROR (Status)) {
+  if (Status == EFI_SUCCESS) {
     return TRUE;
   }
 
