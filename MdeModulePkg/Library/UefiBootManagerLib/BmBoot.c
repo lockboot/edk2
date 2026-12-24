@@ -2563,13 +2563,7 @@ BmEnumerateBootOptions (
   //
   // Parse load file protocol
   //
-  gBS->LocateHandleBuffer (
-         ByProtocol,
-         &gEfiLoadFileProtocolGuid,
-         NULL,
-         &HandleCount,
-         &Handles
-         );
+  gBS->LocateHandleBuffer (ByProtocol, &gEfiLoadFileProtocolGuid, NULL, &HandleCount, &Handles);
   for (Index = 0; Index < HandleCount; Index++) {
     //
     // Ignore BootManagerMenu. its boot option will be created by EfiBootManagerGetBootManagerMenu().
@@ -2578,35 +2572,12 @@ BmEnumerateBootOptions (
       continue;
     }
 
-    //
-    // GCE: do not auto-create boot options for network (PXE/HTTP) LoadFile instances, i.e.
-    // LoadFile handles whose device path contains a MAC address node.
-    //
-    if (!EFI_ERROR (
-           gBS->OpenProtocol (
-                  Handles[Index],
-                  &gEfiLoadFileProtocolGuid,
-                  NULL,
-                  gImageHandle,
-                  Handles[Index],
-                  EFI_OPEN_PROTOCOL_TEST_PROTOCOL
-                  )
-           ))
-    {
+    if (!EFI_ERROR (gBS->OpenProtocol (Handles[Index], &gEfiLoadFileProtocolGuid, NULL, gImageHandle, Handles[Index], EFI_OPEN_PROTOCOL_TEST_PROTOCOL))) {
       LoadFileDevicePath = NULL;
-      Status             = gBS->OpenProtocol (
-                                  Handles[Index],
-                                  &gEfiDevicePathProtocolGuid,
-                                  (VOID **)&LoadFileDevicePath,
-                                  gImageHandle,
-                                  Handles[Index],
-                                  EFI_OPEN_PROTOCOL_GET_PROTOCOL
-                                  );
+      Status             = gBS->OpenProtocol (Handles[Index], &gEfiDevicePathProtocolGuid, (VOID **)&LoadFileDevicePath, gImageHandle, Handles[Index], EFI_OPEN_PROTOCOL_GET_PROTOCOL);
       if (!EFI_ERROR (Status) && (LoadFileDevicePath != NULL)) {
         while (!IsDevicePathEnd (LoadFileDevicePath)) {
-          if ((DevicePathType (LoadFileDevicePath) == MESSAGING_DEVICE_PATH) &&
-              (DevicePathSubType (LoadFileDevicePath) == MSG_MAC_ADDR_DP))
-          {
+          if ((DevicePathType (LoadFileDevicePath) == MESSAGING_DEVICE_PATH) && (DevicePathSubType (LoadFileDevicePath) == MSG_MAC_ADDR_DP)) {
             break;
           }
 
@@ -2621,22 +2592,10 @@ BmEnumerateBootOptions (
 
     Description = BmGetBootDescription (Handles[Index]);
     BootOptions = ReallocatePool (
-                    sizeof (EFI_BOOT_MANAGER_LOAD_OPTION) * (*BootOptionCount),
-                    sizeof (EFI_BOOT_MANAGER_LOAD_OPTION) * (*BootOptionCount + 1),
-                    BootOptions
-                    );
+                    sizeof (EFI_BOOT_MANAGER_LOAD_OPTION) * (*BootOptionCount), sizeof (EFI_BOOT_MANAGER_LOAD_OPTION) * (*BootOptionCount + 1), BootOptions);
     ASSERT (BootOptions != NULL);
 
-    Status = EfiBootManagerInitializeLoadOption (
-               &BootOptions[(*BootOptionCount)++],
-               LoadOptionNumberUnassigned,
-               LoadOptionTypeBoot,
-               LOAD_OPTION_ACTIVE,
-               Description,
-               DevicePathFromHandle (Handles[Index]),
-               NULL,
-               0
-               );
+    Status = EfiBootManagerInitializeLoadOption (&BootOptions[(*BootOptionCount)++], LoadOptionNumberUnassigned, LoadOptionTypeBoot, LOAD_OPTION_ACTIVE, Description, DevicePathFromHandle (Handles[Index]), NULL, 0);
     ASSERT_EFI_ERROR (Status);
     FreePool (Description);
   }
