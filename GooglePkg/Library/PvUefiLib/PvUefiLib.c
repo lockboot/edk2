@@ -641,7 +641,7 @@ AllocateSharedPages (
   return Pages;
 }
 
-STATIC
+
 VOID *
 AllocateAndCopyToSharedPages (
   IN VOID   *Ptr,
@@ -670,7 +670,7 @@ AllocateAndCopyToSharedPages (
   return Shared;
 }
 
-STATIC
+
 VOID
 CopyFromSharedPages (
   IN VOID   *Dst,
@@ -683,7 +683,7 @@ CopyFromSharedPages (
   }
 }
 
-STATIC
+
 VOID
 FreeSharedPages (
   IN VOID   *Buffer,
