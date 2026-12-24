@@ -549,8 +549,8 @@ PvUefiCall (
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d - RequestPA=0x%Lx\n", __func__, __LINE__, RequestPa));
   PvUefiWrite (0, RequestPa);
   while ((PvUefiRead (0) & 3) == 2) {
+    CpuPause ();
   }
-
   PvUefiRetrieveRequest ();
 }
 
