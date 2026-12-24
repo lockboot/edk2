@@ -302,7 +302,7 @@ PvUefiKernelPageTablesChangeHandler (
 }
 
 EFI_STATUS
-EFIAPI
+// SysV (no EFIAPI): the image's PvUefiRuntimeRegister calls this as SysV.
 PvUefiRuntimeCreateVirtualEvent (
   VOID
   )
@@ -333,11 +333,11 @@ PvUefiRuntimeRegister (
   if (!EFI_ERROR (Status)) {
     mRegisteredGetVariable = GetVariable;
     mStatePtr              = NULL;
+    mStateC0               = 0;
     mStateB8               = 0;
     mStateBc               = 0;
-    mStateC0               = 0;
-    mStateC4               = 0;
     mStateC8               = 0;
+    mStateC4               = 0;
   }
 
   return Status;
