@@ -325,8 +325,14 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # has a ctor, so this also moves it in ProcessLibraryConstructorList -- verified not to
         # regress the ctor list or any consumer. PvUefiLib ReadFeatures/IsPresent movers fixed by
         # G116; NegotiateFeatures/IsConfidential need the PvUefiPei-only instance (tracked).
+        # B48 (lane4): the image links RegisterFilterLibNull's no-ctor filter stubs (FilterBefore*=
+        # mov al,1;ret, FilterAfter*=ret) FIRST in .text, before BaseIoLibIntrinsicSev; the B24 op
+        # above seated BaseIoLibIntrinsicSev first, overshooting FilterLibNull (default sort already
+        # puts it first in identical modules). Re-seat FilterLibNull before BaseIoLibIntrinsicSev.
+        # <5-insn stubs invisible to targetorder; no ctor, ctor-safe.
         _b16 = [("BaseIoLibIntrinsicSev", "BaseXApicX2ApicLib", "before"),
-                ("DxeCcProbeLib", "BasePciCf8Lib", "before")]
+                ("DxeCcProbeLib", "BasePciCf8Lib", "before"),
+                ("FilterLibNull", "BaseIoLibIntrinsicSev", "before")]
     elif Module.BaseName == "PlatformPei":
         # B25: order portion of a (c) module. The image links MemEncryptTdxLib (no ctor) right
         # after BasePerformanceLibNull (before PeiResourcePublicationLib); our sort emits it a few
@@ -414,9 +420,14 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # links BaseIoLibIntrinsicSev FIRST (before AmdSvsmLib/CcExitLib/BaseCpuLib/
         # BaseCacheMaintenanceLib); our sort emits those four before it (same head pattern as
         # DxeCore B24). No-constructor libs, ctor-safe. Re-seat BaseIoLibIntrinsicSev before AmdSvsmLib.
+        # B48 (lane4): the image links RegisterFilterLibNull's no-ctor filter stubs FIRST in .text,
+        # before BaseIoLibIntrinsicSev; the B45 op above seated BaseIoLibIntrinsicSev first,
+        # overshooting FilterLibNull (16 bytes of Io/Msr stubs the image has before IoRead8).
+        # Re-seat FilterLibNull before BaseIoLibIntrinsicSev. No ctor, ctor-safe.
         _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort"),
                 ("UefiDevicePathLibDevicePathProtocol", "UefiRuntimeServicesTableLib"),
-                ("BaseIoLibIntrinsicSev", "AmdSvsmLib", "before")]
+                ("BaseIoLibIntrinsicSev", "AmdSvsmLib", "before"),
+                ("FilterLibNull", "BaseIoLibIntrinsicSev", "before")]
     elif Module.BaseName == "PlatformDxe":
         # B33: DxeCcProbeLib right after PlatformDebugLibIoPort, as the image (see B32/G117).
         # B41 (lane4): library head order. Image: BaseIoLibIntrinsicSev, TdxLib,
@@ -430,9 +441,13 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # (PvUefiLib.obj + PvUefiConfidential.obj) after UefiHiiLib. Both movers are no-constructor
         # (UefiHiiServicesLib keeps its ctor slot; moving a no-ctor lib past it leaves the ctor list
         # unchanged), so ctor-safe.
+        # B48 (lane4): the image links RegisterFilterLibNull's no-ctor filter stubs FIRST in .text,
+        # before BaseIoLibIntrinsicSev; the B41 head op above overshot FilterLibNull. Re-seat
+        # FilterLibNull before BaseIoLibIntrinsicSev. No ctor, ctor-safe.
         _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort"),
                 ("BaseIoLibIntrinsicSev", "DxeMemEncryptSevLib", "before"),
                 ("TdxLib", "BaseIoLibIntrinsicSev"),
+                ("FilterLibNull", "BaseIoLibIntrinsicSev", "before"),
                 ("BasePerformanceLibNull", "UefiHiiServicesLib"),
                 ("PvUefiLib", "UefiHiiLib")]
     elif Module.BaseName == "PvUefiRuntimeDxe":
