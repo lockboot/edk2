@@ -74,4 +74,4 @@
   # compile-time constant, so the confidential && PvUefiGoneVirtual () doorbell branches survive DCE
   # as in the image); only the runtime instance (PvUefiRuntimeLib.inf) consults EfiGoneVirtual ().
   # Macro keeps the body one physical line (__LINE__ anchors).
-  *_*_*_CC_FLAGS = -DPVUEFI_GONE_VIRTUAL=mPvUefiGoneVirtual
+  *_*_*_CC_FLAGS = -DPVUEFI_GONE_VIRTUAL=mPvUefiGoneVirtual -DPVUEFI_CONF_ABI=EFIAPI -DPVUEFI_GV_ABI=

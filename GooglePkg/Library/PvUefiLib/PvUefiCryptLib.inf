@@ -62,4 +62,4 @@
   # Select the crypto instance of the shared PvUefiLib.c translation unit. PVUEFI_GONE_VIRTUAL reads
   # the external global mPvUefiGoneVirtual (runtime-FALSE but not a compile-time constant) so the
   # confidential doorbell branches survive DCE as in the image; see PvUefiLib.inf.
-  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_CRYPT -DPVUEFI_GONE_VIRTUAL=mPvUefiGoneVirtual
+  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_CRYPT -DPVUEFI_GONE_VIRTUAL=mPvUefiGoneVirtual -DPVUEFI_CONF_ABI= -DPVUEFI_GV_ABI=EFIAPI

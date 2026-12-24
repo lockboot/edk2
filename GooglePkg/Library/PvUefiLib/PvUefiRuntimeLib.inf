@@ -78,4 +78,4 @@
   # Runtime instance of the shared PvUefiLib.c translation unit: PvUefiGoneVirtual () reads the
   # module's own post-SetVirtualAddressMap flag mGoneVirtual directly (as the image does: movb; ret),
   # not UefiRuntimeLib's EfiGoneVirtual (). UefiRuntimeLib stays in [LibraryClasses] for its AutoGen.
-  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_RUNTIME -DPVUEFI_GONE_VIRTUAL=mGoneVirtual
+  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_RUNTIME -DPVUEFI_GONE_VIRTUAL=mGoneVirtual -DPVUEFI_CONF_ABI=EFIAPI -DPVUEFI_GV_ABI=
