@@ -2434,14 +2434,15 @@ BmEnumerateBootOptions (
 {
   EFI_STATUS                    Status;
   EFI_BOOT_MANAGER_LOAD_OPTION  *BootOptions;
+  EFI_DEVICE_PATH_PROTOCOL      *LoadFileDevicePath;
+  EFI_HANDLE                    LoadFileHandle;
   UINTN                         HandleCount;
   EFI_HANDLE                    *Handles;
   EFI_BLOCK_IO_PROTOCOL         *BlkIo;
   UINTN                         Removable;
   UINTN                         Index;
   CHAR16                        *Description;
-  EFI_DEVICE_PATH_PROTOCOL      *LoadFileDevicePath;
-
+#line 2444 // (ours: image __LINE__)
   ASSERT (BootOptionCount != NULL);
 
   *BootOptionCount = 0;
@@ -2572,10 +2573,10 @@ BmEnumerateBootOptions (
       continue;
     }
 
-    if (!EFI_ERROR (gBS->OpenProtocol (Handles[Index], &gEfiLoadFileProtocolGuid, NULL, gImageHandle, Handles[Index], EFI_OPEN_PROTOCOL_TEST_PROTOCOL))) {
-      LoadFileDevicePath = NULL;
-      Status             = gBS->OpenProtocol (Handles[Index], &gEfiDevicePathProtocolGuid, (VOID **)&LoadFileDevicePath, gImageHandle, Handles[Index], EFI_OPEN_PROTOCOL_GET_PROTOCOL);
-      if (!EFI_ERROR (Status) && (LoadFileDevicePath != NULL)) {
+    LoadFileHandle = Handles[Index];
+    if (!EFI_ERROR (gBS->OpenProtocol (LoadFileHandle, &gEfiLoadFileProtocolGuid, NULL, gImageHandle, LoadFileHandle, EFI_OPEN_PROTOCOL_TEST_PROTOCOL))) {
+      Status = gBS->OpenProtocol (LoadFileHandle, &gEfiDevicePathProtocolGuid, (VOID **)&LoadFileDevicePath, gImageHandle, LoadFileHandle, EFI_OPEN_PROTOCOL_GET_PROTOCOL);
+      if (EFI_ERROR (Status) || (LoadFileDevicePath == NULL)) {} else {
         while (!IsDevicePathEnd (LoadFileDevicePath)) {
           if ((DevicePathType (LoadFileDevicePath) == MESSAGING_DEVICE_PATH) && (DevicePathSubType (LoadFileDevicePath) == MSG_MAC_ADDR_DP)) {
             break;
@@ -2589,21 +2590,20 @@ BmEnumerateBootOptions (
         }
       }
     }
-
+#line 2587 // (ours: image __LINE__)
     Description = BmGetBootDescription (Handles[Index]);
     BootOptions = ReallocatePool (
                     sizeof (EFI_BOOT_MANAGER_LOAD_OPTION) * (*BootOptionCount), sizeof (EFI_BOOT_MANAGER_LOAD_OPTION) * (*BootOptionCount + 1), BootOptions);
     ASSERT (BootOptions != NULL);
-
+#line 2601 // (ours: image __LINE__)
     Status = EfiBootManagerInitializeLoadOption (&BootOptions[(*BootOptionCount)++], LoadOptionNumberUnassigned, LoadOptionTypeBoot, LOAD_OPTION_ACTIVE, Description, DevicePathFromHandle (Handles[Index]), NULL, 0);
     ASSERT_EFI_ERROR (Status);
+#line 2602 // (ours: restore file numbering)
     FreePool (Description);
   }
-
   if (HandleCount != 0) {
     FreePool (Handles);
   }
-
   BmMakeBootOptionDescriptionUnique (BootOptions, *BootOptionCount);
   return BootOptions;
 }
