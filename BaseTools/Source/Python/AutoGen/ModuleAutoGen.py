@@ -51,6 +51,14 @@ gBuildOptIncludePatternOther = re.compile(r"(?:.*?)-I[ \t]*([^ ]*)", re.MULTILIN
 #        under the same BaseName, and only the MP copy's ctor list is shifted, so the copies are
 #        told apart by the DxeMpInitLib library instance -- the DSC FILE_GUID override does not
 #        change the BaseName. (Same discriminator idea as PATCHES B16 in WorkspaceCommon.py.)
+#   B26: Tcg2Dxe -- one code-free line shorter -> drop 1; QemuFwCfgAcpiPlatform (INF base name
+#        for OvmfPkg/AcpiPlatformDxe) -- five shorter -> drop 5. Each builds once from one .inf,
+#        so the BaseName alone identifies the copy. For both, the image's ProcessLibraryConstructorList
+#        differs from ours ONLY by this blank-line count: the constructor list order and arg pattern
+#        match 1:1 (autogenshift -v; funcorder places the whole function once trimmed), so the drop
+#        reproduces the image __LINE__ with no compile-time change and the function becomes exact.
+#        (AmdSevDxe/PvUefiRuntimeDxe/PlatformDxe also carry a ProcessLibraryConstructorList residual
+#        but it is a constructor order/composition difference, not a line shift -- left to their owners.)
 def _autoGenCTrimCount(mod):
     bn = mod.Module.BaseName
     if bn in ("Tcg2ConfigPei", "Tcg2PlatformPei"):
@@ -58,6 +66,10 @@ def _autoGenCTrimCount(mod):
     if bn == "CpuDxe" and any(getattr(L, "Name", None) == "DxeMpInitLib"
                               for L in mod.LibraryAutoGenList):
         return 1
+    if bn == "Tcg2Dxe":
+        return 1
+    if bn == "QemuFwCfgAcpiPlatform":
+        return 5
     return 0
 
 def _TrimAutoGenCBlankLines(text, n):
