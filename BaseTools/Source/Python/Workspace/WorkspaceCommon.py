@@ -278,10 +278,16 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
     _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
     _b16 = []
     if Module.BaseName == "CpuMpPei" and "PeiMpInitLib" in _names:
-        # MP copy (image FFS EDADEB9D): 447/447 functions byte-exact, whole diff is .text order.
-        # Image order: TdxLib after BaseIoLibIntrinsicSev; PvUefiLib after BaseSynchronizationLib
-        # (i.e. before MicrocodeLib). The UP copy (MpInitLibUp) keeps the sort's order.
+        # B16: MP copy (image FFS EDADEB9D): 447/447 functions byte-exact, whole diff is .text
+        # order. Image order: TdxLib after BaseIoLibIntrinsicSev; PvUefiLib after
+        # BaseSynchronizationLib (i.e. before MicrocodeLib). UP copy (MpInitLibUp) unchanged.
         _b16 = [("TdxLib", "BaseIoLibIntrinsicSev"), ("PvUefiLib", "BaseSynchronizationLib")]
+    elif Module.BaseName == "CpuDxe" and "DxeMpInitLib" in _names:
+        # B18: MP CpuDxe copy (image FFS 1A1E4886; discriminated by DxeMpInitLib, as the UP copy
+        # links MpInitLibUp). With B17's ctor-list __LINE__ fix all 502 functions are byte-exact;
+        # the residual is .text order of two library instances. Image order: PvUefiLib after
+        # BasePeCoffGetEntryPointLib (before MicrocodeLib), DebugAgentLibNull after MicrocodeLib.
+        _b16 = [("PvUefiLib", "BasePeCoffGetEntryPointLib"), ("DebugAgentLibNull", "MicrocodeLib")]
     for _lib, _anchor in _b16:
         _names = [getattr(l, "BaseName", None) for l in SortedLibraryList]
         if _lib in _names and _anchor in _names:
