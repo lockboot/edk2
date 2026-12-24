@@ -321,12 +321,13 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # PlatformPei's non-exact code functions land (lane4).
         _b16 = [("MemEncryptTdxLib", "BasePerformanceLibNull")]
     elif Module.BaseName == "UiApp":
-        # B23: order portion of a (c) module. The only real library-order mover is the no-ctor
-        # DxeMemEncryptSevLib, which the image links AFTER BaseIoLibIntrinsicSev (our sort emits it
-        # before). The "PvUefiLib x5" targetorder movers are an LCS artifact (PvUefiLib has the
-        # same neighbours in both, and it has a constructor - left untouched). Flips once lane4/
-        # lane5 close UiApp's 3 non-exact code functions.
-        _b16 = [("DxeMemEncryptSevLib", "BaseIoLibIntrinsicSev")]
+        # B23 rev: order portion. The real library-order mover is the no-ctor DxeMemEncryptSevLib:
+        # the image links it right after TdxLib (order BaseIoLibIntrinsicSev, TdxLib,
+        # DxeMemEncryptSevLib), while our sort emits DxeMemEncryptSevLib before TdxLib. (The first
+        # B23 anchored on BaseIoLibIntrinsicSev, landing it before TdxLib - fixed here to anchor on
+        # TdxLib.) The "PvUefiLib x5" movers are the LCS artifact (correctly placed, has a ctor -
+        # untouched). With G123 UiApp is 558/558 function-exact, so this should flip it.
+        _b16 = [("DxeMemEncryptSevLib", "TdxLib")]
     elif Module.BaseName == "TdTcg2Dxe":
         # B21: all functions byte-exact; the diff is library link order. Image order (vs ours):
         # BaseIoLibIntrinsicSev first (before DxePcdLib), TdxLib after DxePcdLib,
