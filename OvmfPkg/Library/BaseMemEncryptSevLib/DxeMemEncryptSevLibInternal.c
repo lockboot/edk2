@@ -18,8 +18,8 @@
 #include <Uefi/UefiBaseType.h>
 #include <ConfidentialComputingGuestAttr.h>
 
-BOOLEAN          mCurrentAttrRead = FALSE;
-volatile UINT64  mCurrentAttr     = 0;
+extern BOOLEAN          mCurrentAttrRead;
+extern volatile UINT64  mCurrentAttr;
 STATIC UINT64   mSevEncryptionMask      = 0;
 STATIC BOOLEAN  mSevEncryptionMaskSaved = FALSE;
 
