@@ -139,6 +139,7 @@ Tcg2MeasureGptTable (
   EFI_PARTITION_TABLE_HEADER   *PrimaryHeader;
   EFI_PARTITION_ENTRY          *PartitionEntry;
   UINT8                        *EntryPtr;
+  UINT32                       AllocSize;
   UINTN                        NumberOfPartition;
   UINT32                       Index;
   UINT8                        *EventPtr;
@@ -214,7 +215,12 @@ Tcg2MeasureGptTable (
   //
   // Read the partition entry.
   //
-  EntryPtr = (UINT8 *)AllocatePool (PrimaryHeader->NumberOfPartitionEntries * PrimaryHeader->SizeOfPartitionEntry);
+  if (__builtin_umul_overflow (PrimaryHeader->NumberOfPartitionEntries, PrimaryHeader->SizeOfPartitionEntry, &AllocSize)) {
+    FreePool (PrimaryHeader);
+    return EFI_OUT_OF_RESOURCES;
+  }
+
+  EntryPtr = (UINT8 *)AllocatePool (AllocSize);
   if (EntryPtr == NULL) {
     FreePool (PrimaryHeader);
     return EFI_OUT_OF_RESOURCES;
@@ -224,7 +230,7 @@ Tcg2MeasureGptTable (
                      DiskIo,
                      BlockIo->Media->MediaId,
                      MultU64x32 (PrimaryHeader->PartitionEntryLBA, BlockIo->Media->BlockSize),
-                     PrimaryHeader->NumberOfPartitionEntries * PrimaryHeader->SizeOfPartitionEntry,
+                     AllocSize,
                      EntryPtr
                      );
   if (EFI_ERROR (Status)) {
@@ -353,12 +359,6 @@ Exit:
   return Status;
 }
 
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
-// (placeholder, ours)
 // (placeholder, ours)
 // (placeholder, ours)
 // (placeholder, ours)
