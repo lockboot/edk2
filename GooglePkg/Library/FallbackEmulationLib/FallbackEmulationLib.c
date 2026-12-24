@@ -182,7 +182,7 @@ ReadDirectory (
       DEBUG_WARN,
       "%a: Unable to resize buffer to %d above max size: %d\n",
       __func__,
-      Size,
+      (UINT32)Size,
       FALLBACK_MAX_INFO_SIZE
       ));
     return EFI_OUT_OF_RESOURCES;
@@ -195,7 +195,7 @@ ReadDirectory (
     *Buffer = ReallocatePool (*BufferSize, Size, *Buffer);
     if (*Buffer == NULL) {
       *BufferSize = 0;
-      DEBUG ((DEBUG_INFO, "%a: Unable to resize buffer to %d from %d\n", __func__, Size, *BufferSize));
+      DEBUG ((DEBUG_INFO, "%a: Unable to resize buffer to %d from %d\n", __func__, (UINT32)Size, (UINT32)*BufferSize));
       return EFI_OUT_OF_RESOURCES;
     }
 
@@ -238,7 +238,7 @@ GetFileInfo (
       DEBUG_WARN,
       "%a: Unable to resize buffer to %d above max size: %d\n",
       __func__,
-      Size,
+      (UINT32)Size,
       FALLBACK_MAX_INFO_SIZE
       ));
     return EFI_OUT_OF_RESOURCES;
@@ -248,7 +248,7 @@ GetFileInfo (
     *Buffer = ReallocatePool (*BufferSize, Size, *Buffer);
     if (*Buffer == NULL) {
       *BufferSize = 0;
-      DEBUG ((DEBUG_WARN, "%a: Unable to resize buffer to %d from %d\n", __func__, Size, *BufferSize));
+      DEBUG ((DEBUG_WARN, "%a: Unable to resize buffer to %d from %d\n", __func__, (UINT32)Size, (UINT32)*BufferSize));
       return EFI_OUT_OF_RESOURCES;
     }
 
@@ -262,7 +262,7 @@ GetFileInfo (
   }
 
   if (Size < sizeof (EFI_FILE_INFO)) {
-    DEBUG ((DEBUG_WARN, "%a: File GetInfo returned invalid size %d.\n", __func__, Size));
+    DEBUG ((DEBUG_WARN, "%a: File GetInfo returned invalid size %d.\n", __func__, (UINT32)Size));
     return EFI_INVALID_PARAMETER;
   }
 
@@ -271,8 +271,8 @@ GetFileInfo (
       DEBUG_WARN,
       "%a: GetInfo size %d but struct had size %d.\n",
       __func__,
-      Size,
-      (*Buffer)->Size
+      (UINT32)Size,
+      (UINT32)(*Buffer)->Size
       ));
     return EFI_INVALID_PARAMETER;
   }
@@ -336,7 +336,7 @@ ReadFileToNewBuffer (
       "%a: File %s too large: %d > %d.\n",
       __func__,
       Info->FileName,
-      ReadSize,
+      (UINT32)ReadSize,
       FALLBACK_MAX_FILE_SIZE
       ));
     goto Done;
