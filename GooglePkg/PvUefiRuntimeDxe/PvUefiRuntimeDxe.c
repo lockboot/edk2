@@ -119,10 +119,7 @@ EFIAPI
 __attribute__ ((noinline))
 PvUefiRuntimeReady (
   VOID
-  )
-{
-  return (BOOLEAN)((mRegisteredGetVariable != NULL) && !mStateC8);
-}
+  );
 
 
 EFI_STATUS
@@ -215,6 +212,17 @@ PvUefiRuntimeExport (
 
   *Size = mStateBc;
   return EFI_BUFFER_TOO_SMALL;
+}
+
+
+BOOLEAN
+EFIAPI
+__attribute__ ((noinline))
+PvUefiRuntimeReady (
+  VOID
+  )
+{
+  return (BOOLEAN)((mRegisteredGetVariable != NULL) && !mStateC8);
 }
 
 
