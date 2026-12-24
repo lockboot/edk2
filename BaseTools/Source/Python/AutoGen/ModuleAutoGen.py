@@ -70,6 +70,12 @@ def _autoGenCTrimCount(mod):
         return 1
     if bn == "QemuFwCfgAcpiPlatform":
         return 5
+    if bn == "AmdSevDxe":
+        # B32: with the DxeCcProbeLib/DevicePath constructor-slot order fixed (WorkspaceCommon.py),
+        # AmdSevDxe's ProcessLibraryConstructorList is byte-identical except its DebugAssert __LINE__
+        # immediates are one higher than the image (our AutoGen.c carries one extra code-free line
+        # above the function). Drop 1 blank line to realign; flips ProcessLibraryConstructorList.
+        return 1
     return 0
 
 def _TrimAutoGenCBlankLines(text, n):

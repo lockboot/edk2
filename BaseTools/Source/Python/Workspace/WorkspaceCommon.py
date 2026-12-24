@@ -376,6 +376,26 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
                 ("AmdSvsmLib", "BaseIoLibIntrinsicSev"),
                 ("TdxLib", "AmdSvsmLib"),
                 ("DxePcdLib", "TdxLib")]
+    elif Module.BaseName == "AmdSevDxe":
+        # B32: the image runs DxeCcProbeLib's constructor right after PlatformDebugLibIoPort's
+        # (slot 2); our topological sort emits DxeCcProbeLib late, so ProcessLibraryConstructorList
+        # differs. Re-seat DxeCcProbeLib right after PlatformDebugLibIoPort -- the same move G117
+        # made byte-exact for DxeCore. DxeCcProbeLib has a constructor, so this moves it in the
+        # ctor list too. Residual (lane2): the image runs UefiRuntimeServicesTableLib's constructor
+        # before UefiDevicePathLib's (ours emits DevicePath first); re-seat
+        # UefiDevicePathLibDevicePathProtocol after UefiRuntimeServicesTableLib.
+        _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort"),
+                ("UefiDevicePathLibDevicePathProtocol", "UefiRuntimeServicesTableLib")]
+    elif Module.BaseName == "PlatformDxe":
+        # B33: DxeCcProbeLib right after PlatformDebugLibIoPort, as the image (see B32/G117).
+        _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort")]
+    elif Module.BaseName == "PvUefiRuntimeDxe":
+        # B34: DxeCcProbeLib right after PlatformDebugLibIoPort, as the image (see B32/G117). Residual
+        # (lane2): the image runs DxeHobLib's constructor before DxePciLibI440FxQ35's
+        # (InitializeConfigAccessMethod); ours emits Config first. Re-seat DxePciLibI440FxQ35 after
+        # DxeHobLib.
+        _b16 = [("DxeCcProbeLib", "PlatformDebugLibIoPort"),
+                ("DxePciLibI440FxQ35", "DxeHobLib")]
     for _op in _b16:
         _lib, _anchor = _op[0], _op[1]
         _before = len(_op) > 2 and _op[2] == "before"
