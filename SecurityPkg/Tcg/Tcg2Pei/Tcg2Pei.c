@@ -1217,7 +1217,8 @@ typedef struct {
 
 GCE_NONHOST_INFO *
 BuildNonHostInfo (
-  OUT GCE_NONHOST_INFO  *Info
+  OUT GCE_NONHOST_INFO  *Info,
+  ...
   )
 {
   UINT8  CcType;
