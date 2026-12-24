@@ -4893,6 +4893,31 @@ TdCall (
   );
 
 /**
+  Reconstructed (GCE) TdCall variant that supplies a fifth TDCALL input in R9
+  (Arg4) and takes the Results pointer one stack slot further up. GCE's TdxDxe
+  calls this form; see PATCHES.md G4 (wrapper) and the TdxDxe reconstruction.
+
+  @param[in]      Leaf     TDCALL leaf (-> Rax).
+  @param[in]      Arg1     -> Rcx.
+  @param[in]      Arg2     -> Rdx.
+  @param[in]      Arg3     -> R8.
+  @param[in]      Arg4     -> R9.
+  @param[in,out]  Results  TD_RETURN_DATA buffer, or NULL for no output.
+
+  @return  The TDCALL completion status.
+**/
+UINTN
+EFIAPI
+TdCallGce (
+  IN UINT64    Leaf,
+  IN UINT64    Arg1,
+  IN UINT64    Arg2,
+  IN UINT64    Arg3,
+  IN UINT64    Arg4,
+  IN OUT VOID  *Results
+  );
+
+/**
   TDVMALL is a leaf function 0 for TDCALL. It helps invoke services from the
   host VMM to pass/receive information.
 
