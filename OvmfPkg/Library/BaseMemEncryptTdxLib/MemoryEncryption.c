@@ -627,9 +627,9 @@ DisableReadOnlyPageWriteProtect (
 /**
  Enable Write Protect on pages marked as read-only.
 **/
-STATIC
+
 VOID
-EnableReadOnlyPageWriteProtect (
+MemEncryptTdxEnableReadOnlyPageWriteProtect (
   VOID
   )
 {
@@ -930,7 +930,7 @@ Done:
   // Restore page table write protection, if any.
   //
   if (IsWpEnabled) {
-    EnableReadOnlyPageWriteProtect ();
+    MemEncryptTdxEnableReadOnlyPageWriteProtect ();
   }
 
   return Status;
