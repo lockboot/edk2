@@ -58,7 +58,6 @@
   ResetSystemLib
   PrintLib
   PvUefiLib
-  MemEncryptSevLib
 
 [Guids]
   gTcgEventEntryHobGuid                                                ## PRODUCES               ## HOB
