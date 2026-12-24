@@ -73,7 +73,6 @@
   gEfiFileSystemVolumeLabelInfoIdGuid
   gEfiPartTypeSystemPartGuid
   gEfiPartTypeLegacyMbrGuid
-  gEfiHobMemoryAllocModuleGuid
 
 [BuildOptions]
   # Runtime instance of the shared PvUefiLib.c translation unit: PvUefiGoneVirtual () returns
