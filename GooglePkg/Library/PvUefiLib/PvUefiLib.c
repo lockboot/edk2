@@ -168,27 +168,6 @@ PvUefiRead (
   return IoRead32 (((UINTN)Reg << 2) + PVUEFI_IO_BASE);
 }
 UINT32
-PvUefiReadMagic (
-  VOID
-  )
-{
-  return IoRead32 (PVUEFI_MAGIC_PORT);
-}
-VOID
-PvUefiWriteMagic (
-  UINT32  Value
-  )
-{
-  IoWrite32 (PVUEFI_MAGIC_PORT, Value);
-}
-BOOLEAN
-PvUefiIsPresent (
-  VOID
-  )
-{
-  return (BOOLEAN)(PvUefiReadMagic () == PVUEFI_MAGIC);
-}
-UINT32
 PvUefiReadFeatures (
   VOID
   )
@@ -201,6 +180,27 @@ PvUefiWriteFeatures (
   )
 {
   PvUefiWrite (3, mFeatures);
+}
+UINT32
+PvUefiReadMagic (
+  VOID
+  )
+{
+  return IoRead32 (PVUEFI_MAGIC_PORT);
+}
+BOOLEAN
+PvUefiIsPresent (
+  VOID
+  )
+{
+  return (BOOLEAN)(PvUefiReadMagic () == PVUEFI_MAGIC);
+}
+VOID
+PvUefiWriteMagic (
+  UINT32  Value
+  )
+{
+  IoWrite32 (PVUEFI_MAGIC_PORT, Value);
 }
 VOID
 PvUefiNegotiateFeatures (
