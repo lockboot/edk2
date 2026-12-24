@@ -1108,7 +1108,7 @@ EmulateFallbackShim (
 
   FoundIndex = -1;
   for (Index = 0; Index < HandleCount; Index++) {
-    DEBUG ((DEBUG_INFO, "Processing file system %d\n", Index));
+    DEBUG ((DEBUG_INFO, "Processing file system %d\n", (UINT32)Index));
 
     Sfs    = NULL;
     Status = gBS->OpenProtocol (
@@ -1133,7 +1133,7 @@ EmulateFallbackShim (
     }
 
     if (Found && (FoundIndex != -1)) {
-      DEBUG ((DEBUG_WARN, "Found two filesystems with boot dirs %d and %d\n", FoundIndex, Index));
+      DEBUG ((DEBUG_WARN, "Found two filesystems with boot dirs %d and %d\n", FoundIndex, (UINT32)Index));
       goto Done;
     }
 
