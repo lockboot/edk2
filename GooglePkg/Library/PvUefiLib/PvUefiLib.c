@@ -1436,15 +1436,15 @@ PvUefiInitFirmwareInfo (
                  &Version
                  );
     if (Status != EFI_SUCCESS) {
-      if (Status != EFI_NOT_FOUND) {
-        ASSERT (FALSE);
-      }
+
+      ASSERT (Status == EFI_NOT_FOUND);
+
       Version = 0;
     }
     ASSERT (DataSize == sizeof (Version));
     mFirmwareInfo.VersionPresent = (BOOLEAN)(Version != 0);
     if (Version == 0)
-      UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"", Version);
+      UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"");
     else
       UnicodeSPrint (mFirmwareInfo.Info, sizeof (mFirmwareInfo.Info), L"GCE Virtual Firmware v%u", Version);
     mFirmwareInfo.Initialized = TRUE;
