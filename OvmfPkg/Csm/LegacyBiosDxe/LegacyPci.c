@@ -1266,7 +1266,7 @@ PciProgramAllInterruptLineRegisters (
       // If it does return failure status, check your PIRQ routing table to see if some item is missing or incorrect
       //
       if (EFI_ERROR (Status)) {
-        DEBUG ((DEBUG_ERROR, "Translate Pirq Failed - Status = %r\n ", Status));
+        DEBUG ((DEBUG_ERROR, "Translate Pirq Failed - Status = %r\n", Status));
         continue;
       }
 

@@ -283,7 +283,7 @@ ShadowAndStartLegacy16 (
       //
       // Bugbug: need to figure out whether C/D/E/F segment should be marked as reserved memory.
       //
-      DEBUG ((DEBUG_ERROR, "Failed to allocate the C/D/E/F segment Status = %r", Status));
+      DEBUG ((DEBUG_ERROR, "Failed to allocate the C/D/E/F segment Status = %r\n", Status));
     }
   }
 
