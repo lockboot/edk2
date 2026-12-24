@@ -55,7 +55,6 @@
   PlatformBootManagerLib
   PcdLib
   PrintLib
-  IoLib
   PvUefiLib
 
 [Guids]
