@@ -361,19 +361,18 @@ SecMapApicBaseUnencrypted (
   SevEsWorkArea = (SEC_SEV_ES_WORK_AREA *)FixedPcdGet32 (PcdSevEsWorkAreaBase);
   AddressMask   = ~SevEsWorkArea->EncryptionMask;
 
-  Pml4    = (UINT64 *)(UINTN)(AsmReadCr3 () & AddressMask & ~(UINT64)EFI_PAGE_MASK);
-  Pdpt    = (UINT64 *)(UINTN)(Pml4[(ApicAddress >> 39) & 0x1FF] & AddressMask & ~(UINT64)EFI_PAGE_MASK & PAGING_4K_ADDRESS_MASK_64);
-  Pd      = (SEC_PAGE_TABLE_ENTRY *)(UINTN)(Pdpt[(ApicAddress >> 30) & 0x1FF] & AddressMask & ~(UINT64)EFI_PAGE_MASK & PAGING_4K_ADDRESS_MASK_64);
+  Pml4    = (UINT64 *)(UINTN)(AsmReadCr3 () & (AddressMask & ~(UINT64)EFI_PAGE_MASK));
+  Pdpt    = (UINT64 *)(UINTN)(Pml4[(ApicAddress >> 39) & 0x1FF] & (AddressMask & ~(UINT64)EFI_PAGE_MASK) & PAGING_4K_ADDRESS_MASK_64);
+  Pd      = (SEC_PAGE_TABLE_ENTRY *)(UINTN)(Pdpt[(ApicAddress >> 30) & 0x1FF] & (AddressMask & ~(UINT64)EFI_PAGE_MASK) & PAGING_4K_ADDRESS_MASK_64);
   PdIndex = (UINTN)((ApicAddress >> 21) & 0x1FF);
 
   PageTable       = (SEC_PAGE_TABLE_ENTRY *)(UINTN)FixedPcdGet32 (PcdOvmfSecApicPageTableBase);
   PhysicalAddress = Pd[PdIndex].Uint64 & PAGING_4K_ADDRESS_MASK_64;
-  for (Index = 0; Index < 512; Index++, PhysicalAddress += SIZE_4KB) {
-    Entry                 = &PageTable[Index];
+  for (Index = 0, Entry = PageTable; Index < 512; Index++, Entry++, PhysicalAddress += SIZE_4KB) {
     Entry->Uint64         = PhysicalAddress;
     Entry->Bits.ReadWrite = Pd[PdIndex].Bits.ReadWrite;
     Entry->Bits.Present   = Pd[PdIndex].Bits.Present;
-    if (((PhysicalAddress ^ (ApicAddress & ~(UINT64)EFI_PAGE_MASK)) & ~SevEsWorkArea->EncryptionMask) == 0) {
+    if ((~SevEsWorkArea->EncryptionMask & (PhysicalAddress ^ (ApicAddress & ~(UINT64)EFI_PAGE_MASK))) == 0) {
       Entry->Uint64 &= ~SevEsWorkArea->EncryptionMask;
     }
   }
