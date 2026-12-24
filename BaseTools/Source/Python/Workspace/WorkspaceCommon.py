@@ -460,7 +460,12 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
                 ("TdxLib", "BaseIoLibIntrinsicSev"),
                 ("FilterLibNull", "BaseIoLibIntrinsicSev", "before"),
                 ("BasePerformanceLibNull", "UefiHiiServicesLib"),
-                ("PvUefiLib", "UefiHiiLib")]
+                ("PvUefiLib", "UefiHiiLib"),
+                # B61: PvUefiTdxProbeLib's PvUefiTdxEnabled is emitted before UefiHiiServicesLib's
+                # constructor and BasePerformanceLibNull's LogPerformanceMeasurement/
+                # LogPerformanceMeasurementEnabled; the image links PvUefiTdxProbeLib after them
+                # (the same sub-5-insn order item as B60 in PvUefiPei). No ctor, ctor-safe.
+                ("PvUefiTdxProbeLib", "BasePerformanceLibNull")]
     elif Module.BaseName == "PvUefiRuntimeDxe":
         # B34: DxeCcProbeLib right after PlatformDebugLibIoPort, as the image (see B32/G117). Residual
         # (lane2): the image runs DxeHobLib's constructor before DxePciLibI440FxQ35's
