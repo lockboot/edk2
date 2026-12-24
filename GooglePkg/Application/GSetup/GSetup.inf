@@ -79,5 +79,5 @@
   gEfiDevicePathProtocolGuid
 
 [Pcd]
-  gEfiMdePkgTokenSpaceGuid.PcdMaximumUnicodeStringLength
   gEfiMdePkgTokenSpaceGuid.PcdMaximumAsciiStringLength
+  gEfiMdePkgTokenSpaceGuid.PcdMaximumUnicodeStringLength
