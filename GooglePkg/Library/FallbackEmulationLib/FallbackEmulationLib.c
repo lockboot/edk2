@@ -1037,7 +1037,7 @@ ProcessCsv (
   VOID        *Csv;
   UINTN       CsvSize;
 
-  if ((BootLoader == NULL) || (CsvFile == NULL) || (CsvDir == NULL) || (DeviceHandle == NULL)) {
+  if (!((CsvDir != NULL) && (CsvFile != NULL) && (BootLoader != NULL) && (DeviceHandle != NULL))) {
     DEBUG ((DEBUG_WARN, "%a: One Handle was NULL\n", __func__));
     return EFI_INVALID_PARAMETER;
   }
@@ -1046,19 +1046,15 @@ ProcessCsv (
   CsvSize = 0;
   Status  = ReadFileToNewBuffer (CsvFile, &Csv, &CsvSize, MAX_UINT32);
   if (EFI_ERROR (Status) || (Csv == NULL) || (CsvSize == 0)) {
-    if (!EFI_ERROR (Status)) {
-      Status = EFI_INVALID_PARAMETER;
-    }
-
-    if (Csv != NULL) {
-      FreePool (Csv);
-    }
-
-    return Status;
+    Status = EFI_ERROR (Status) ? Status : EFI_INVALID_PARAMETER;
+  } else {
+    Status = ParseCsvAndAddBootOption (Csv, CsvDir, BootLoader, DeviceHandle);
   }
 
-  Status = ParseCsvAndAddBootOption (Csv, CsvDir, BootLoader, DeviceHandle);
-  FreePool (Csv);
+  if (Csv != NULL) {
+    FreePool (Csv);
+  }
+
   return Status;
 }
 
