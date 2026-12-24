@@ -193,8 +193,8 @@ STATIC BOOLEAN  mSevLiveMigrationStatusChecked = FALSE;
   @retval TRUE           SEV Live Migration is supported.
   @retval FALSE          SEV Live Migration is not supported.
 **/
-STATIC
 BOOLEAN
+EFIAPI
 KvmDetectSevLiveMigrationFeature (
   VOID
   )
@@ -224,6 +224,8 @@ KvmDetectSevLiveMigrationFeature (
         Signature
         ));
 
+      RegEax = mKvmLeaf + 1;
+      RegEcx = 0;
       AsmCpuid (mKvmLeaf + 1, &RegEax, &RegEbx, &RegEcx, &RegEdx);
       if ((RegEax & (1 << KVM_FEATURE_MIGRATION_CONTROL)) != 0) {
         DEBUG ((
