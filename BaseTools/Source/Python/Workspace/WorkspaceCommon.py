@@ -338,7 +338,11 @@ def GetModuleLibInstances(Module, Platform, BuildDatabase, Arch, Target, Toolcha
         # after BasePerformanceLibNull (before PeiResourcePublicationLib); our sort emits it a few
         # slots later. The PvUefiLib x5 movers are the LCS artifact (left untouched). Flips once
         # PlatformPei's non-exact code functions land (lane4).
-        _b16 = [("MemEncryptTdxLib", "BasePerformanceLibNull")]
+        _b16 = [("MemEncryptTdxLib", "BasePerformanceLibNull"),
+                # B91: PvUefiTdxProbeLib's PvUefiTdxEnabled is emitted before BasePerformanceLibNull's
+                # LogPerformanceMeasurement/LogPerformanceMeasurementEnabled; the image links it after
+                # them (same sub-5-insn reseat as B60/B61/B62). No ctor.
+                ("PvUefiTdxProbeLib", "BasePerformanceLibNull")]
     elif Module.BaseName == "PvUefiPei":
         # B26: 110/110 function-exact; the diff is library link order (and the resulting +128 of
         # alignment padding). Image head order: PeiMemEncryptSevLib, BaseLib,
