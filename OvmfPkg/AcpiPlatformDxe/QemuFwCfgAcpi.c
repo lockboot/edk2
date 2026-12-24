@@ -1674,10 +1674,10 @@ ApplyPcdWindowOverrides (
     BusInfo[Mmio32Index].PcdFlags    |= GCE_PCI_FLAG_MMIO32;
     BusInfo[Mmio32Index].Window32End  = (UINT32)(PcdGet64 (PcdPciMmio32Base) + Size - 1);
   }
-
   Below4G = (Mmio64Index == -1) || ((BusInfo[Mmio64Index].Window64End >> 32) == 0);
   Size    = PcdGet64 (PcdPciMmio64Size);
-  if (!Below4G && (Size != 0)) {
+  if (Below4G || (Size == 0)) {
+  } else {
     BusInfo[Mmio64Index].PcdFlags    |= GCE_PCI_FLAG_MMIO64;
     BusInfo[Mmio64Index].Window64End  = PcdGet64 (PcdPciMmio64Base) + Size - 1;
   }
