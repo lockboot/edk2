@@ -146,6 +146,7 @@ PlatformMemMapInitialization (
   UINTN                 FwCfgSize;
   RETURN_STATUS         FwCfgStatus;
   UINT64                MmcfgReservation;
+  BOOLEAN               MmcfgReserve;
 
   PciIoBase = 0xC000;
   PciIoSize = 0x4000;
@@ -172,44 +173,40 @@ PlatformMemMapInitialization (
     // the base of the 32-bit PCI host aperture.
     //
     PciExBarBase = PcdGet64 (PcdPciExpressBaseAddress);
+#line 169 // (ours: realign asserts to image)
     ASSERT (PlatformInfoHob->LowMemory <= PciExBarBase);
     ASSERT (PciExBarBase <= MAX_UINT32 - SIZE_256MB);
-    PciBase = (UINT32)(PciExBarBase + SIZE_256MB);
+    PciBase      = (UINT32)(PciExBarBase + SIZE_256MB);
+    MmcfgReserve = FALSE;
   } else {
+#line 173 // (ours: realign asserts to image)
     ASSERT (PlatformInfoHob->LowMemory <= PlatformInfoHob->Uc32Base);
     PciBase = PlatformInfoHob->Uc32Base;
 
-    //
-    // (placeholder, ours)
-    // (placeholder, ours)
-    // (placeholder, ours)
-    // (placeholder, ours)
-    //
     FwCfgStatus = QemuFwCfgFindFile ("etc/mmcfg_mem_reservation", &FwCfgItem, &FwCfgSize);
     if (!RETURN_ERROR (FwCfgStatus)) {
       QemuFwCfgSelectItem (FwCfgItem);
       QemuFwCfgReadBytes (sizeof (MmcfgReservation), &MmcfgReservation);
-      if (MmcfgReservation == 1) {
-        DEBUG ((DEBUG_INFO, "Adjusting PciBase for PCIe MMCFG support!\n"));
-        ASSERT (PlatformInfoHob->LowMemory <= PciBase);
-        ASSERT (PciBase <= 0xFEC00000 - SIZE_256MB);
-        //
-        // (placeholder, ours)
-        // (placeholder, ours)
-        //
-        PlatformAddReservedMemoryBaseSizeHob (PciBase, SIZE_256MB, FALSE);
-        BuildMemoryAllocationHob (PciBase, SIZE_256MB, EfiReservedMemoryType);
-        PciBase += SIZE_256MB;
-      }
     }
 
-    //
-    // (placeholder, ours)
-    // (placeholder, ours)
-    //
+    if (RETURN_ERROR (FwCfgStatus) || (MmcfgReservation != 1)) {
+      MmcfgReserve = FALSE;
+    } else {
+      DEBUG ((DEBUG_INFO, "Adjusting PciBase for PCIe MMCFG support!\n"));
+#line 185 // (ours: realign asserts to image)
+      ASSERT (PlatformInfoHob->LowMemory <= PciBase);
+      ASSERT (PciBase <= 0xFEC00000 - SIZE_256MB);
+      PciBase     += SIZE_256MB;
+      MmcfgReserve = TRUE;
+    }
+
     DEBUG ((DEBUG_INFO, "%a, Final PciBase=%x\n", __func__, PciBase));
   }
 
+  //
+  // (placeholder, ours: net-zero padding for the assert realignment above)
+  //
+#line 210 // (ours: restore numbering after assert realign)
   //
   // address       purpose   size
   // ------------  --------  -------------------------
@@ -265,6 +262,9 @@ PlatformMemMapInitialization (
       SIZE_256MB,
       EfiReservedMemoryType
       );
+  } else if (MmcfgReserve) {
+    PlatformAddReservedMemoryBaseSizeHob (PlatformInfoHob->Uc32Base, SIZE_256MB, FALSE);
+    BuildMemoryAllocationHob (PlatformInfoHob->Uc32Base, SIZE_256MB, EfiReservedMemoryType);
   }
 
   PlatformAddIoMemoryBaseSizeHob (PcdGet32 (PcdCpuLocalApicBaseAddress), SIZE_1MB);
