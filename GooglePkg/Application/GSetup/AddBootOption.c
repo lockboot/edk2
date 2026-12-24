@@ -28,13 +28,13 @@ AddBootOption (
   }
   Status = EFI_INVALID_PARAMETER;
   if (Dp == NULL) {
-    Print (L"Invalid boot specifier: %s\n", Line);
+    Print (L"Invalid boot specifier: %s", Line);
     goto Exit;
   }
 
   DpText = ConvertDevicePathToText (Dp, TRUE, TRUE);
   if (DpText == NULL) {
-    Print (L"Failed to print boot specifier: %s\n", Line);
+    Print (L"Failed to print boot specifier: %s", Line);
     goto FreeDp;
   }
 
