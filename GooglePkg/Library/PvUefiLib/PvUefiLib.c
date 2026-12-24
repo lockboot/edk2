@@ -1515,3 +1515,36 @@ PvUefiGetFirmwareInfo (VOID)
   PvUefiInitFirmwareInfo ();
   return mFirmwareInfo.Info;
 }
+
+typedef struct {
+  CHAR8    Signature[16];
+  UINT8    CcType;
+  UINT8    Reserved[15];
+} GCE_NONHOST_INFO;
+
+GCE_NONHOST_INFO *
+BuildNonHostInfo (
+  OUT GCE_NONHOST_INFO  *Info,
+  ...
+  )
+{
+  UINT8  CcType;
+
+  if (MemEncryptSevSnpIsEnabled ()) {
+    CcType = 4;
+  } else if (MemEncryptSevEsIsEnabled ()) {
+    CcType = 2;
+  } else if (MemEncryptSevIsEnabled ()) {
+    CcType = 1;
+  } else {
+    CcType = TdIsEnabled () ? 3 : 0;
+  }
+
+  ((UINT64 *)Info->Signature)[1] = 0x006f666e4974736fULL;
+  ((UINT64 *)Info->Signature)[0] = 0x486e6f4e20454347ULL;
+  Info->CcType      = CcType;
+  Info->Reserved[0] = 0;
+  { UINTN Index = 0; do { Info->Reserved[Index + 1] = 0; Index++; } while (Index != sizeof (Info->Reserved) - 1); }
+
+  return Info;
+}

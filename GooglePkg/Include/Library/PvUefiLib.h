@@ -181,4 +181,20 @@ PvUefiLogModuleLoadEvent (
 // to PvUefiLib.c, not exported here).
 //
 
+//
+// GCE non-host-info record: CcType classifier (SNP/ES/SEV/TDX) + "GCE NonHostInfo" signature.
+// BuildNonHostInfo lives in PvUefiLib; Tcg2Pei's MeasureNonHostInfo calls it cross-TU.
+//
+typedef struct {
+  CHAR8    Signature[16];
+  UINT8    CcType;
+  UINT8    Reserved[15];
+} GCE_NONHOST_INFO;
+
+GCE_NONHOST_INFO *
+BuildNonHostInfo (
+  OUT GCE_NONHOST_INFO  *Info,
+  ...
+  );
+
 #endif // PVUEFI_LIB_H_

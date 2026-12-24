@@ -1209,35 +1209,8 @@ Done:
   return Status;
 }
 
-typedef struct {
-  CHAR8    Signature[16];
-  UINT8    CcType;
-  UINT8    Reserved[15];
-} GCE_NONHOST_INFO;
-
-GCE_NONHOST_INFO *
-BuildNonHostInfo (
-  OUT GCE_NONHOST_INFO  *Info,
-  ...
-  )
-{
-  UINT8  CcType;
-
-  if (MemEncryptSevSnpIsEnabled ()) {
-    CcType = 4;
-  } else if (MemEncryptSevEsIsEnabled ()) {
-    CcType = 2;
-  } else if (MemEncryptSevIsEnabled ()) {
-    CcType = 1;
-  } else {
-    CcType = TdIsEnabled () ? 3 : 0;
-  }
-
-  *Info = (GCE_NONHOST_INFO){ .Signature = "GCE NonHostInfo", .CcType = CcType };
-
-  return Info;
-}
-
+// GCE_NONHOST_INFO and BuildNonHostInfo live in PvUefiLib (declared in PvUefiLib.h); the image
+// emits BuildNonHostInfo at the end of PvUefiLib.obj, after PvUefiGetFirmwareInfo.
 EFI_STATUS
 MeasureNonHostInfo (
   VOID
