@@ -895,6 +895,8 @@ PvUefiSetMode (
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
 
+#define PVUEFI_CALL_LOG_BOOT_INFO          0xb    // host-call selector (ours: name)
+#define PVUEFI_FEATURE_FALLBACK_EMULATION  BIT18  // host-offered feature bit in reg 3 (ours: name)
 EFI_STATUS
 EFIAPI
 PvUefiGetVariable (
@@ -1082,50 +1084,46 @@ PvUefiQueryVariableInfo (
   if (!PvUefiGoneVirtual ()) {
     PERF_FUNCTION_BEGIN ();
   }
-
   DEBUG ((DEBUG_VARIABLE, "PvUefi: QueryVariableInfo()\n"));
-
   PvUefiInitRequest (PvUefiCallQueryVariableInfo);
-
   mRequest.u.QueryVariableInfo.Attributes = Attributes;
-
   PvUefiCall ();
-
   *MaximumVariableStorageSize   = mRequest.u.QueryVariableInfo.MaximumVariableStorageSize;
   *RemainingVariableStorageSize = mRequest.u.QueryVariableInfo.RemainingVariableStorageSize;
   MaxVariableSize               = mRequest.u.QueryVariableInfo.MaximumVariableSize;
-
   *MaximumVariableSize = MaxVariableSize;
-
   MaxDataSize = PvUefiMaxDataSize ();
   if (MaxVariableSize > MaxDataSize) {
     MaxVariableSize = MaxDataSize;
   }
-
   *MaximumVariableSize = MaxVariableSize;
-
   if (!PvUefiGoneVirtual ()) {
     PERF_FUNCTION_END ();
   }
-
   return EFI_SUCCESS;
 }
-
 EFI_STATUS
 EFIAPI
-PvUefiRegisterLockedVariable (
-  IN  CHAR16    *VariableName,
-  IN  EFI_GUID  *VendorGuid
+PvUefiLogModuleLoadEvent (
+  IN  CONST CHAR8  *ModuleName,
+  IN  UINT64       Address
   )
 {
   if (!PvUefiGoneVirtual ()) {
     PERF_FUNCTION_BEGIN ();
   }
 
-  PvUefiInitRequest (PvUefiCallRegisterLockedVariable);
+  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
 
-  StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
-  mRequest.u.GetVariable.VendorGuid = *VendorGuid;
+  PvUefiInitRequest (PvUefiCallLogModuleLoadEvent);
+
+  AsciiStrnCpyS (
+    mRequest.u.LogModuleLoad.Name,
+    sizeof (mRequest.u.LogModuleLoad.Name),
+    ModuleName,
+    sizeof (mRequest.u.LogModuleLoad.Name) - 1
+    );
+  mRequest.u.LogModuleLoad.Address = Address;
 
   PvUefiCall ();
 
@@ -1137,42 +1135,6 @@ PvUefiRegisterLockedVariable (
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//
-// --- Shared-page staging (confidential guests) ---
-//
 #ifdef PVUEFI_INSTANCE_CRYPT
 EFI_STATUS
 EFIAPI
@@ -1326,14 +1288,10 @@ PvUefiX509GetTbsCert (
   DEBUG ((DEBUG_VARIABLE, "PvUefi: X509GetTbsCert()\n"));
 
   CertShared = AllocateAndCopyToSharedPages ((VOID *)Cert, CertSize);
-
   PvUefiInitRequest (PvUefiCallX509GetTbsCert);
-
   mRequest.u.X509GetTbsCert.Cert     = CertShared;
   mRequest.u.X509GetTbsCert.CertSize = CertSize;
-
   PvUefiCall ();
-
   if (mRequest.Header.RequestSize == 0) {
     //
     // The host returns a pointer into the shared Cert copy; translate it to the matching offset in
@@ -1343,29 +1301,11 @@ PvUefiX509GetTbsCert (
                ((UINTN)mRequest.u.X509GetTbsCert.TbsCert - (UINTN)CertShared);
     *TBSCertSize = mRequest.u.X509GetTbsCert.TbsCertSize;
   }
-
   FreeSharedPages (CertSize, CertShared);
-
   PERF_FUNCTION_END ();
-
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
 #endif
-//
-// --- GCE boot-flow calls used by UefiBootManagerLib / FallbackEmulationLib (names ours) ---
-//
-// Appended at the end of the file on purpose: the __LINE__ layout above is load-bearing for
-// byte-identity of the other functions (see the file header). In the image PvUefiLogBootInfo sits
-// before PvUefiInitRequest and the feature query after PvUefiSetMode; their own __LINE__ values
-// therefore differ from the image (semantic reconstruction).
-//
-#define PVUEFI_CALL_LOG_BOOT_INFO          0xb    // host-call selector (ours: name)
-#define PVUEFI_FEATURE_FALLBACK_EMULATION  BIT18  // host-offered feature bit in reg 3 (ours: name)
-
-/**
-  Report a boot-manager event to the host (CallCode 0xb). EfiBootManagerBoot() calls it with
-  (1, LoadImage status) after LoadImage() and with (2, 0) just before StartImage().
-**/
 EFI_STATUS
 EFIAPI
 PvUefiLogBootInfo (
@@ -1375,7 +1315,10 @@ PvUefiLogBootInfo (
 {
   UINT64  *Args;
 
-  PERF_FUNCTION_BEGIN ();
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
+
   DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
 
   PvUefiInitRequest (PVUEFI_CALL_LOG_BOOT_INFO);
@@ -1386,15 +1329,13 @@ PvUefiLogBootInfo (
 
   PvUefiCall ();
 
-  PERF_FUNCTION_END ();
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
+  }
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
 
-/**
-  EFI_SUCCESS if the host offers the fallback-shim emulation feature (feature word BIT18, read
-  from the host and negotiated on every call), EFI_UNSUPPORTED otherwise.
-**/
 EFI_STATUS
 EFIAPI
 PvUefiQueryFallbackEmulation (
@@ -1409,36 +1350,46 @@ PvUefiQueryFallbackEmulation (
   return EFI_UNSUPPORTED;
 }
 
-//
-// Report a loaded module (name + image base) to the hypervisor (CallCode 5). GCE's DxeCore calls this
-// for every image it loads, giving the host a measured-boot record of firmware module provenance.
-//
 EFI_STATUS
 EFIAPI
-PvUefiLogModuleLoadEvent (
-  IN  CONST CHAR8  *ModuleName,
-  IN  UINT64       Address
+PvUefiRegisterLockedVariable (
+  IN  CHAR16    *VariableName,
+  IN  EFI_GUID  *VendorGuid
   )
 {
-  PERF_FUNCTION_BEGIN ();
-  DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_BEGIN ();
+  }
 
-  PvUefiInitRequest (PvUefiCallLogModuleLoadEvent);
+  PvUefiInitRequest (PvUefiCallRegisterLockedVariable);
 
-  AsciiStrnCpyS (
-    mRequest.u.LogModuleLoad.Name,
-    sizeof (mRequest.u.LogModuleLoad.Name),
-    ModuleName,
-    sizeof (mRequest.u.LogModuleLoad.Name) - 1
-    );
-  mRequest.u.LogModuleLoad.Address = Address;
+  StrnCpyS (mRequest.u.GetVariable.VariableName, 0x80, VariableName, 0x7f);
+  mRequest.u.GetVariable.VendorGuid = *VendorGuid;
 
   PvUefiCall ();
 
-  PERF_FUNCTION_END ();
+  if (!PvUefiGoneVirtual ()) {
+    PERF_FUNCTION_END ();
+  }
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 STATIC
 VOID
 PvUefiInitFirmwareInfo (
