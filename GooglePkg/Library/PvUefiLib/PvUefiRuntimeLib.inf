@@ -75,6 +75,7 @@
   gEfiPartTypeLegacyMbrGuid
 
 [BuildOptions]
-  # Runtime instance of the shared PvUefiLib.c translation unit: PvUefiGoneVirtual () returns
-  # EfiGoneVirtual () (reads the post-SetVirtualAddressMap flag). Quoted so the shell keeps the ().
-  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_RUNTIME -D"PVUEFI_GONE_VIRTUAL=EfiGoneVirtual()"
+  # Runtime instance of the shared PvUefiLib.c translation unit: PvUefiGoneVirtual () reads the
+  # module's own post-SetVirtualAddressMap flag mGoneVirtual directly (as the image does: movb; ret),
+  # not UefiRuntimeLib's EfiGoneVirtual (). UefiRuntimeLib stays in [LibraryClasses] for its AutoGen.
+  *_*_*_CC_FLAGS = -DPVUEFI_INSTANCE_RUNTIME -DPVUEFI_GONE_VIRTUAL=mGoneVirtual

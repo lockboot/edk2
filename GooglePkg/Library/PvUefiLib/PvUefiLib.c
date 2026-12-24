@@ -256,7 +256,7 @@ PvUefiTdxEnabled (
 
   return mPvUefiTdxEnabled;
 }
-
+extern BOOLEAN  mGoneVirtual;
 BOOLEAN  __attribute__ ((noinline))
 PvUefiGoneVirtual (
   VOID
