@@ -113,7 +113,7 @@ PvUefiRuntimeLocked (
   return (BOOLEAN)((mRegisteredGetVariable != NULL) && mStateB8);
 }
 
-STATIC
+
 BOOLEAN
 EFIAPI
 __attribute__ ((noinline))
@@ -124,7 +124,7 @@ PvUefiRuntimeReady (
   return (BOOLEAN)((mRegisteredGetVariable != NULL) && !mStateC8);
 }
 
-STATIC
+
 EFI_STATUS
 EFIAPI
 PvUefiRuntimeCommit (
@@ -187,7 +187,7 @@ PvUefiRuntimeRegisterEntry (
            );
 }
 
-STATIC
+
 EFI_STATUS
 EFIAPI
 PvUefiRuntimeExport (
@@ -217,7 +217,7 @@ PvUefiRuntimeExport (
   return EFI_BUFFER_TOO_SMALL;
 }
 
-STATIC
+
 EFI_STATUS
 EFIAPI
 PvUefiRuntimeBegin (
