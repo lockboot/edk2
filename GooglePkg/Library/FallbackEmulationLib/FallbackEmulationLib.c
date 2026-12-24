@@ -903,7 +903,7 @@ ParseCsvAndAddBootOption (
   CHAR16                        *FullPath;
   EFI_DEVICE_PATH_PROTOCOL      *DevicePath;
   EFI_BOOT_MANAGER_LOAD_OPTION  Option;
-  UINTN                         Index;
+  UINT32                        Index;
 
   if ((Csv == NULL) || (CsvDir == NULL) || (BootLoader == NULL) || (DeviceHandle == NULL)) {
     return EFI_INVALID_PARAMETER;
