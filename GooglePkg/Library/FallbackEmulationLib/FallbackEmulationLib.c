@@ -86,16 +86,6 @@ STATIC CONST EFI_GUID  mFallbackEmulationHobGuid = {
   (No HOB probe is emitted: the image has no PvUefiQueryFallbackEmulation. The address
   0x1794e, after EmulateFallbackShim, is inside the image's XenGetInfoHOB, not a probe.)
 **/
-extern EFI_STATUS  PvUefiFallbackEmulationSupported ();
-
-BOOLEAN
-FallbackEmulationEnabled (
-  VOID
-  )
-{
-  return (BOOLEAN)!EFI_ERROR (PvUefiFallbackEmulationSupported ());
-}
-
 /**
   Compare two strings, folding ASCII a-z to upper case. Returns 1 if either is NULL.
 **/
@@ -126,6 +116,16 @@ StrCaseCmp (
   return (INTN)(CHAR16)(((CHAR16)(*First - L'a') < 26) ? (CHAR16)(*First - 0x20) : *First) -
          (INTN)(CHAR16)(((CHAR16)(*Second - L'a') < 26) ? (CHAR16)(*Second - 0x20) :
                         *Second);
+}
+
+extern EFI_STATUS  PvUefiFallbackEmulationSupported ();
+
+BOOLEAN
+FallbackEmulationEnabled (
+  VOID
+  )
+{
+  return (BOOLEAN)!EFI_ERROR (PvUefiFallbackEmulationSupported ());
 }
 
 /**
