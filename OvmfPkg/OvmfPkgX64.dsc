@@ -657,6 +657,11 @@
   # Point to the MdeModulePkg/Application/UiApp/UiApp.inf
   gEfiMdeModulePkgTokenSpaceGuid.PcdBootManagerMenuFile|{ 0x21, 0xaa, 0x2c, 0x46, 0x14, 0x76, 0x03, 0x45, 0x83, 0x6e, 0x8a, 0xb6, 0xf4, 0x66, 0x23, 0x31 }
 
+  # GCE (ours): fixed-media image-verification policy is DEFER_EXECUTE_ON_SECURITY_VIOLATION (0x03),
+  # not the SecurityPkg.dec default DENY_EXECUTE (0x04). Removable stays at the 0x04 default.
+  # (DEC type is [PcdsFixedAtBuild, PcdsPatchableInModule]; only SecurityStubDxe consumes it.)
+  gEfiSecurityPkgTokenSpaceGuid.PcdFixedMediaImageVerificationPolicy|0x03
+
 ################################################################################
 #
 # Pcd Dynamic Section - list of all EDK II PCD Entries defined by this Platform
