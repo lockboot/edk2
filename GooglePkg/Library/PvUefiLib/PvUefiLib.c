@@ -1373,14 +1373,16 @@ PvUefiPkcs7GetSigners (
       CopyFromSharedPages (TrustedCert, *CertLength, CertShared);
     }
 
+    /* (ours) image: on the size-query path (CertStack==NULL && TrustedCert==NULL) the shared
+       buffer is not freed and PERF_END is not recorded; both happen only on the marshalling path.
+       Frees in the image order P7Shared, StackShared, CertShared. */
+    FreeSharedPages (P7Shared, P7Length);
     FreeSharedPages (StackShared, InitialBufferSize);
     FreeSharedPages (CertShared, InitialCertSize);
-  }
 
-  FreeSharedPages (P7Shared, P7Length);
-
-  if (!PvUefiGoneVirtual ()) {
-    PERF_FUNCTION_END ();
+    if (!PvUefiGoneVirtual ()) {
+      PERF_FUNCTION_END ();
+    }
   }
 
   return (EFI_STATUS)mRequest.Header.RequestSize;
