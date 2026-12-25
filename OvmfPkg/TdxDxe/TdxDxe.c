@@ -481,7 +481,7 @@ TdxDxeEnableTdFeatures (
   //
   if ((Features0 & TD_FEATURES0_REDUCED_VE) != 0) {
     SetMem64 (ReturnData, sizeof (*ReturnData), 0);
-    { UINT64 Sel = TD_FIELD_X2APIC_TOPOLOGY; __asm__ ("" : "+r" (Sel)); TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, Sel, 0, 0, ReturnData); } // (ours) un-hoist the X2APIC selector per-site (image re-materialises it) so ConstantHoisting stops forcing the r14/r15 permutation
+    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, 0, ReturnData); // (ours) barrier-free: test whether the new (post early-return) structure still needs the un-hoist pin
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "VMM did not provide a valid topology configuration\n"));
     } else if (ReturnData->Generic.Data[2] == 0) {
@@ -503,7 +503,7 @@ TdxDxeEnableTdFeatures (
   //
   if ((Features0 & TD_FEATURES0_TOPOLOGY_ENUM) != 0) {
     SetMem64 (ReturnData, sizeof (*ReturnData), 0);
-    { UINT64 Sel = TD_FIELD_X2APIC_TOPOLOGY; __asm__ ("" : "+r" (Sel)); TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, Sel, 0, 0, ReturnData); } // (ours) un-hoist the X2APIC selector per-site (image re-materialises it) so ConstantHoisting stops forcing the r14/r15 permutation
+    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, 0, ReturnData); // (ours) barrier-free: test whether the new (post early-return) structure still needs the un-hoist pin
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "VMM did not provide a valid topology configuration\n"));
     } else if (ReturnData->Generic.Data[2] == 0) {
@@ -517,11 +517,13 @@ TdxDxeEnableTdFeatures (
 
     SetMem64 (ReturnData, sizeof (*ReturnData), 0);
     TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_TDCS_CTL, 0, 0, ReturnData);
-    if (TdStatus != 0) {
-      DEBUG ((DEBUG_WARN, "Failed to read TDCS_FIELD_CTL bits\n"));
-      DEBUG ((DEBUG_WARN, "Failed to enable TD guest topology enumeration support\n"));
-    } else if ((SysReturnData.Generic.Data[2] & TD_FEATURES0_TOPOLOGY_READY) != 0) {
+    if ((TdStatus == 0) && ((SysReturnData.Generic.Data[2] & TD_FEATURES0_TOPOLOGY_READY) != 0)) {
       DEBUG ((DEBUG_INFO, "TD guest topology enumeration support enabled\n"));
+    } else { // (ours) image shares one "Failed to enable topology" warn across read-fail and not-ready
+      if (TdStatus != 0) {
+        DEBUG ((DEBUG_WARN, "Failed to read TDCS_FIELD_CTL bits\n"));
+      }
+      DEBUG ((DEBUG_WARN, "Failed to enable TD guest topology enumeration support\n"));
     }
   }
 }
@@ -529,8 +531,6 @@ TdxDxeEnableTdFeatures (
 // (placeholder, ours: GCE's TdxDxe.c carries ~50 more lines before this
 // function; these code-free lines realign TdxDxeEntryPoint's ASSERT
 // __LINE__ values to the image. See PATCHES.md G16.)
-//
-//
 //
 //
 //
