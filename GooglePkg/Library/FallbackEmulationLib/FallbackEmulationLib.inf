@@ -18,9 +18,16 @@
   # (ours) FallbackEmulationLibAsm.c is a copy of FallbackEmulationLib.c with the three
   # non-exact functions (ReadFileToNewBuffer, FindBootCsvWithinDirectory,
   # ParseCsvAndAddBootOption) replaced by byte-exact inline assembly; the faithful C stays
-  # in FallbackEmulationLib.c beside it.  Switch back to the C by restoring the next line to
-  # FallbackEmulationLib.c .
+  # in FallbackEmulationLib.c beside it.
+  # (ours) X64 builds the asm copy (below); every other architecture builds the faithful FallbackEmulationLib.c.
+  # To build X64 from the readable C too, move FallbackEmulationLib.c into [Sources] and drop the two arch sections.
+
+[Sources.X64]
   FallbackEmulationLibAsm.c
+
+[Sources.IA32, Sources.ARM, Sources.AARCH64, Sources.RISCV64, Sources.LOONGARCH64, Sources.EBC]
+  FallbackEmulationLib.c
+
 
 [Packages]
   MdePkg/MdePkg.dec

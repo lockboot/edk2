@@ -32,9 +32,16 @@
 [Sources]
   # (ours) DxeImageVerificationLibAsm.c is a copy of DxeImageVerificationLib.c
   # with IsCertHashFoundInDbx's body replaced by byte-exact inline assembly.
-  # Switch back to the faithful C by swapping the next line for
-  # DxeImageVerificationLib.c .
+  # (ours) X64 builds the asm copy (below); every other architecture builds the faithful DxeImageVerificationLib.c.
+  # To build X64 from the readable C too, move DxeImageVerificationLib.c into [Sources] and drop the two arch sections.
+
+[Sources.X64]
   DxeImageVerificationLibAsm.c
+
+[Sources.IA32, Sources.ARM, Sources.AARCH64, Sources.RISCV64, Sources.LOONGARCH64, Sources.EBC]
+  DxeImageVerificationLib.c
+
+[Sources]
   DxeImageVerificationLib.h
   Measurement.c
 

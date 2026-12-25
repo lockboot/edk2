@@ -21,9 +21,17 @@
 [Sources]
   # (ours) PvUefiLibAsm.c is a copy of PvUefiLib.c with PvUefiPkcs7GetSigners'
   # body replaced by byte-exact inline assembly (crypt instance only; every
-  # other PvUefiLib instance keeps PvUefiLib.c).  Switch back to the faithful C
-  # by restoring the next line to PvUefiLib.c .
+  # other PvUefiLib instance keeps PvUefiLib.c).
+  # (ours) X64 builds the asm copy (below); every other architecture builds the faithful PvUefiLib.c.
+  # To build X64 from the readable C too, move PvUefiLib.c into [Sources] and drop the two arch sections.
+
+[Sources.X64]
   PvUefiLibAsm.c
+
+[Sources.IA32, Sources.ARM, Sources.AARCH64, Sources.RISCV64, Sources.LOONGARCH64, Sources.EBC]
+  PvUefiLib.c
+
+[Sources]
   # Crypt keeps the predicates in PvUefiLib.c; only the GoneVirtual stub is a separate object (ours, PATCHES B46, G145).
   PvUefiGoneVirtualCrypt.c
 
