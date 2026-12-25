@@ -769,7 +769,7 @@ CompareCsvTargetToBootLoader (
   BOOLEAN            LoaderIsDir;
 
   Status = EFI_INVALID_PARAMETER;
-  if ((FileName == NULL) || (BootLoader == NULL) || (CsvDir == NULL)) {
+  if ((CsvDir == NULL) || (BootLoader == NULL) || (FileName == NULL)) {
     return Status;
   }
 
@@ -779,7 +779,9 @@ CompareCsvTargetToBootLoader (
   LoaderInfo     = NULL;
   LoaderInfoSize = 0;
   ShimData       = NULL;
+  ShimDataSize   = 0;
   LoaderData     = NULL;
+  LoaderDataSize = 0;
   IsDir          = TRUE;
 
   OpenStatus = OpenFile (CsvDir, &Shim, FileName, &ShimInfoSize, &ShimInfo, &IsDir);
@@ -966,7 +968,7 @@ ParseCsvAndAddBootOption (
         if (EFI_ERROR (Status)) {
           DEBUG ((DEBUG_WARN, "Unable to add load option %r.\n", Status));
         } else {
-          DEBUG ((DEBUG_INFO, "Fallback Success: Added boot option to %x.\n", (UINT32)Option.OptionNumber));
+          DEBUG ((DEBUG_INFO, "Fallback Success: Added boot option to %x.\n", (UINT32)Option.OptionNumber)); Status = EFI_SUCCESS;
         }
       }
     }
