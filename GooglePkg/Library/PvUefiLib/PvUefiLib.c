@@ -1544,7 +1544,7 @@ BuildNonHostInfo (
   ((UINT64 *)Info->Signature)[0] = 0x486e6f4e20454347ULL;
   Info->CcType      = CcType;
   Info->Reserved[0] = 0;
-  { UINTN Index = 0; do { Info->Reserved[Index + 1] = 0; Index++; } while (Index != sizeof (Info->Reserved) - 1); }
+  { UINTN Index = 0; do { Info->Reserved[Index + 1] = 0; __asm__ ("" : "+r" (Index)); Index++; } while (Index != sizeof (Info->Reserved) - 1); }
 
   return Info;
 }
