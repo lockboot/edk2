@@ -27,7 +27,18 @@
   CloudHvAcpi.c
   EntryPoint.c
   PciDecoding.c
+  # (ours) QemuFwCfgAcpiAsm.c is a copy of QemuFwCfgAcpi.c with ONLY InstallQemuFwCfgTables'
+  # body replaced by naked inline asm transcribed from the image (x86-64), so its stack-slot
+  # layout matches byte-for-byte. The faithful QemuFwCfgAcpi.c is kept beside it.
+  # (ours) X64 builds the asm copy (below); every other architecture builds the faithful QemuFwCfgAcpi.c.
+  # To build X64 from the readable C too, move QemuFwCfgAcpi.c into [Sources] and drop the two arch sections.
+
+[Sources.X64]
+  QemuFwCfgAcpiAsm.c
+
+[Sources.IA32, Sources.ARM, Sources.AARCH64, Sources.RISCV64, Sources.LOONGARCH64, Sources.EBC]
   QemuFwCfgAcpi.c
+
 
 [Packages]
   MdeModulePkg/MdeModulePkg.dec
