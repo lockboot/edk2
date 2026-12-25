@@ -1629,11 +1629,11 @@ ApplyPcdWindowOverrides (
   )
 {
   UINTN    Index;
+  UINT8    MaxBusNumber;
   INT32    IoIndex;
   INT32    Mmio32Index;
   INT32    Mmio64Index;
   INT32    BusIndex;
-  UINT8    MaxBusNumber;
   UINT64   MaxMmio64Base;
   UINT32   MaxMmio32Base;
   UINT16   MaxIoBase;
@@ -1655,8 +1655,8 @@ ApplyPcdWindowOverrides (
     MaxMmio32Base = (BusInfo[Index].Window32Base > MaxMmio32Base) ? BusInfo[Index].Window32Base : MaxMmio32Base;
     Mmio64Index   = (BusInfo[Index].Window64Base > MaxMmio64Base) ? (INT32)Index : Mmio64Index;
     MaxMmio64Base = (BusInfo[Index].Window64Base > MaxMmio64Base) ? BusInfo[Index].Window64Base : MaxMmio64Base;
-    BusIndex     = (BusInfo[Index].BusNumber >= MaxBusNumber) ? (INT32)Index : BusIndex;
     MaxBusNumber = (BusInfo[Index].BusNumber >= MaxBusNumber) ? BusInfo[Index].BusNumber : MaxBusNumber;
+    BusIndex     = (BusInfo[Index].BusNumber >= MaxBusNumber) ? (INT32)Index : BusIndex;
   }
 
 
