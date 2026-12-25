@@ -633,7 +633,7 @@ AllocateSharedPages (
 
   ASSERT (!PvUefiGoneVirtual ());
   DEBUG ((DEBUG_VARIABLE, "AllocateSharedPages: Pages: %lu\n", (UINT64)NumPages));
-  Pages = AllocatePages (NumPages);
+  Pages = AllocateRuntimePages (NumPages);
 
 
   ASSERT (Pages != NULL);
