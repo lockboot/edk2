@@ -80,42 +80,13 @@ STATIC CONST EFI_GUID  mFallbackEmulationHobGuid = {
 };
 
 /**
-  GCE: the fallback-emulation feature data, or NULL if the feature is not enabled.
-
-  The image gates shim-fallback emulation on the presence of a GUID HOB
-  (gPvUefiFallbackEmulationHobGuid). It returns a pointer to the HOB's data via
-  GET_GUID_HOB_DATA, or NULL when no such HOB exists; only presence matters to the caller.
-  No module in the published firmware produces this HOB, so this returns NULL there. The
-  result is cached on first use.
-**/
-VOID *
-EFIAPI
-PvUefiQueryFallbackEmulation (
-  VOID
-  )
-{
-  STATIC BOOLEAN  mChecked = FALSE;
-  STATIC VOID     *mData   = NULL;
-  VOID            *Hob;
-
-  if (mChecked) {
-    return mData;
-  }
-
-  Hob      = GetFirstGuidHob (&mFallbackEmulationHobGuid);
-  mData    = (Hob != NULL) ? GET_GUID_HOB_DATA (Hob) : NULL;
-  mChecked = TRUE;
-  return mData;
-}
-
-/**
   GCE: TRUE if fallback-shim emulation is enabled. The image gates this on the host feature word
   (PvUefiFallbackEmulationSupported negotiates and checks the fallback-emulation feature bit), not
-  a GUID HOB; its only call to PvUefiFallbackEmulationSupported is also what keeps that function
-  emitted in BdsDxe's PvUefiLib run (otherwise gc-sections'd). lane3 owns the final exact shape and
-  the removal of the now-dead HOB probe; this is the minimal rewire that lands the -31 cascade.
+  a GUID HOB; the sole call also keeps that PvUefiLib function emitted in BdsDxe (else gc-sections'd).
+  The HOB probe PvUefiQueryFallbackEmulation is defined at end of file: the image keeps it at
+  .text 0x1794e (after EmulateFallbackShim) although nothing calls it, so it is retained there.
 **/
-extern EFI_STATUS  PvUefiFallbackEmulationSupported (VOID);
+extern EFI_STATUS  PvUefiFallbackEmulationSupported ();
 
 BOOLEAN
 FallbackEmulationEnabled (
@@ -1186,4 +1157,31 @@ Done:
   if (BootInfo.EfiDir != NULL) {
     BootInfo.EfiDir->Close (BootInfo.EfiDir);
   }
+}
+
+//
+// GCE: the fallback-emulation feature data, or NULL if the feature is not enabled. The image reads a
+// GUID HOB with this GUID and returns its data via GET_GUID_HOB_DATA; only the HOB's presence matters,
+// and no SEC/PEI module in the published firmware produces it. The image keeps this function at .text
+// 0x1794e (right after EmulateFallbackShim) although nothing calls it, so it is retained through
+// --gc-sections with used,retain (SHF_GNU_RETAIN), as PvUefiGoneVirtual is (G176).
+//
+VOID *
+EFIAPI __attribute__ ((used, retain))
+PvUefiQueryFallbackEmulation (
+  VOID
+  )
+{
+  STATIC BOOLEAN  mChecked = FALSE;
+  STATIC VOID     *mData   = NULL;
+  VOID            *Hob;
+
+  if (mChecked) {
+    return mData;
+  }
+
+  Hob      = GetFirstGuidHob (&mFallbackEmulationHobGuid);
+  mData    = (Hob != NULL) ? GET_GUID_HOB_DATA (Hob) : NULL;
+  mChecked = TRUE;
+  return mData;
 }
