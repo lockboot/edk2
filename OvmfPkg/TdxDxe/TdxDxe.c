@@ -491,7 +491,7 @@ TdxDxeEnableTdFeatures (
       if (TdStatus != 0) {
         DEBUG ((DEBUG_WARN, "Failed to enable TD guest reduced VE support\n"));
       } else {
-        DEBUG ((DEBUG_INFO, "Reduced VE support enabled\n"));
+        DEBUG ((DEBUG_INFO, "Reduced VE support enabled\n")); return; // (ours) image returns here on reduced-VE enable success (skips topology-enum), merging both "...enabled" DEBUG_INFO epilogues
       }
     }
   } else {
@@ -680,7 +680,7 @@ TdxDxeEntryPoint (
   // Register for protocol notifications to call the AlterAcpiTable(),
   // the protocol will be installed in AcpiPlatformDxe when the ACPI
   // table provided by Qemu is ready.
-  //
+  register UINTN Mmio64Limit __asm__ ("r15") = 0x100000000; __asm__ ("" : "+r" (Mmio64Limit)); // (ours) pin 4GiB MMIO const to r15 before the gBS calls, as the image hoists the r15 materialization above CreateEvent/RegisterProtocolNotify
   Status = gBS->CreateEvent (
                   EVT_NOTIFY_SIGNAL,
                   TPL_CALLBACK,
@@ -702,7 +702,7 @@ TdxDxeEntryPoint (
   ASSERT_RETURN_ERROR (PcdStatus); \
 } while(0)
 
-  if (PlatformInfo) { register UINTN Mmio64Limit __asm__ ("r15") = 0x100000000; __asm__ ("" : "+r" (Mmio64Limit)); // (ours) pin the 4GiB MMIO const to r15 at its natural use, as the image colors it
+  if (PlatformInfo) { (void)Mmio64Limit; // (ours) Mmio64Limit declared+pinned above (before the gBS calls) to match the image's early r15 materialization
     PcdSet16S (PcdOvmfHostBridgePciDevId, PlatformInfo->HostBridgeDevId);
 
     if ((Res = GetResourceDescriptor (EFI_RESOURCE_MEMORY_MAPPED_IO, (EFI_PHYSICAL_ADDRESS)Mmio64Limit, (EFI_PHYSICAL_ADDRESS)-1)) != NULL) {
