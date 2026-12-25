@@ -15,7 +15,12 @@
   LIBRARY_CLASS                  = FallbackEmulationLib|DXE_DRIVER
 
 [Sources]
-  FallbackEmulationLib.c
+  # (ours) FallbackEmulationLibAsm.c is a copy of FallbackEmulationLib.c with the three
+  # non-exact functions (ReadFileToNewBuffer, FindBootCsvWithinDirectory,
+  # ParseCsvAndAddBootOption) replaced by byte-exact inline assembly; the faithful C stays
+  # in FallbackEmulationLib.c beside it.  Switch back to the C by restoring the next line to
+  # FallbackEmulationLib.c .
+  FallbackEmulationLibAsm.c
 
 [Packages]
   MdePkg/MdePkg.dec
