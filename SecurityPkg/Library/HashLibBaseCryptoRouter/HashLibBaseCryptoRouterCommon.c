@@ -97,9 +97,9 @@ ShouldProcessHashExtendEvent (
   DEBUG ((DEBUG_INFO, "ShouldProcessHashExtendEvent called with PcrIndex %x, EventType %x\n", PcrIndex, EventType));
 
   if (*((UINT8 *)PvUefiGetFirmwareInfo () + 0x80) == 0) {
-    CrtmOnPcr0 = (BOOLEAN)((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0));
+    CrtmOnPcr0 = (BOOLEAN)((EventType == EV_S_CRTM_VERSION) && (PcrIndex == 0)); __asm__ ("" : "+r" (CrtmOnPcr0));
     Result     = TRUE;
-    if ((EventType != EV_EFI_GPT_EVENT) && (PcrIndex <= 6) && !CrtmOnPcr0) {
+    if ((PcrIndex <= 6) && !CrtmOnPcr0 && (EventType != EV_EFI_GPT_EVENT)) {
       Result = (BOOLEAN)((EventType == EV_EFI_BOOT_SERVICES_APPLICATION) && (PcrIndex == 4));
     }
   } else {
