@@ -515,8 +515,8 @@ TdxDxeEnableTdFeatures (
       }
     }
 
-    SetMem64 (ReturnData, sizeof (*ReturnData), 0);
-    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_TDCS_CTL, 0, 0, ReturnData);
+    SetMem64 (&SysReturnData, sizeof (SysReturnData), 0);
+    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_TDCS_CTL, 0, 0, &SysReturnData);
     if ((TdStatus == 0) && ((SysReturnData.Generic.Data[2] & TD_FEATURES0_TOPOLOGY_READY) != 0)) {
       DEBUG ((DEBUG_INFO, "TD guest topology enumeration support enabled\n"));
     } else { // (ours) image shares one "Failed to enable topology" warn across read-fail and not-ready
