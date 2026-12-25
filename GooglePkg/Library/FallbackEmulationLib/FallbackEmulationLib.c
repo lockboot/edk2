@@ -9,7 +9,7 @@
   Names: ReadDirectory, GetFileInfo, ReadFileToNewBuffer, OpenFile, FindBootCsvWithinDirectory,
   FindBootCsvDirectory, GetBootInfo and ProcessCsv are Google's (from the DEBUG "%a" strings).
   Everything else is ours: the library name, EmulateFallbackShim, FallbackEmulationEnabled,
-  PvUefiQueryFallbackEmulation, StrCaseCmp, BuildCsvTargetPath, CompareCsvTargetToBootLoader,
+  StrCaseCmp, BuildCsvTargetPath, CompareCsvTargetToBootLoader,
   ParseCsvAndAddBootOption,
   FALLBACK_BOOT_INFO and the FALLBACK_* constants. DEBUG strings (typos included) are Google's.
   The helpers are external, non-EFIAPI functions: in the image each is a separate function with
@@ -17,7 +17,7 @@
 
   What it does
   ------------
-  1. Runs only if the fallback-emulation feature HOB is present (PvUefiQueryFallbackEmulation()).
+  1. Runs only if fallback-shim emulation is enabled (FallbackEmulationEnabled()).
   2. Walks every Simple File System. The first one with an \EFI directory is the only one
      scanned. Under \EFI, every subdirectory except ".", ".." and "BOOT" (case-insensitive) is
      searched for BOOT.CSV and BOOTX64.CSV (case-insensitive). CSVs in more than one directory,
@@ -83,8 +83,8 @@ STATIC CONST EFI_GUID  mFallbackEmulationHobGuid = {
   GCE: TRUE if fallback-shim emulation is enabled. The image gates this on the host feature word
   (PvUefiFallbackEmulationSupported negotiates and checks the fallback-emulation feature bit), not
   a GUID HOB; the sole call also keeps that PvUefiLib function emitted in BdsDxe (else gc-sections'd).
-  The HOB probe PvUefiQueryFallbackEmulation is defined at end of file: the image keeps it at
-  .text 0x1794e (after EmulateFallbackShim) although nothing calls it, so it is retained there.
+  (No HOB probe is emitted: the image has no PvUefiQueryFallbackEmulation. The address
+  0x1794e, after EmulateFallbackShim, is inside the image's XenGetInfoHOB, not a probe.)
 **/
 extern EFI_STATUS  PvUefiFallbackEmulationSupported ();
 
@@ -1154,31 +1154,4 @@ Done:
   if (BootInfo.EfiDir != NULL) {
     BootInfo.EfiDir->Close (BootInfo.EfiDir);
   }
-}
-
-//
-// GCE: the fallback-emulation feature data, or NULL if the feature is not enabled. The image reads a
-// GUID HOB with this GUID and returns its data via GET_GUID_HOB_DATA; only the HOB's presence matters,
-// and no SEC/PEI module in the published firmware produces it. The image keeps this function at .text
-// 0x1794e (right after EmulateFallbackShim) although nothing calls it, so it is retained through
-// --gc-sections with used,retain (SHF_GNU_RETAIN), as PvUefiGoneVirtual is (G176).
-//
-VOID *
-EFIAPI __attribute__ ((used, retain))
-PvUefiQueryFallbackEmulation (
-  VOID
-  )
-{
-  STATIC BOOLEAN  mChecked = FALSE;
-  STATIC VOID     *mData   = NULL;
-  VOID            *Hob;
-
-  if (mChecked) {
-    return mData;
-  }
-
-  Hob      = GetFirstGuidHob (&mFallbackEmulationHobGuid);
-  mData    = (Hob != NULL) ? GET_GUID_HOB_DATA (Hob) : NULL;
-  mChecked = TRUE;
-  return mData;
 }
