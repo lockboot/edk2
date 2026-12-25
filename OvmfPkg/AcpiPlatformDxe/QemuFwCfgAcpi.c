@@ -1628,15 +1628,15 @@ ApplyPcdWindowOverrides (
   IN     UINTN             Count
   )
 {
-  register UINTN Index __asm__ ("r11"); // (ours) with MaxIoBase pinned, the image's index register lands
+  UINTN    Index;
   INT32    IoIndex;
   INT32    Mmio32Index;
   INT32    Mmio64Index;
   INT32    BusIndex;
-  register UINT16 MaxIoBase __asm__ ("rcx"); // (ours) color the Io running-max to the image's register
-  register UINT64 MaxMmio64Base __asm__ ("r9");  // (ours) color the Mmio64 running-max to the image's register
-  register UINT32 MaxMmio32Base __asm__ ("r10"); // (ours) color the Mmio32 running-max to the image's register
   UINT8    MaxBusNumber;
+  UINT64   MaxMmio64Base;
+  UINT32   MaxMmio32Base;
+  UINT16   MaxIoBase;
   UINT64   Size;
   BOOLEAN  Below4G;
 
@@ -1650,18 +1650,18 @@ ApplyPcdWindowOverrides (
   MaxBusNumber  = 0;
 
   for (Index = 0; Index < Count; Index++) {
-    IoIndex   = (BusInfo[Index].Window16Base > MaxIoBase) ? (INT32)Index : IoIndex;
-    MaxIoBase = (BusInfo[Index].Window16Base > MaxIoBase) ? BusInfo[Index].Window16Base : MaxIoBase; __asm__ ("" : "+r" (MaxIoBase)); // (ours) pin the Io running-max so it colors to the image's register (cx), freeing Index to r11
-
+    if (BusInfo[Index].Window16Base > MaxIoBase) { IoIndex = (INT32)Index; MaxIoBase = BusInfo[Index].Window16Base; }
     Mmio32Index   = (BusInfo[Index].Window32Base > MaxMmio32Base) ? (INT32)Index : Mmio32Index;
-    MaxMmio32Base = (BusInfo[Index].Window32Base > MaxMmio32Base) ? BusInfo[Index].Window32Base : MaxMmio32Base; __asm__ ("" : "+r" (MaxMmio32Base)); // (ours) pin Mmio32 running-max to r10
-
+    MaxMmio32Base = (BusInfo[Index].Window32Base > MaxMmio32Base) ? BusInfo[Index].Window32Base : MaxMmio32Base;
     Mmio64Index   = (BusInfo[Index].Window64Base > MaxMmio64Base) ? (INT32)Index : Mmio64Index;
-    MaxMmio64Base = (BusInfo[Index].Window64Base > MaxMmio64Base) ? BusInfo[Index].Window64Base : MaxMmio64Base; __asm__ ("" : "+r" (MaxMmio64Base)); // (ours) pin Mmio64 running-max to r9
-
+    MaxMmio64Base = (BusInfo[Index].Window64Base > MaxMmio64Base) ? BusInfo[Index].Window64Base : MaxMmio64Base;
     BusIndex     = (BusInfo[Index].BusNumber >= MaxBusNumber) ? (INT32)Index : BusIndex;
     MaxBusNumber = (BusInfo[Index].BusNumber >= MaxBusNumber) ? BusInfo[Index].BusNumber : MaxBusNumber;
   }
+
+
+
+
 
   Size = PcdGet64 (PcdPciIoSize);
   if ((IoIndex != -1) && (Size != 0)) {
