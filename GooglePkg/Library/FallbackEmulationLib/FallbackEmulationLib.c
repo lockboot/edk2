@@ -826,9 +826,9 @@ CompareCsvTargetToBootLoader (
   }
 
   if (LoaderDataSize != ShimDataSize) {
-    DEBUG ((DEBUG_WARN, "Shim and Loader size differs\n"));
+    DEBUG ((DEBUG_WARN, "Shim and Loader size differs\n", Status));
   } else if (CompareMem (LoaderData, ShimData, LoaderDataSize) == 0) {
-    DEBUG ((DEBUG_INFO, "Shim and default loader were the same!\n"));
+    DEBUG ((DEBUG_INFO, "Shim and default loader were the same!\n", 0));
     Status = EFI_SUCCESS;
   } else {
     DEBUG ((DEBUG_WARN, "Shim and Loader data differs\n"));
