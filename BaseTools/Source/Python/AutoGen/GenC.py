@@ -2040,6 +2040,41 @@ def CreateFooterCode(Info, AutoGenC, AutoGenH):
 #   @param      IdfGenCFlag     IdfString is generated into AutoGen C file when it is set to True
 #   @param      IdfGenBinBuffer Buffer to store Idf string package data
 #
+def _ReorderPvUefiRuntimeDxeRodata(Info, AutoGenC):
+    # (ours, G235) Table-scoped to PvUefiRuntimeDxe ONLY. With -fdata-sections every PCD const is its
+    # own .rodata.<name> section and lld keeps the object's definition order, so the final .rodata
+    # layout == the AutoGen.c definition order of the surviving consts. The GCE image lays the module's
+    # own FixedAtBuild PCDs AFTER the library PCDs:
+    #   ... PcdPciExpressBaseSize, PerfMask, SharedMemBase, SharedMemSize, RuntimeCommitEnable,
+    #       _gUefiDriverRevision, _gDriverUnloadImageCount
+    # but AutoGen emits ModulePcdList (SharedMemBase, RuntimeCommitEnable) FIRST. Move those two data
+    # definitions down -- SharedMemBase after PerfMask, RuntimeCommitEnable after SharedMemSize -- so
+    # the section-emission order matches the image. Net line count is unchanged (2 removed, 2 inserted),
+    # and both movers stay above ProcessLibraryConstructorList, so AutoGen __LINE__ is preserved.
+    if Info.Name != 'PvUefiRuntimeDxe':
+        return
+    base = 'GLOBAL_REMOVE_IF_UNREFERENCED const UINT64 _gPcd_FixedAtBuild_PcdOvmfPvUefiSharedMemBase = _PCD_VALUE_PcdOvmfPvUefiSharedMemBase;\n'
+    commit = 'GLOBAL_REMOVE_IF_UNREFERENCED const BOOLEAN _gPcd_FixedAtBuild_PcdOvmfPvUefiRuntimeCommitEnable = _PCD_VALUE_PcdOvmfPvUefiRuntimeCommitEnable;\n'
+    perf = 'GLOBAL_REMOVE_IF_UNREFERENCED const UINT8 _gPcd_FixedAtBuild_PcdPerformanceLibraryPropertyMask = _PCD_VALUE_PcdPerformanceLibraryPropertyMask;\n'
+    size = 'GLOBAL_REMOVE_IF_UNREFERENCED const UINT64 _gPcd_FixedAtBuild_PcdOvmfPvUefiSharedMemSize = _PCD_VALUE_PcdOvmfPvUefiSharedMemSize;\n'
+    text = str(AutoGenC)
+    # Only act when every anchor is present exactly once (else AutoGen drifted -- leave untouched).
+    for s in (base, commit, perf, size):
+        if text.count(s) != 1:
+            return
+    text = text.replace(base, '').replace(commit, '')
+    text = text.replace(perf, perf + base)
+    text = text.replace(size, size + commit)
+    # (ours, G238) __LINE__ calibration: the new module PCD _gPcd_..._PcdOvmfPvUefiRuntimeMmioBase adds
+    # one definition line above ProcessLibraryConstructorList, shifting its (and the destructor's)
+    # AutoGen __LINE__ by +1 vs the image. Drop one of the two blank lines just before the constructor
+    # to restore the image's __LINE__ (both functions back to byte-exact). Only the constructor /
+    # destructor / entry-point code follows, and only the ctor/dtor embed AutoGen __LINE__.
+    ctor = '\n\n\nVOID\nEFIAPI\nProcessLibraryConstructorList (\n'
+    if text.count(ctor) == 1:
+        text = text.replace(ctor, '\n\nVOID\nEFIAPI\nProcessLibraryConstructorList (\n', 1)
+    AutoGenC.String = [text]
+
 def CreateCode(Info, AutoGenC, AutoGenH, StringH, UniGenCFlag, UniGenBinBuffer, StringIdf, IdfGenCFlag, IdfGenBinBuffer):
     CreateHeaderCode(Info, AutoGenC, AutoGenH)
 
@@ -2108,6 +2143,8 @@ def CreateCode(Info, AutoGenC, AutoGenH, StringH, UniGenCFlag, UniGenBinBuffer, 
         AutoGenH.Append('#include "%s"\n' % FileName)
 
     CreateFooterCode(Info, AutoGenC, AutoGenH)
+
+    _ReorderPvUefiRuntimeDxeRodata(Info, AutoGenC)
 
 ## Create the code file
 #

@@ -43,17 +43,18 @@
   UefiDriverEntryPoint
 
 [Protocols]
-  gEfiVariableArchProtocolGuid         ## PRODUCES
   gEfiVariableWriteArchProtocolGuid    ## PRODUCES
+  gEfiVariableArchProtocolGuid         ## PRODUCES
   gPvUefiVariableLockProtocolGuid      ## PRODUCES
   gPvUefiRuntimeProtocolGuid           ## PRODUCES
 
 [Guids]
   gEfiEventReadyToBootGuid             ## CONSUMES ## Event
-  gEfiEventExitBootServicesGuid        ## CONSUMES ## Event
   gEfiEventVirtualAddressChangeGuid    ## CONSUMES ## Event
+  gEfiEventExitBootServicesGuid        ## CONSUMES ## Event
 
 [FixedPcd]
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiRuntimeMmioBase  ## CONSUMES
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase    ## CONSUMES
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiRuntimeCommitEnable  ## CONSUMES
 

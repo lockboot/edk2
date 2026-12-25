@@ -522,3 +522,8 @@
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemSize|0x20000|UINT64|0x7f000013
   #  GCE: enables PvUefiRuntimeDxe's runtime-protocol Commit (name and token ours; FALSE in the image).
   gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiRuntimeCommitEnable|FALSE|BOOLEAN|0x7f000014
+  #  GCE: base of the runtime MMIO page PvUefiRuntimeDxe would AddMemorySpace/SetMemorySpaceAttributes.
+  #  The image reads this via PcdGet32 as its OWN UINT32 FixedAtBuild const (a separate 4-byte const at
+  #  the front of the module PCD block), distinct from the UINT64 PcdOvmfPvUefiSharedMemBase used for
+  #  the request-region PA. Its value is 0 in the image (so AddMemorySpace is skipped). Name/token ours.
+  gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiRuntimeMmioBase|0x0|UINT32|0x7f000015

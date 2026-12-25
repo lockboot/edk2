@@ -421,7 +421,7 @@ PvUefiRuntimeDxeInitialize (
 #line 198
   ASSERT_EFI_ERROR (Status);
 
-  SharedBase = (UINT32)PcdGet64 (PcdOvmfPvUefiSharedMemBase);
+  SharedBase = PcdGet32 (PcdOvmfPvUefiRuntimeMmioBase);
   if (SharedBase != 0) {
     Status = gDS->AddMemorySpace (
                     EfiGcdMemoryTypeMemoryMappedIo,
