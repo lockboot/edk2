@@ -2183,11 +2183,11 @@ InstallQemuFwCfgTables (
   // pass, no such command has been encountered yet.
   //
   WritePointerSubsetEnd = LoaderStart;
-  for (LoaderEntry = LoaderStart; LoaderEntry < LoaderEnd; ++LoaderEntry) {
-    switch (LoaderEntry->Type) {
+  for (LoaderEntry = LoaderStart; LoaderEntry < LoaderEnd; ) { UINT32 Type = LoaderEntry->Type; CONST QEMU_LOADER_ENTRY *Entry = LoaderEntry++;
+    switch (Type) {
       case QemuLoaderCmdAllocate:
         Status = ProcessCmdAllocate (
-                   &LoaderEntry->Command.Allocate,
+                   &Entry->Command.Allocate,
                    Tracker,
                    AllocationsRestrictedTo32Bit
                    );
@@ -2195,40 +2195,40 @@ InstallQemuFwCfgTables (
 
       case QemuLoaderCmdAddPointer:
         Status = ProcessCmdAddPointer (
-                   &LoaderEntry->Command.AddPointer,
+                   &Entry->Command.AddPointer,
                    Tracker
                    );
         break;
 
       case QemuLoaderCmdAddChecksum:
         Status = ProcessCmdAddChecksum (
-                   &LoaderEntry->Command.AddChecksum,
+                   &Entry->Command.AddChecksum,
                    Tracker
                    );
         break;
 
       case QemuLoaderCmdWritePointer:
         Status = ProcessCmdWritePointer (
-                   &LoaderEntry->Command.WritePointer,
+                   &Entry->Command.WritePointer,
                    Tracker,
                    S3Context
                    );
         if (!EFI_ERROR (Status)) {
-          WritePointerSubsetEnd = LoaderEntry + 1;
+          WritePointerSubsetEnd = Entry + 1;
         }
 
         break;
 
       case QEMU_LOADER_CMD_GCE_ADD_PCI_HOLES:
         Status = ProcessCmdAddPciHoles (
-                   (CONST GCE_LOADER_ADD_PCI_HOLES *)&LoaderEntry->Command,
+                   (CONST GCE_LOADER_ADD_PCI_HOLES *)&Entry->Command,
                    Tracker
                    );
         break;
 
       case QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE1:
         Status = ProcessCmdAddPciRootStage1 (
-                   (CONST GCE_LOADER_ADD_PCI_ROOT_STAGE1 *)&LoaderEntry->Command,
+                   (CONST GCE_LOADER_ADD_PCI_ROOT_STAGE1 *)&Entry->Command,
                    Tracker,
                    PciBusInfo,
                    PciBusCount
@@ -2237,7 +2237,7 @@ InstallQemuFwCfgTables (
 
       case QEMU_LOADER_CMD_GCE_ADD_PCI_ROOT_STAGE2:
         Status = ProcessCmdAddPciRootStage2 (
-                   (CONST GCE_LOADER_ADD_PCI_ROOT_STAGE2 *)&LoaderEntry->Command,
+                   (CONST GCE_LOADER_ADD_PCI_ROOT_STAGE2 *)&Entry->Command,
                    Tracker,
                    PciBusInfo,
                    PciBusCount
@@ -2245,7 +2245,7 @@ InstallQemuFwCfgTables (
         break;
 
       case QEMU_LOADER_CMD_GCE_COMPARE_ONLY:
-        if ((((CONST GCE_LOADER_COMPARE_ONLY *)&LoaderEntry->Command)->Flags &
+        if ((((CONST GCE_LOADER_COMPARE_ONLY *)&Entry->Command)->Flags &
              GCE_COMPARE_ONLY_ENABLE) != 0)
         {
           CompareOnly = TRUE;
@@ -2259,7 +2259,7 @@ InstallQemuFwCfgTables (
 
       case QEMU_LOADER_CMD_GCE_DUMP_BYTES:
         Status = ProcessCmdDumpBytes (
-                   (CONST GCE_LOADER_DUMP_BYTES *)&LoaderEntry->Command,
+                   (CONST GCE_LOADER_DUMP_BYTES *)&Entry->Command,
                    Tracker
                    );
         break;
@@ -2269,7 +2269,7 @@ InstallQemuFwCfgTables (
           DEBUG_VERBOSE,
           "%a: unknown loader command: 0x%x\n",
           __FUNCTION__,
-          LoaderEntry->Type
+          Type
           ));
         break;
     }
