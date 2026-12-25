@@ -1251,5 +1251,5 @@
       # instance (FALSE). Same PvUefiLib.c, -DPVUEFI_INSTANCE_RUNTIME. See tools/pvuefi-recon.md.
       PvUefiLib|GooglePkg/Library/PvUefiLib/PvUefiRuntimeLib.inf
     <PcdsFixedAtBuild>
-      gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase|0x0
+      gUefiOvmfPkgTokenSpaceGuid.PcdOvmfPvUefiSharedMemBase|0x1600000
   }
