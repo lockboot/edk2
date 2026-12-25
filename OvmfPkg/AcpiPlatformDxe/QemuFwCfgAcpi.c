@@ -1634,8 +1634,8 @@ ApplyPcdWindowOverrides (
   INT32    Mmio64Index;
   INT32    BusIndex;
   UINT16   MaxIoBase;
-  UINT32   MaxMmio32Base;
   UINT64   MaxMmio64Base;
+  UINT32   MaxMmio32Base;
   UINT8    MaxBusNumber;
   UINT64   Size;
   BOOLEAN  Below4G;
@@ -1651,7 +1651,7 @@ ApplyPcdWindowOverrides (
 
   for (Index = 0; Index < Count; Index++) {
     IoIndex   = (BusInfo[Index].Window16Base > MaxIoBase) ? (INT32)Index : IoIndex;
-    MaxIoBase = (BusInfo[Index].Window16Base > MaxIoBase) ? BusInfo[Index].Window16Base : MaxIoBase;
+    MaxIoBase = (BusInfo[Index].Window16Base > MaxIoBase) ? BusInfo[Index].Window16Base : MaxIoBase; __asm__ ("" : "+r" (MaxIoBase)); // (ours) pin the Io running-max so it colors to the image's register (cx), freeing Index to r11
 
     Mmio32Index   = (BusInfo[Index].Window32Base > MaxMmio32Base) ? (INT32)Index : Mmio32Index;
     MaxMmio32Base = (BusInfo[Index].Window32Base > MaxMmio32Base) ? BusInfo[Index].Window32Base : MaxMmio32Base;
