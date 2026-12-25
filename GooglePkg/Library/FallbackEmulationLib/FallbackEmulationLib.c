@@ -1049,11 +1049,11 @@ ProcessCsv (
   GCE: emulate shim's fallback.efi. See the file header.
 **/
 VOID
-EFIAPI
 EmulateFallbackShim (
   VOID
   )
 {
+  FALLBACK_BOOT_INFO               BootInfo;
   EFI_STATUS                       Status;
   EFI_HANDLE                       *Handles;
   UINTN                            HandleCount;
@@ -1061,7 +1061,6 @@ EmulateFallbackShim (
   INT32                            FoundIndex;
   BOOLEAN                          Found;
   EFI_SIMPLE_FILE_SYSTEM_PROTOCOL  *Sfs;
-  FALLBACK_BOOT_INFO               BootInfo;
 
   if (!FallbackEmulationEnabled ()) {
     DEBUG ((DEBUG_INFO, "Emulating fallback is disabled for this boot.\n"));
@@ -1122,7 +1121,7 @@ EmulateFallbackShim (
       goto Done;
     }
 
-    if (Found && (BootInfo.CsvDir != NULL)) {
+    if (Found && (BootInfo.CsvDir != NULL) && (FoundIndex == -1)) {
       FoundIndex = (INT32)Index;
     }
   }

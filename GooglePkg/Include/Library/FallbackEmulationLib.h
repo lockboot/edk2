@@ -18,7 +18,6 @@
   exists. Errors are logged and otherwise ignored.
 **/
 VOID
-EFIAPI
 EmulateFallbackShim (
   VOID
   );
