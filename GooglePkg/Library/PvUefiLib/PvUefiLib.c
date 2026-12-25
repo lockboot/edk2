@@ -967,6 +967,23 @@ PvUefiSetMode (
 
 #define PVUEFI_CALL_LOG_BOOT_INFO          0xb    // host-call selector (ours: name)
 #define PVUEFI_FEATURE_FALLBACK_EMULATION  BIT18  // host-offered feature bit in reg 3 (ours: name)
+//
+// Public PvUefiLib API (name ours; Google's unknown): negotiate the host feature word, then report
+// EFI_SUCCESS if the fallback-emulation feature (BIT18) was offered, else EFI_UNSUPPORTED. Distinct
+// from FallbackEmulationLib's PvUefiQueryFallbackEmulation (which reads a GUID HOB). FallbackEmulation-
+// Enabled calls this, which keeps it emitted in BdsDxe between PvUefiSetMode and PvUefiIsConfidential
+// (external, non-EFIAPI, no shadow frame; gc-sections drops it where nothing calls it). Line count
+// held neutral by the #line below so no PvUefiLib consumer's __LINE__ / ctor list moves.
+//
+EFI_STATUS
+PvUefiFallbackEmulationSupported (
+  VOID
+  )
+{
+  PvUefiNegotiateFeatures ();
+  return (mFeatures & PVUEFI_FEATURE_FALLBACK_EMULATION) ? EFI_SUCCESS : EFI_UNSUPPORTED;
+}
+#line 900
 EFI_STATUS
 EFIAPI
 PvUefiGetVariable (

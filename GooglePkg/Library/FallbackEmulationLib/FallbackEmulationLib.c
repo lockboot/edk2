@@ -109,14 +109,20 @@ PvUefiQueryFallbackEmulation (
 }
 
 /**
-  GCE: TRUE if fallback-shim emulation is enabled (the feature HOB is present).
+  GCE: TRUE if fallback-shim emulation is enabled. The image gates this on the host feature word
+  (PvUefiFallbackEmulationSupported negotiates and checks the fallback-emulation feature bit), not
+  a GUID HOB; its only call to PvUefiFallbackEmulationSupported is also what keeps that function
+  emitted in BdsDxe's PvUefiLib run (otherwise gc-sections'd). lane3 owns the final exact shape and
+  the removal of the now-dead HOB probe; this is the minimal rewire that lands the -31 cascade.
 **/
+extern EFI_STATUS  PvUefiFallbackEmulationSupported (VOID);
+
 BOOLEAN
 FallbackEmulationEnabled (
   VOID
   )
 {
-  return (BOOLEAN)(PvUefiQueryFallbackEmulation () != NULL);
+  return (BOOLEAN)!EFI_ERROR (PvUefiFallbackEmulationSupported ());
 }
 
 /**
