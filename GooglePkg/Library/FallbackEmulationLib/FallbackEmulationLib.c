@@ -440,7 +440,7 @@ FindBootCsvWithinDirectory (
     }
 
     if (Remaining-- == 0) {
-      DEBUG ((DEBUG_WARN, "%a: Directory had too many files %d\n", __func__, FALLBACK_MAX_DIR_ENTRIES));
+      DEBUG ((DEBUG_WARN, "%a: Directory had too many files %d\n", __func__, FALLBACK_MAX_DIR_ENTRIES + 1));
       return EFI_INVALID_PARAMETER;
     }
 
