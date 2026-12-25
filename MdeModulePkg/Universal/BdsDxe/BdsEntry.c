@@ -18,7 +18,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <Library/VariablePolicyHelperLib.h>
 #include <Library/IoLib.h>
 #include <Library/PvUefiLib.h>
-extern CONST UINT16  _gPcd_FixedAtBuild_PcdDebugAssertIoPort;  // GCE host-notify port == PcdDebugAssertIoPort (0x504)
+// GCE host-notify port is PcdDebugAssertIoPort (0x504); declared in BdsDxe.inf [Pcd], read via PcdGet16 below.
 
 #define SET_BOOT_OPTION_SUPPORT_KEY_COUNT(a, c)  { \
       (a) = ((a) & ~EFI_BOOT_OPTION_SUPPORT_COUNT) | (((c) << LowBitSet32 (EFI_BOOT_OPTION_SUPPORT_COUNT)) & EFI_BOOT_OPTION_SUPPORT_COUNT); \
@@ -1170,7 +1170,7 @@ BdsEntry (
 
   PvUefiLogBootInfo (0, 0);
 
-  Port = _gPcd_FixedAtBuild_PcdDebugAssertIoPort;
+  Port = PcdGet16 (PcdDebugAssertIoPort);
   if ((Port != 0) && (IoRead32 (Port) != 0)) {
     IoWrite32 (Port, 6);
     IoWrite32 (Port, 2);

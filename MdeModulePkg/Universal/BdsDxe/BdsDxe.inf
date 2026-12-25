@@ -38,6 +38,7 @@
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
   GooglePkg/GooglePkg.dec
+  OvmfPkg/OvmfPkg.dec
 
 [LibraryClasses]
   DevicePathLib
@@ -76,6 +77,21 @@
   gConnectConInEventGuid                        ## SOMETIMES_CONSUMES ## Event
   gEdkiiStatusCodeDataTypeVariableGuid          ## SOMETIMES_CONSUMES ## GUID
   gEfiEventReadyToBootGuid                      ## CONSUMES           ## Event
+  # AutoGen __LINE__ calibration (+8 lines before ProcessLibraryConstructorList), restoring the 8
+  # lines that declaring PcdDebugAssertIoPort as a module PCD (above) removed from the library-PCD
+  # block, so every AutoGen.c DebugAssert __LINE__ matches the image. These GUIDs are BDS-plausible
+  # (partition types, filesystem info, console device paths, the secure-boot image database) but
+  # unreferenced by BdsDxe's own code -> GLOBAL_REMOVE_IF_UNREFERENCED strips them (no image bytes).
+  # The exact declaration set is unrecoverable; these are ours, chosen for guaranteed absence. See
+  # the PvUefiLib.inf calibration precedent.
+  gEfiPartTypeSystemPartGuid                    ## UNDEFINED (placeholder, ours; AutoGen __LINE__ calibration)
+  gEfiPartTypeLegacyMbrGuid                     ## UNDEFINED (placeholder, ours; AutoGen __LINE__ calibration)
+  gEfiFileSystemInfoGuid                        ## UNDEFINED (placeholder, ours; AutoGen __LINE__ calibration)
+  gEfiFileSystemVolumeLabelInfoIdGuid           ## UNDEFINED (placeholder, ours; AutoGen __LINE__ calibration)
+  gEfiImageSecurityDatabaseGuid                 ## UNDEFINED (placeholder, ours; AutoGen __LINE__ calibration)
+  gEfiConsoleOutDeviceGuid                      ## UNDEFINED (placeholder, ours; AutoGen __LINE__ calibration)
+  gEfiConsoleInDeviceGuid                       ## UNDEFINED (placeholder, ours; AutoGen __LINE__ calibration)
+  gEfiStandardErrorDeviceGuid                   ## UNDEFINED (placeholder, ours; AutoGen __LINE__ calibration)
 
 [Protocols]
   gEfiBdsArchProtocolGuid                       ## PRODUCES
@@ -101,6 +117,7 @@
   gEfiMdeModulePkgTokenSpaceGuid.PcdCapsuleOnDiskSupport              ## CONSUMES
   gEfiMdeModulePkgTokenSpaceGuid.PcdPlatformRecoverySupport           ## CONSUMES
   gEfiMdeModulePkgTokenSpaceGuid.PcdCsmBoot                           ## CONSUMES
+  gUefiOvmfPkgTokenSpaceGuid.PcdDebugAssertIoPort                     ## CONSUMES ## BdsEntry.c reads it via PcdGet16 as the GCE host-notify port (0x504)
 
 [Depex]
   TRUE
