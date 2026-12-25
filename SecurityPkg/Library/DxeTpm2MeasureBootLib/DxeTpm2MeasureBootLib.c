@@ -331,11 +331,29 @@ Tcg2MeasureGptTable (
     }
 
     DEBUG ((DEBUG_INFO, "DxeTpm2MeasureBootHandler - Cc MeasureGptTable - %r\n", Status));
+
+    //
+    // When the CC protocol measured the GPT, also measure it to the TPM
+    // through Tcg2Protocol when present and PcdCcMeasureAlsoToTpm is set.
+    //
+    if ((Tcg2Protocol != NULL) && PcdGetBool (PcdCcMeasureAlsoToTpm)) {
+      Status = Tcg2Protocol->HashLogExtendEvent (
+                               Tcg2Protocol,
+                               0,
+                               (EFI_PHYSICAL_ADDRESS)(UINTN)(VOID *)GptData,
+                               (UINT64)EventSize,
+                               Tcg2Event
+                               );
+      if (!EFI_ERROR (Status)) {
+        mTcg2MeasureGptCount++;
+      }
+
+      DEBUG ((DEBUG_INFO, "DxeTpm2MeasureBootHandler - Tcg2 MeasureGptTable - %r\n", Status));
+    }
   } else if (Tcg2Protocol != NULL) {
     //
     // If Tcg2Protocol is installed, then Measure GPT data with this protocol.
     //
-    if (PcdGetBool (PcdCcMeasureAlsoToTpm)) {
     Status = Tcg2Protocol->HashLogExtendEvent (
                              Tcg2Protocol,
                              0,
@@ -348,9 +366,8 @@ Tcg2MeasureGptTable (
     }
 
     DEBUG ((DEBUG_INFO, "DxeTpm2MeasureBootHandler - Tcg2 MeasureGptTable - %r\n", Status));
-    }
   }
-
+#line 354
 Exit:
   if (PrimaryHeader != NULL) {
     FreePool (PrimaryHeader);
