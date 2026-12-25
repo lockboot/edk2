@@ -1058,10 +1058,10 @@ EmulateFallbackShim (
   VOID
   )
 {
+  UINTN                            HandleCount;
   FALLBACK_BOOT_INFO               BootInfo;
   EFI_STATUS                       Status;
   EFI_HANDLE                       *Handles;
-  UINTN                            HandleCount;
   UINTN                            Index;
   INT32                            FoundIndex;
   BOOLEAN                          Found;
@@ -1083,11 +1083,11 @@ EmulateFallbackShim (
                        &HandleCount,
                        &Handles
                        );
-  BootInfo.CsvDir     = NULL;
-  BootInfo.BootCsv    = NULL;
-  BootInfo.ArchCsv    = NULL;
-  BootInfo.BootLoader = NULL;
   BootInfo.EfiDir     = NULL;
+  BootInfo.BootLoader = NULL;
+  BootInfo.ArchCsv    = NULL;
+  BootInfo.BootCsv    = NULL;
+  BootInfo.CsvDir     = NULL;
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_INFO, "Found no filesystems - skipping fallback emulation.\n"));
     goto Done;
@@ -1096,7 +1096,7 @@ EmulateFallbackShim (
   DEBUG ((DEBUG_INFO, "Found %d file systems\n", (UINT32)HandleCount));
 
   FoundIndex = -1;
-  for (Index = 0; Index < HandleCount; Index++) {
+  for (Index = 0; HandleCount > Index; Index++) { /* (ours) HandleCount as the compare LHS -> image's `cmpq %r15,HandleCount; jbe` operand order */
     DEBUG ((DEBUG_INFO, "Processing file system %d\n", (UINT32)Index));
 
     Sfs    = NULL;
