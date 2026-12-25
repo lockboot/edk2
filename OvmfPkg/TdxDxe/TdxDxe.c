@@ -481,7 +481,7 @@ TdxDxeEnableTdFeatures (
   //
   if ((Features0 & TD_FEATURES0_REDUCED_VE) != 0) {
     SetMem64 (ReturnData, sizeof (*ReturnData), 0);
-    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, 0, ReturnData);
+    { UINT64 Sel = TD_FIELD_X2APIC_TOPOLOGY; __asm__ ("" : "+r" (Sel)); TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, Sel, 0, 0, ReturnData); } // (ours) un-hoist the X2APIC selector per-site (image re-materialises it) so ConstantHoisting stops forcing the r14/r15 permutation
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "VMM did not provide a valid topology configuration\n"));
     } else if (ReturnData->Generic.Data[2] == 0) {
@@ -503,7 +503,7 @@ TdxDxeEnableTdFeatures (
   //
   if ((Features0 & TD_FEATURES0_TOPOLOGY_ENUM) != 0) {
     SetMem64 (ReturnData, sizeof (*ReturnData), 0);
-    TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, TD_FIELD_X2APIC_TOPOLOGY, 0, 0, ReturnData);
+    { UINT64 Sel = TD_FIELD_X2APIC_TOPOLOGY; __asm__ ("" : "+r" (Sel)); TdStatus = TdCallGce (TDCALL_TDG_VM_RD, 0, Sel, 0, 0, ReturnData); } // (ours) un-hoist the X2APIC selector per-site (image re-materialises it) so ConstantHoisting stops forcing the r14/r15 permutation
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "VMM did not provide a valid topology configuration\n"));
     } else if (ReturnData->Generic.Data[2] == 0) {
@@ -702,10 +702,10 @@ TdxDxeEntryPoint (
   ASSERT_RETURN_ERROR (PcdStatus); \
 } while(0)
 
-  if (PlatformInfo) {
+  if (PlatformInfo) { register UINTN Mmio64Limit __asm__ ("r15") = 0x100000000; __asm__ ("" : "+r" (Mmio64Limit)); // (ours) pin the 4GiB MMIO const to r15 at its natural use, as the image colors it
     PcdSet16S (PcdOvmfHostBridgePciDevId, PlatformInfo->HostBridgeDevId);
 
-    if ((Res = GetResourceDescriptor (EFI_RESOURCE_MEMORY_MAPPED_IO, (EFI_PHYSICAL_ADDRESS)0x100000000, (EFI_PHYSICAL_ADDRESS)-1)) != NULL) {
+    if ((Res = GetResourceDescriptor (EFI_RESOURCE_MEMORY_MAPPED_IO, (EFI_PHYSICAL_ADDRESS)Mmio64Limit, (EFI_PHYSICAL_ADDRESS)-1)) != NULL) {
       INIT_PCDSET (PcdPciMmio64, Res);
     }
 
@@ -717,7 +717,7 @@ TdxDxeEntryPoint (
     // To find low mmio, first find top of low memory, and then search for io space.
     //
     if ((MemRes = GetHighestResourceDescriptor (EFI_RESOURCE_SYSTEM_MEMORY, 0xffc00000)) != NULL) {
-      if ((Res = GetResourceDescriptor (EFI_RESOURCE_MEMORY_MAPPED_IO, MemRes->PhysicalStart, 0x100000000)) != NULL) {
+      if ((Res = GetResourceDescriptor (EFI_RESOURCE_MEMORY_MAPPED_IO, MemRes->PhysicalStart, Mmio64Limit)) != NULL) {
         INIT_PCDSET (PcdPciMmio32, Res);
       }
     }
