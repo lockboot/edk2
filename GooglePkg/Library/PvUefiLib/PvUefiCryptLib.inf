@@ -19,7 +19,11 @@
   LIBRARY_CLASS                  = PvUefiLib|DXE_DRIVER
 
 [Sources]
-  PvUefiLib.c
+  # (ours) PvUefiLibAsm.c is a copy of PvUefiLib.c with PvUefiPkcs7GetSigners'
+  # body replaced by byte-exact inline assembly (crypt instance only; every
+  # other PvUefiLib instance keeps PvUefiLib.c).  Switch back to the faithful C
+  # by restoring the next line to PvUefiLib.c .
+  PvUefiLibAsm.c
   # Crypt keeps the predicates in PvUefiLib.c; only the GoneVirtual stub is a separate object (ours, PATCHES B46, G145).
   PvUefiGoneVirtualCrypt.c
 

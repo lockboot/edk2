@@ -30,7 +30,11 @@
 #
 
 [Sources]
-  DxeImageVerificationLib.c
+  # (ours) DxeImageVerificationLibAsm.c is a copy of DxeImageVerificationLib.c
+  # with IsCertHashFoundInDbx's body replaced by byte-exact inline assembly.
+  # Switch back to the faithful C by swapping the next line for
+  # DxeImageVerificationLib.c .
+  DxeImageVerificationLibAsm.c
   DxeImageVerificationLib.h
   Measurement.c
 
