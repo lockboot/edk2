@@ -1554,7 +1554,7 @@ BuildNonHostInfo (
   } else if (MemEncryptSevIsEnabled ()) {
     CcType = 1;
   } else {
-    CcType = TdIsEnabled () ? 3 : 0;
+    CcType = PvUefiTdxEnabled () ? 3 : 0;
   }
 
   ((UINT64 *)Info->Signature)[1] = 0x006f666e4974736fULL;
