@@ -1628,12 +1628,12 @@ ApplyPcdWindowOverrides (
   IN     UINTN             Count
   )
 {
-  UINTN    Index;
+  register UINTN Index __asm__ ("r11"); // (ours) with MaxIoBase pinned, the image's index register lands
   INT32    IoIndex;
   INT32    Mmio32Index;
   INT32    Mmio64Index;
   INT32    BusIndex;
-  UINT16   MaxIoBase;
+  register UINT16 MaxIoBase __asm__ ("rcx"); // (ours) color the Io running-max to the image's register
   UINT64   MaxMmio64Base;
   UINT32   MaxMmio32Base;
   UINT8    MaxBusNumber;
