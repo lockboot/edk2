@@ -247,13 +247,13 @@ extern BOOLEAN  mGoneVirtual;
 
 BOOLEAN  PVUEFI_GV_ABI    PvUefiGoneVirtual (VOID);
 #ifndef PVUEFI_INSTANCE_CRYPT
-BOOLEAN  PVUEFI_CONF_ABI  PvUefiIsConfidential (VOID);
+BOOLEAN  PVUEFI_CONF_ABI  PvUefiIsConfidential (VOID); STATIC BOOLEAN PvUefiIsConfidentialDeferred (VOID) { return PvUefiIsConfidential (); }
 BOOLEAN                   PvUefiRequestInPlace (VOID);
 #endif
 
 #line 267
 #ifdef PVUEFI_INSTANCE_CRYPT
-BOOLEAN  PVUEFI_CONF_ABI  PvUefiIsConfidential (VOID) { return (BOOLEAN)(MemEncryptSevIsEnabled () || PvUefiTdxEnabled ()); }
+BOOLEAN  PVUEFI_CONF_ABI  PvUefiIsConfidential (VOID); STATIC BOOLEAN PvUefiIsConfidentialDeferred (VOID) { return PvUefiIsConfidential (); }
 STATIC BOOLEAN PvUefiRequestInPlace (VOID) __attribute__ ((noinline));
 STATIC BOOLEAN PvUefiRequestInPlace (VOID) { return (BOOLEAN)(!PvUefiIsConfidential () || PvUefiGoneVirtual ()); }
 #endif
@@ -523,7 +523,7 @@ PvUefiCall (
   UINT64  *RequestPaPtr;
   UINT64  RequestPa;
 
-  if (PvUefiIsConfidential () && PvUefiGoneVirtual ()) {
+  if (PvUefiIsConfidentialDeferred () && PvUefiGoneVirtual ()) {
     DEBUG ((DEBUG_VARIABLE, "PvUefi: %a Ln%d\n", __func__, __LINE__));
     PvUefiPortIOCall ();
     return;
@@ -651,7 +651,7 @@ AllocateAndCopyToSharedPages (
   VOID   *Shared;
   UINTN  Pages;
 
-  if (!PvUefiIsConfidential ()) {
+  if (!PvUefiIsConfidentialDeferred ()) {
     return Ptr;
   }
 
@@ -678,7 +678,7 @@ CopyFromSharedPages (
   IN VOID   *Shared
   )
 {
-  if ((Size != 0) & PvUefiIsConfidential ()) {
+  if ((Size != 0) & PvUefiIsConfidentialDeferred ()) {
     CopyMem (Dst, Shared, Size);
   }
 }
@@ -692,7 +692,7 @@ FreeSharedPages (
 {
   UINTN  Pages;
 
-  if ((Size != 0) & PvUefiIsConfidential ()) {
+  if ((Size != 0) & PvUefiIsConfidentialDeferred ()) {
     Pages = EFI_SIZE_TO_PAGES (Size);
     MakePagesPrivate (Buffer, Pages);
     FreePages (Buffer, Pages);
@@ -1567,3 +1567,15 @@ BuildNonHostInfo (
 
   return Info;
 }
+#ifdef PVUEFI_INSTANCE_CRYPT
+//
+// (ours) PvUefiIsConfidential is defined here, after PvUefiX509GetTbsCert, so its .text slot is the
+// image's (just before the static PvUefiRequestInPlace). Its external callers (PvUefiCall,
+// AllocateAndCopyToSharedPages, CopyFromSharedPages, FreeSharedPages) reach it through the static,
+// inlined PvUefiIsConfidentialDeferred, whose body clang emits at the end of the file, so the reference
+// does not pull this definition early. Same file as the bitwise-& callers, so their codegen is kept.
+// Appended after the last line: no __LINE__ above moves. Other instances define it in
+// PvUefiConfidential.c.
+//
+BOOLEAN  PVUEFI_CONF_ABI  PvUefiIsConfidential (VOID) { return (BOOLEAN)(MemEncryptSevIsEnabled () || PvUefiTdxEnabled ()); }
+#endif
