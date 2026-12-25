@@ -1296,7 +1296,7 @@ PvUefiPkcs7GetSigners (
 #line 1201
   DEBUG ((DEBUG_VARIABLE, "PvUefi: Pkcs7GetSigners()\n"));
 
-  InitialBufferSize = *StackLength;
+  InitialBufferSize = *StackLength; __asm__ ("" : "+r" (StackLength));
   InitialCertSize  = *CertLength;
 
 // (placeholder, ours: Pkcs7 guard comment; byte-identity padding)
@@ -1340,7 +1340,7 @@ PvUefiPkcs7GetSigners (
 
   if ((CertStack == NULL) && (TrustedCert == NULL)) {
     mRequest.Pkcs7GetSigners.P7Data      = P7Shared;
-    mRequest.Pkcs7GetSigners.P7Length    = P7Length;
+    mRequest.Pkcs7GetSigners.P7Length    = P7Length; __asm__ ("" : "+r" (P7Length));
     mRequest.Pkcs7GetSigners.CertStack   = NULL;
     mRequest.Pkcs7GetSigners.BufferSize  = 0;
     mRequest.Pkcs7GetSigners.TrustedCert = NULL;
