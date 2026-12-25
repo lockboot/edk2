@@ -768,12 +768,12 @@ CompareCsvTargetToBootLoader (
   EFI_FILE_PROTOCOL  *Shim;
   EFI_FILE_INFO      *ShimInfo;
   UINTN              ShimInfoSize;
-  EFI_FILE_INFO      *LoaderInfo;
-  UINTN              LoaderInfoSize;
   VOID               *ShimData;
   UINTN              ShimDataSize;
   VOID               *LoaderData;
   UINTN              LoaderDataSize;
+  EFI_FILE_INFO      *LoaderInfo;
+  UINTN              LoaderInfoSize;
   BOOLEAN            IsDir;
   BOOLEAN            LoaderIsDir;
 
@@ -785,13 +785,13 @@ CompareCsvTargetToBootLoader (
   Shim           = NULL;
   ShimInfo       = NULL;
   ShimInfoSize   = 0;
-  LoaderInfo     = NULL;
-  LoaderInfoSize = 0;
   ShimData       = NULL;
   ShimDataSize   = 0;
   LoaderData     = NULL;
   LoaderDataSize = 0;
   IsDir          = TRUE;
+  LoaderInfo     = NULL;
+  LoaderInfoSize = 0;
 
   OpenStatus = OpenFile (CsvDir, &Shim, FileName, &ShimInfoSize, &ShimInfo, &IsDir);
   if (EFI_ERROR (OpenStatus) || (Shim == NULL) || IsDir) {
@@ -810,14 +810,19 @@ CompareCsvTargetToBootLoader (
     goto Done;
   }
 
-  if (LoaderInfo->FileSize != ShimInfo->FileSize) {
-    DEBUG ((
-      DEBUG_WARN,
-      "Loader size %d differed from shim size %d\n",
-      LoaderInfo->FileSize,
-      ShimInfo->FileSize
-      ));
-    goto Done;
+  {
+    register EFI_FILE_INFO *SI __asm__("rsi") = ShimInfo;
+    register EFI_FILE_INFO *LI __asm__("rdi") = LoaderInfo;
+    __asm__ volatile ("" : "+r"(LI), "+r"(SI));
+    if (LI->FileSize != SI->FileSize) {
+      DEBUG ((
+        DEBUG_WARN,
+        "Loader size %d differed from shim size %d\n",
+        (UINT32)LI->FileSize,
+        (UINT32)SI->FileSize
+        ));
+      goto Done;
+    }
   }
 
   ReadStatus = ReadFileToNewBuffer (Shim, &ShimData, &ShimDataSize, FALLBACK_COMPARE_SIZE);
@@ -837,10 +842,10 @@ CompareCsvTargetToBootLoader (
   if (LoaderDataSize != ShimDataSize) {
     DEBUG ((DEBUG_WARN, "Shim and Loader size differs\n", Status));
   } else if (CompareMem (LoaderData, ShimData, LoaderDataSize) == 0) {
-    DEBUG ((DEBUG_INFO, "Shim and default loader were the same!\n", 0));
+    DEBUG ((DEBUG_INFO, "Shim and default loader were the same!\n", (EFI_STATUS)0));
     Status = EFI_SUCCESS;
   } else {
-    DEBUG ((DEBUG_WARN, "Shim and Loader data differs\n"));
+    DEBUG ((DEBUG_WARN, "Shim and Loader data differs\n", Status));
   }
 
 Done:
