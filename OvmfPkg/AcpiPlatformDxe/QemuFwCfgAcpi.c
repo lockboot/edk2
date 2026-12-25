@@ -1634,8 +1634,8 @@ ApplyPcdWindowOverrides (
   INT32    Mmio64Index;
   INT32    BusIndex;
   register UINT16 MaxIoBase __asm__ ("rcx"); // (ours) color the Io running-max to the image's register
-  UINT64   MaxMmio64Base;
-  UINT32   MaxMmio32Base;
+  register UINT64 MaxMmio64Base __asm__ ("r9");  // (ours) color the Mmio64 running-max to the image's register
+  register UINT32 MaxMmio32Base __asm__ ("r10"); // (ours) color the Mmio32 running-max to the image's register
   UINT8    MaxBusNumber;
   UINT64   Size;
   BOOLEAN  Below4G;
@@ -1654,10 +1654,10 @@ ApplyPcdWindowOverrides (
     MaxIoBase = (BusInfo[Index].Window16Base > MaxIoBase) ? BusInfo[Index].Window16Base : MaxIoBase; __asm__ ("" : "+r" (MaxIoBase)); // (ours) pin the Io running-max so it colors to the image's register (cx), freeing Index to r11
 
     Mmio32Index   = (BusInfo[Index].Window32Base > MaxMmio32Base) ? (INT32)Index : Mmio32Index;
-    MaxMmio32Base = (BusInfo[Index].Window32Base > MaxMmio32Base) ? BusInfo[Index].Window32Base : MaxMmio32Base;
+    MaxMmio32Base = (BusInfo[Index].Window32Base > MaxMmio32Base) ? BusInfo[Index].Window32Base : MaxMmio32Base; __asm__ ("" : "+r" (MaxMmio32Base)); // (ours) pin Mmio32 running-max to r10
 
     Mmio64Index   = (BusInfo[Index].Window64Base > MaxMmio64Base) ? (INT32)Index : Mmio64Index;
-    MaxMmio64Base = (BusInfo[Index].Window64Base > MaxMmio64Base) ? BusInfo[Index].Window64Base : MaxMmio64Base;
+    MaxMmio64Base = (BusInfo[Index].Window64Base > MaxMmio64Base) ? BusInfo[Index].Window64Base : MaxMmio64Base; __asm__ ("" : "+r" (MaxMmio64Base)); // (ours) pin Mmio64 running-max to r9
 
     BusIndex     = (BusInfo[Index].BusNumber >= MaxBusNumber) ? (INT32)Index : BusIndex;
     MaxBusNumber = (BusInfo[Index].BusNumber >= MaxBusNumber) ? BusInfo[Index].BusNumber : MaxBusNumber;
