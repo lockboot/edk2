@@ -520,7 +520,7 @@ TdxDxeEnableTdFeatures (
     if (TdStatus != 0) {
       DEBUG ((DEBUG_WARN, "Failed to read TDCS_FIELD_CTL bits\n"));
       DEBUG ((DEBUG_WARN, "Failed to enable TD guest topology enumeration support\n"));
-    } else if ((Features0 & TD_FEATURES0_TOPOLOGY_READY) != 0) {
+    } else if ((SysReturnData.Generic.Data[2] & TD_FEATURES0_TOPOLOGY_READY) != 0) {
       DEBUG ((DEBUG_INFO, "TD guest topology enumeration support enabled\n"));
     }
   }
