@@ -15,7 +15,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 //
 // OID value of the PKCS#7 signedData type: 1.2.840.113549.1.7.2.
 //
-STATIC CONST UINT8  mPkcs7SignedDataOid[9] = {
+GLOBAL_REMOVE_IF_UNREFERENCED UINT8  mOidValue[9] = {
   0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x07, 0x02
 };
 
@@ -46,7 +46,7 @@ PvUefiWrapPkcs7Data (
 
   Wrapped = FALSE;
   if ((P7Data[4] == 0x06) && (P7Data[5] == 0x09)) {
-    if (CompareMem (P7Data + 6, mPkcs7SignedDataOid, sizeof (mPkcs7SignedDataOid)) == 0) {
+    if (CompareMem (P7Data + 6, mOidValue, sizeof (mOidValue)) == 0) {
       if ((P7Data[15] == 0xA0) && (P7Data[16] == 0x82)) {
         Wrapped = TRUE;
       }
@@ -74,7 +74,7 @@ PvUefiWrapPkcs7Data (
     SignedData[3] = (UINT8)(((UINT16)(*WrapDataSize - 4)) & 0xff);
     SignedData[4] = 0x06;
     SignedData[5] = 0x09;
-    CopyMem (SignedData + 6, mPkcs7SignedDataOid, sizeof (mPkcs7SignedDataOid));
+    CopyMem (SignedData + 6, mOidValue, sizeof (mOidValue));
     SignedData[15] = 0xA0;
     SignedData[16] = 0x82;
     SignedData[17] = (UINT8)(((UINT16)P7Length) >> 8);
