@@ -476,15 +476,12 @@ FindBootCsvWithinDirectory (
     IsDir  = TRUE;
     Status = OpenFile (Dir, &Csv, Info->FileName, BufferSize, Buffer, &IsDir);
     if (EFI_ERROR (Status) || (Csv == NULL)) {
-      //
-      // (sic) The image passes the EFI_FILE_INFO pointer, not its FileName, for %s here and below.
-      //
-      DEBUG ((DEBUG_WARN, "%a: Open EFI file %s failed: %r\n", __func__, (CHAR16 *)Info, Status));
+      DEBUG ((DEBUG_WARN, "%a: Open EFI file %s failed: %r\n", __func__, Info->FileName, Status));
       return EFI_INVALID_PARAMETER;
     }
 
     if (IsDir) {
-      DEBUG ((DEBUG_WARN, "%a: CSV %s was a directory\n", __func__, (CHAR16 *)Info));
+      DEBUG ((DEBUG_WARN, "%a: CSV %s was a directory\n", __func__, Info->FileName));
       Csv->Close (Csv);
       return EFI_INVALID_PARAMETER;
     }
