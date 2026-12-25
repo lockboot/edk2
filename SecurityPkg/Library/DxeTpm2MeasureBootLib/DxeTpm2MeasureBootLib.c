@@ -528,8 +528,17 @@ Tcg2MeasurePeImage (
                            CcEvent
                            );
     DEBUG ((DEBUG_INFO, "DxeTpm2MeasureBootHandler - Cc MeasurePeImage - %r\n", Status));
+    if ((Tcg2Protocol != NULL) && PcdGetBool (PcdCcMeasureAlsoToTpm)) {
+      Status = Tcg2Protocol->HashLogExtendEvent (
+                               Tcg2Protocol,
+                               PE_COFF_IMAGE,
+                               ImageAddress,
+                               ImageSize,
+                               Tcg2Event
+                               );
+      DEBUG ((DEBUG_INFO, "DxeTpm2MeasureBootHandler - Tcg2 MeasurePeImage - %r\n", Status));
+    }
   } else if (Tcg2Protocol != NULL) {
-    if (PcdGetBool (PcdCcMeasureAlsoToTpm)) {
     Status = Tcg2Protocol->HashLogExtendEvent (
                              Tcg2Protocol,
                              PE_COFF_IMAGE,
@@ -538,7 +547,6 @@ Tcg2MeasurePeImage (
                              Tcg2Event
                              );
     DEBUG ((DEBUG_INFO, "DxeTpm2MeasureBootHandler - Tcg2 MeasurePeImage - %r\n", Status));
-    }
   }
 
   if (Status == EFI_VOLUME_FULL) {
